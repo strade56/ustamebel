@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Domain\Orders;
+
+use App\Models\AuditLog;
+use App\Models\Offer;
+use App\Models\Order;
+use App\Models\OrderStage;
+use App\Models\ServiceRequest;
+use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class OrderService
+{
+    /** Xaridor taklifni tanlaydi: buyurtma + 7 bosqich, qolgan takliflar rad etiladi, so‘rov "ordered". */
+    public function select(Offer $offer, User $buyer): Order
+    {
+        return DB::transaction(function () use ($offer, $buyer) {
+            $request = ServiceRequest::whereKey($offer->request_id)->lockForUpdate()->firstOrFail();
+            $offer = Offer::with('seller.subscription.plan')->lockForUpdate()->findOrFail($offer->id);
+            $fail = fn (string $key) => throw ValidationException::withMessages(['offer' => __($key)]);
+
+            if ($request->buyer_id !== $buyer->id) {
+                $fail('order.error.not_yours');
+            }
+            if (! in_array($request->status, ['open', 'closed'], true) || $offer->status !== 'sent') {
+                $fail('order.error.already_ordered');
+            }
+
+            $total = $offer->price_tiyin;
+            /** @var array{int, int, int} $split */
+            $split = Setting::get('escrow_split_bps', [3000, 5000, 2000]);
+            $advance = intdiv($total * $split[0], 10_000);
+            $production = intdiv($total * $split[1], 10_000);
+            $amounts = ['advance' => $advance, 'production' => $production, 'installation' => $total - $advance - $production];
+            $deadline = $request->preferred_date->copy()->addDays($offer->duration_days)->endOfDay();
+
+            $order = Order::create([
+                'request_id' => $request->id,
+                'offer_id' => $offer->id,
+                'buyer_id' => $buyer->id,
+                'seller_id' => $offer->seller_id,
+                'total_tiyin' => $total,
+                'commission_bps' => $offer->seller->plan()->commission_bps,
+                'split_bps' => $split,
+                'status' => 'awaiting_advance',
+                'deadline_at' => $deadline,
+            ]);
+            foreach (OrderStage::CODES as $i => $code) {
+                $order->stages()->create([
+                    'code' => $code,
+                    'position' => $i + 1,
+                    'status' => $code === 'advance' ? 'awaiting_funding' : 'pending',
+                    'amount_tiyin' => $amounts[$code] ?? null,
+                    'due_at' => match ($code) {
+                        'advance' => now()->addDay(), // 24 soatda to‘lanmasa bekor (5-bosqich taymeri)
+                        'measurement' => $request->preferred_date->copy()->endOfDay(),
+                        'installation' => $deadline,
+                        default => null,
+                    },
+                ]);
+            }
+
+            $offer->update(['status' => 'selected']);
+            $request->offers()->whereKeyNot($offer->id)->where('status', 'sent')->update(['status' => 'rejected']);
+            $request->update(['status' => 'ordered']);
+            AuditLog::record('order.created', $order, ['actor_id' => $buyer->id, 'to' => 'awaiting_advance', 'meta' => ['offer_id' => $offer->id, 'total_tiyin' => $total]]);
+
+            return $order;
+        });
+    }
+}

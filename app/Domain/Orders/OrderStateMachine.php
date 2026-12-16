@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Domain\Orders;
+
+use App\Models\AuditLog;
+use App\Models\Order;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Buyurtma holatlari — yagona joy (PLAN §2). Order::status boshqa yo‘l bilan o‘zgarmaydi.
+ * Rollar: buyer, seller, measurer, moderator, system (to‘lov callback’i, scheduler — actor = null).
+ */
+class OrderStateMachine
+{
+    /** Order modeli shu bayroq bilan status yozishga ruxsat beradi. */
+    public static bool $applying = false;
+
+    /** Asosiy oqim (nizodan keyin davom etish uchun "keyingi holat"). */
+    public const FLOW = ['awaiting_advance', 'measuring', 'estimate_approval', 'production', 'installation', 'acceptance', 'closed'];
+
+    private const DISPUTE = ['buyer', 'seller'];
+
+    /** from => [to => ruxsat etilgan rollar] */
+    public const TRANSITIONS = [
+        'awaiting_advance' => ['measuring' => ['system'], 'cancelled' => ['buyer', 'system']],
+        'measuring' => ['estimate_approval' => ['seller', 'measurer'], 'disputed' => self::DISPUTE],
+        'estimate_approval' => ['production' => ['system'], 'cancelled' => ['buyer'], 'disputed' => self::DISPUTE],
+        'production' => ['installation' => ['system'], 'disputed' => self::DISPUTE],
+        'installation' => ['acceptance' => ['seller'], 'disputed' => self::DISPUTE],
+        'acceptance' => ['closed' => ['buyer'], 'disputed' => self::DISPUTE],
+        // Moderator qarori: to‘liq qaytarish → bekor; qisman/chiqarish → nizodan oldingi holatdan keyingisi (guard)
+        'disputed' => [
+            'cancelled' => ['moderator'],
+            'estimate_approval' => ['moderator'],
+            'production' => ['moderator'],
+            'installation' => ['moderator'],
+            'acceptance' => ['moderator'],
+            'closed' => ['moderator'],
+        ],
+        'closed' => [],
+        'cancelled' => [],
+    ];
+
+    /** Holatga kirganda: qaysi bosqich tasdiqlanadi va qaysi biri faollashadi. */
+    private const ENTER = [
+        'measuring' => ['advance', 'measurement', 'active'],
+        'estimate_approval' => ['measurement', 'estimate', 'awaiting_confirmation'],
+        'production' => ['estimate', 'production', 'active'],
+        'installation' => ['production', 'installation', 'active'],
+        'acceptance' => ['installation', 'acceptance', 'awaiting_confirmation'],
+        'closed' => ['acceptance', 'closed', 'confirmed'],
+    ];
+
+    public function can(Order $order, string $to, ?User $actor): bool
+    {
+        return $this->check($order, $to, $actor) === null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $meta
+     *
+     * @throws OrderTransitionException
+     */
+    public function transition(Order $order, string $to, ?User $actor, ?string $reason = null, array $meta = []): Order
+    {
+        return DB::transaction(function () use ($order, $to, $actor, $reason, $meta) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $from = $locked->status;
+            if ($error = $this->check($locked, $to, $actor)) {
+                throw new OrderTransitionException($error, $from, $to);
+            }
+
+            $this->apply($locked, $from, $to);
+            AuditLog::record('order.transition', $locked, [
+                'actor_id' => $actor?->id,
+                'from' => $from,
+                'to' => $to,
+                'reason' => $reason,
+                'meta' => $meta ?: null,
+            ]);
+
+            $order->setRawAttributes($locked->getAttributes(), true);
+
+            return $order;
+        });
+    }
+
+    /** Xato kaliti (order.error.*) yoki null. */
+    private function check(Order $order, string $to, ?User $actor): ?string
+    {
+        $allowed = self::TRANSITIONS[$order->status][$to] ?? null;
+        if ($allowed === null) {
+            return 'order.error.transition';
+        }
+        if (! array_intersect($allowed, $this->roles($order, $actor))) {
+            return 'order.error.role';
+        }
+
+        return $this->guard($order, $to);
+    }
+
+    /** @return list<string> */
+    public function roles(Order $order, ?User $actor): array
+    {
+        if (! $actor) {
+            return ['system'];
+        }
+
+        return array_keys(array_filter([
+            'buyer' => $actor->id === $order->buyer_id,
+            'seller' => $actor->id === $order->seller->user_id,
+            'measurer' => $order->measurer_id !== null && $actor->id === $order->measurer_id,
+            'moderator' => $actor->hasAnyRole(['moderator', 'admin']),
+        ]));
+    }
+
+    private function guard(Order $order, string $to): ?string
+    {
+        if ($order->status === 'disputed') {
+            return $to === 'cancelled' || $to === $this->next((string) $order->status_before_dispute) ? null : 'order.error.resume';
+        }
+
+        return match ($to) {
+            'measuring' => $order->stage('advance')->funded_at ? null : 'order.error.not_funded',
+            'production' => $order->stage('production')->funded_at ? null : 'order.error.not_funded',
+            'installation' => match (true) {
+                ! $order->stage('production')->confirmed_at => 'order.error.not_confirmed',
+                ! $order->stage('installation')->funded_at => 'order.error.not_funded',
+                default => null,
+            },
+            // shortcut: o‘lchash dalolatnomasi talabi 7-bosqichda (o‘lchovchi PWA) qo‘shiladi
+            'acceptance' => $this->hasEvidence($order) ? null : 'order.error.evidence',
+            default => null,
+        };
+    }
+
+    /** O‘rnatishni yakunlash: kamida bitta foto va dalolatnoma (PLAN §2 guard’lar). */
+    private function hasEvidence(Order $order): bool
+    {
+        $kinds = $order->stage('installation')->evidence()->pluck('kind');
+
+        return $kinds->contains('photo') && $kinds->contains('act_pdf');
+    }
+
+    private function next(string $status): ?string
+    {
+        $i = array_search($status, self::FLOW, true);
+
+        return $i === false ? null : (self::FLOW[$i + 1] ?? null);
+    }
+
+    private function apply(Order $order, string $from, string $to): void
+    {
+        $now = now();
+        $stages = $order->stages()->get()->keyBy('code');
+
+        if ($to === 'disputed') {
+            $order->status_before_dispute = $from;
+            $stages->first(fn ($s) => in_array($s->status, ['active', 'awaiting_confirmation'], true))?->update(['status' => 'disputed']);
+        } elseif ($to !== 'cancelled' && isset(self::ENTER[$to])) {
+            [$done, $active, $state] = self::ENTER[$to];
+            $stages[$done]->update(['status' => 'confirmed', 'confirmed_at' => $stages[$done]->confirmed_at ?? $now]);
+            $stages[$active]->update(['status' => $state, ...($state === 'confirmed' ? ['confirmed_at' => $now] : [])]);
+        }
+
+        if ($from === 'disputed') {
+            $order->status_before_dispute = null;
+        }
+        if ($to === 'closed') {
+            $order->closed_at = $now;
+        }
+
+        self::$applying = true;
+        try {
+            $order->status = $to;
+            $order->save();
+        } finally {
+            self::$applying = false;
+        }
+    }
+}

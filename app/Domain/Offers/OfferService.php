@@ -18,7 +18,7 @@ class OfferService
     public function __construct(private Ledger $ledger, private LeadPricing $pricing) {}
 
     /**
-     * @param  array{price_tiyin:int, duration_days:int, comment?:?string, portfolio_item_ids?:list<int>}  $data
+     * @param  array{price_tiyin:int, duration_days:int, comment?:?string, portfolio_item_ids?:list<int>, material?:?string, hardware?:?string, measurement_fee_tiyin?:int}  $data
      */
     public function submit(Seller $seller, ServiceRequest $request, array $data): Offer
     {
@@ -52,6 +52,9 @@ class OfferService
                 'warranty_months' => $seller->warranty_months,
                 'comment' => $data['comment'] ?? null,
                 'portfolio_item_ids' => $data['portfolio_item_ids'] ?? [],
+                'material' => $data['material'] ?? null,
+                'hardware' => $data['hardware'] ?? null,
+                'measurement_fee_tiyin' => $data['measurement_fee_tiyin'] ?? 0,
             ]);
 
             try {

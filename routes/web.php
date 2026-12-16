@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\PhoneLoginController;
 use App\Http\Controllers\CalculatorController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Seller\FeedController;
 use App\Http\Controllers\Seller\OfferController;
 use App\Http\Controllers\Seller\ProfileController;
@@ -20,6 +21,10 @@ Route::post('/narx-hisobi', [CalculatorController::class, 'store'])->middleware(
 Route::get('/sorov/yangi', [ServiceRequestController::class, 'create'])->name('requests.create');
 Route::post('/sorov', [ServiceRequestController::class, 'store'])->middleware('throttle:sms-verify')->name('requests.store');
 Route::get('/sorov/{serviceRequest}/takliflar', [ServiceRequestController::class, 'offers'])->middleware('auth')->name('requests.offers');
+Route::middleware('auth')->group(function () {
+    Route::post('/takliflar/{offer}/tanlash', [OrderController::class, 'select'])->middleware('throttle:10,1')->name('offers.select');
+    Route::get('/buyurtma/{order}', [OrderController::class, 'show'])->name('orders.show');
+});
 
 // Sotuvchi kabineti
 Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->group(function () {

@@ -49,12 +49,18 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
             </div>
         </div>
         <div v-if="offer.master.photos?.length" class="grid grid-cols-3 gap-1.5">
-            <div v-for="(p, i) in offer.master.photos.slice(0, 3)" :key="i" class="ph aspect-[4/3]" :class="PH[i]">
+            <div
+                v-for="(p, i) in offer.master.photos.slice(0, 3)"
+                :key="i"
+                class="ph aspect-[4/3] bg-cover bg-center"
+                :class="PH[i]"
+                :style="p.url ? { backgroundImage: `url(${p.url})` } : undefined"
+            >
                 <template v-if="i === 2 && offer.morePhotos">+{{ offer.morePhotos }}</template>
-                <template v-else>{{ p.caption }}</template>
+                <template v-else-if="!p.url">{{ p.caption }}</template>
             </div>
         </div>
-        <p class="text-[13.5px] leading-[1.45] text-ink-2">“{{ offer.comment }}”</p>
+        <p v-if="offer.comment" class="text-[13.5px] leading-[1.45] text-ink-2">“{{ offer.comment }}”</p>
         <div class="grid grid-cols-[1fr_2fr] gap-2">
             <button type="button" class="btn btn-s h-11" :aria-label="trans('offer.chat_with', { name: offer.master.name })" @click="$emit('chat', offer.id)">
                 <Icon name="chat" :size="18" />

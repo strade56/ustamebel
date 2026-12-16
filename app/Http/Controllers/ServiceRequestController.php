@@ -7,6 +7,9 @@ use App\Jobs\NotifySellersOfRequest;
 use App\Models\AuditLog;
 use App\Models\District;
 use App\Models\FurnitureType;
+use App\Models\Offer;
+use App\Models\Order;
+use App\Models\PortfolioItem;
 use App\Models\PriceEstimate;
 use App\Models\Seller;
 use App\Models\ServiceRequest;
@@ -99,27 +102,63 @@ class ServiceRequestController extends Controller
         return to_route('requests.offers', $req);
     }
 
-    public function offers(Request $request, ServiceRequest $serviceRequest): Response
+    public function offers(Request $request, ServiceRequest $serviceRequest): Response|RedirectResponse
     {
         abort_unless($serviceRequest->buyer_id === $request->user()?->id, 404);
-        $serviceRequest->load('furnitureType', 'district');
+        if ($order = Order::firstWhere('request_id', $serviceRequest->id)) {
+            return to_route('orders.show', $order);
+        }
+        $serviceRequest->load('furnitureType', 'district', 'estimate');
+        $p = $serviceRequest->estimate?->params;
 
-        // shortcut: takliflar ro‘yxati 4-bosqichda; hozircha kutish holati
+        $offers = $serviceRequest->offers()->where('status', 'sent')
+            ->with('seller.district', 'seller.portfolio.media', 'seller.portfolio.furnitureType', 'seller.subscription.plan')
+            ->get();
+
         return Inertia::render('Requests/Offers', [
             'request' => [
+                'id' => $serviceRequest->id,
                 'number' => $serviceRequest->number,
                 'type' => $serviceRequest->furnitureType->localizedName(),
+                'dims' => $p ? "{$p['w']} × {$p['h']} × {$p['d']}" : null,
                 'district' => $serviceRequest->district->localizedName(),
                 'low' => $serviceRequest->budget_low_tiyin,
                 'high' => $serviceRequest->budget_high_tiyin,
                 'closesAt' => $serviceRequest->closes_at->toIso8601String(),
+                'open' => $serviceRequest->acceptsOffers(),
                 'offersCount' => $serviceRequest->offers_count,
+                'measureDate' => __('date.day_month', ['d' => $serviceRequest->preferred_date->day, 'm' => __('date.month.'.$serviceRequest->preferred_date->month)]),
                 // Mos ustalar: tekshirilgan + shu tumanda ishlaydi + shu turni qiladi (PLAN §4)
                 'matched' => Seller::where('status', 'verified')
                     ->whereHas('serviceAreas', fn ($q) => $q->whereKey($serviceRequest->district_id))
                     ->whereHas('furnitureTypes', fn ($q) => $q->whereKey($serviceRequest->furniture_type_id))
                     ->count(),
             ],
+            'offers' => $offers->map(function (Offer $o) {
+                $portfolio = $o->seller->portfolio;
+                // Taklifga biriktirilgan rasmlar; bo‘lmasa — portfolioning oxirgilari
+                $picked = $portfolio->whereIn('id', $o->portfolio_item_ids ?? [])->values();
+                $photos = ($picked->isNotEmpty() ? $picked : $portfolio->sortByDesc('id'))->take(3)->map(fn (PortfolioItem $i) => [
+                    'url' => $i->getFirstMediaUrl('photo') ?: null,
+                    'caption' => $i->caption ?: ($i->furnitureType?->localizedName() ?? ''),
+                ])->values()->all();
+                // Portfoliosi yo‘q ustada — joy egalari (preview: "Ish")
+                $photos = array_pad($photos, 3, ['url' => null, 'caption' => __('offers.work')]);
+
+                return [
+                    'id' => $o->id,
+                    'price' => $o->price_tiyin,
+                    'days' => $o->duration_days,
+                    'warrantyMonths' => $o->warranty_months,
+                    'comment' => (string) $o->comment,
+                    'material' => $o->material,
+                    'hardware' => $o->hardware,
+                    'measurementFee' => $o->measurement_fee_tiyin,
+                    'responseMinutes' => $o->seller->avg_response_minutes,
+                    'morePhotos' => max(0, $portfolio->count() - 3),
+                    'master' => $o->seller->summary($photos),
+                ];
+            }),
         ]);
     }
 

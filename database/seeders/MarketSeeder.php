@@ -36,8 +36,13 @@ class MarketSeeder extends Seeder
             $seller($brand)->update(['workshop_lat' => $lat, 'workshop_lng' => $lng]);
         }
 
-        // Lid balansi to‘ldirildi (Payme orqali). Akmal: 268 000 − 28 000 (Pro −20%) = 240 000 (preview)
-        foreach (['Akmal Mebel' => 268_000, 'Sardor Wood' => 150_000, 'DreamHouse Mebel' => 150_000, 'Chilonzor Korpus' => 100_000, 'Mebel Lux Sergeli' => 60_000] as $brand => $som) {
+        // Javob vaqti (Takliflar: solishtirish jadvali)
+        foreach (['Sardor Wood' => 180, 'Chilonzor Korpus' => 120] as $brand => $min) {
+            $seller($brand)->update(['avg_response_minutes' => $min]);
+        }
+
+        // Lid balansi to‘ldirildi (Payme orqali). Akmal: 288 000 − 20 000 − 28 000 (Pro −20%) = 240 000 (preview)
+        foreach (['Akmal Mebel' => 288_000, 'Sardor Wood' => 150_000, 'DreamHouse Mebel' => 150_000, 'Chilonzor Korpus' => 100_000, 'Mebel Lux Sergeli' => 60_000] as $brand => $som) {
             $s = $seller($brand);
             $ledger->transfer("seed:topup:{$s->id}", 'lead.topup', 'clearing:payme', Ledger::leadWallet($s->id), Money::fromSom($som), $s);
         }
@@ -53,8 +58,12 @@ class MarketSeeder extends Seeder
 
         // [xaridor, tur, tuman, manzil, lat, lng, byudjet (so‘m), qolgan daqiqa, boshqa ustalar takliflari (so‘m)]
         $rows = [
-            ['998934562108', 'shkaf-kupe', 'chilonzor', 'Chilonzor, 9-kvartal, 14-uy', 41.2756, 69.2040, null, 320,
-                ['Sardor Wood' => 7_900_000, 'Chilonzor Korpus' => 9_300_000]],
+            // Takliflar preview: Sardor, Chilonzor Korpus, Mebel Lux (+ Akmal — quyida, servis orqali)
+            ['998934562108', 'shkaf-kupe', 'chilonzor', 'Chilonzor, 9-kvartal, 14-uy', 41.2756, 69.2040, null, 320, [
+                'Sardor Wood' => [7_900_000, 16, 'Kronospan LDSP', 'Xitoy', 0, 'Kronospan LDSP, Xitoy relslari. Akril fasad kerak bo‘lsa +1 200 000 so‘m.'],
+                'Chilonzor Korpus' => [8_200_000, 14, 'Egger LDSP 16 mm', 'Boyard', 0, 'Tumaningizdamiz — o‘lchash shu kuni. Oyna “bronza” yoki kumush tanlash mumkin.'],
+                'Mebel Lux Sergeli' => [9_300_000, 10, 'MDF bo‘yoqli', 'Hettich', 100_000, 'Eng tez muddat. MDF fasad, Hettich furnitura, LED yoritgich sovg‘a.'],
+            ]],
             ['998932104418', 'oshxona', 'yakkasaroy', 'Yakkasaroy, Shota Rustaveli, 12-uy', 41.2930, 69.2600, [18_000_000, 24_000_000], 48,
                 ['Sardor Wood' => 21_500_000, 'DreamHouse Mebel' => 23_000_000, 'Chilonzor Korpus' => 19_800_000, 'Mebel Lux Sergeli' => 18_900_000]],
             ['998901234401', 'yotoqxona', 'sergeli', 'Sergeli, Yangi Sergeli, 5-uy', 41.2270, 69.2210, [14_000_000, 17_000_000], 660, []],
@@ -84,9 +93,11 @@ class MarketSeeder extends Seeder
             $req->forceFill(['created_at' => $closes->copy()->subHours(ServiceRequest::OPEN_HOURS)])->saveQuietly();
 
             // Boshqa ustalar takliflari — to‘g‘ridan-to‘g‘ri (demo; lid yechimi ularning tarixida)
-            foreach ($others as $brand => $som) {
+            foreach ($others as $brand => $o) {
+                [$som, $days, $material, $hardware, $fee, $comment] = is_array($o) ? $o : [$o, 14, null, null, 0, null];
                 Offer::create(['request_id' => $req->id, 'seller_id' => $seller($brand)->id, 'price_tiyin' => Money::fromSom($som),
-                    'duration_days' => 14, 'warranty_months' => $seller($brand)->warranty_months]);
+                    'duration_days' => $days, 'warranty_months' => $seller($brand)->warranty_months, 'material' => $material,
+                    'hardware' => $hardware, 'measurement_fee_tiyin' => Money::fromSom($fee), 'comment' => $comment]);
             }
             $req->update(['offers_count' => count($others)]);
         }
@@ -102,6 +113,15 @@ class MarketSeeder extends Seeder
             'price_tiyin' => Money::fromSom(8_100_000),
             'duration_days' => 14,
             'comment' => 'Egger LDSP, Boyard relslar. O‘lchash bepul.',
+            'portfolio_item_ids' => $akmal->portfolio()->limit(3)->pluck('id')->all(),
+        ]);
+        // Nodira so‘roviga 4-taklif (Takliflar preview: "Eng yaxshi muvozanat")
+        $offers->submit($akmal->fresh(), ServiceRequest::where('address', 'like', 'Chilonzor, 9-kvartal%')->firstOrFail(), [
+            'price_tiyin' => Money::fromSom(8_600_000),
+            'duration_days' => 12,
+            'comment' => 'Egger LDSP 18 mm, Blum relslar. O‘rtadagi eshik — oynali. Ertaga 10:00 dan keyin o‘lchashga boramiz.',
+            'material' => 'Egger LDSP 18 mm',
+            'hardware' => 'Blum',
             'portfolio_item_ids' => $akmal->portfolio()->limit(3)->pluck('id')->all(),
         ]);
     }

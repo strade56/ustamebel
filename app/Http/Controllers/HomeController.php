@@ -20,19 +20,8 @@ class HomeController extends Controller
             ]),
             'masters' => Seller::with('district')->where('status', 'verified')
                 ->orderByDesc('rating_avg')->orderByDesc('rating_count')->limit(3)->get()
-                ->map(fn (Seller $s) => [
-                    'id' => $s->id,
-                    'name' => $s->brand_name,
-                    'initials' => $s->initials(),
-                    'color' => $s->avatar_color,
-                    'district' => $s->district?->localizedName() ?? '',
-                    'verified' => true,
-                    'rating' => (float) $s->rating_avg,
-                    'reviews' => $s->rating_count,
-                    'orders' => $s->orders_done,
-                    // shortcut: portfolio rasmlari 3-bosqichda (profil) — hozircha joy egalari
-                    'photos' => array_fill(0, 3, ['caption' => __('home.work')]),
-                ]),
+                // shortcut: bosh sahifada portfolio rasmlari o‘rniga joy egalari (preview ham shunday)
+                ->map(fn (Seller $s) => $s->summary(array_fill(0, 3, ['url' => null, 'caption' => __('home.work')]))),
             'verifiedCount' => Seller::where('status', 'verified')->count(),
         ]);
     }

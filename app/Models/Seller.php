@@ -95,6 +95,28 @@ class Seller extends Model
         return $this->payout_enabled_at !== null;
     }
 
+    /**
+     * Usta kartasi uchun (MasterCard / OfferCard: MasterSummary).
+     *
+     * @param  list<array{url: ?string, caption: string}>  $photos
+     * @return array<string, mixed>
+     */
+    public function summary(array $photos = []): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->brand_name,
+            'initials' => $this->initials(),
+            'color' => $this->avatar_color,
+            'district' => $this->district?->localizedName() ?? '',
+            'verified' => $this->isVerified(),
+            'rating' => (float) $this->rating_avg,
+            'reviews' => $this->rating_count,
+            'orders' => $this->orders_done,
+            'photos' => $photos,
+        ];
+    }
+
     public function initials(): string
     {
         return initials($this->brand_name);
