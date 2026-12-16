@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\PhoneLoginController;
 use App\Http\Controllers\CalculatorController;
 use App\Http\Controllers\DisputeController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Measurer\TaskController as MeasurerTaskController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\Seller\FeedController;
@@ -65,6 +66,16 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::post('/portfolio', [ProfileController::class, 'portfolioStore'])->middleware('throttle:30,1')->name('portfolio.store');
     Route::delete('/portfolio/{item}', [ProfileController::class, 'portfolioDestroy'])->name('portfolio.destroy');
     Route::get('/telegram/ulash', [TelegramController::class, 'connect'])->name('telegram');
+});
+
+// O‘lchovchi PWA
+Route::middleware(['auth', 'role:measurer'])->prefix('olchovchi')->name('measurer.')->group(function () {
+    Route::get('/', [MeasurerTaskController::class, 'today'])->name('today');
+    Route::get('/jadval', [MeasurerTaskController::class, 'schedule'])->name('schedule');
+    Route::get('/dalolatnomalar', [MeasurerTaskController::class, 'reports'])->name('reports');
+    Route::get('/profil', [MeasurerTaskController::class, 'profile'])->name('profile');
+    Route::get('/buyurtma/{order}/dalolatnoma', [MeasurerTaskController::class, 'form'])->name('report');
+    Route::post('/buyurtma/{order}/dalolatnoma', [MeasurerTaskController::class, 'submit'])->middleware('throttle:60,1')->name('report.submit');
 });
 
 // To‘lov provayderlari: CSRF’siz, imzo/Basic auth bilan (Webhooks\*)

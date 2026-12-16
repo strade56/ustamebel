@@ -138,7 +138,7 @@ class OrderDemoSeeder extends Seeder
 
         $this->at('2026-12-16 10:00');
         $m1 = $this->order('998901234401', 'shkaf-kupe', 'uchtepa', 'Uchtepa, 5-kvartal, 8-uy', 'Akmal Mebel', 6_200_000, 14, '2026-12-17', '2026-12-16 10:30');
-        $m2 = $this->order('998977123402', 'oshxona', 'chilonzor', 'Chilonzor, 12-kvartal, 40-uy', 'Akmal Mebel', 16_400_000, 25, '2026-12-18', '2026-12-16 11:00');
+        $m2 = $this->order('998977123402', 'oshxona', 'chilonzor', 'Chilonzor, 12-kvartal, 40-uy', 'Akmal Mebel', 16_400_000, 25, '2026-12-17', '2026-12-16 11:00');
         $e = $this->order('998909876403', 'yotoqxona', 'sergeli', 'Sergeli, 7-mavze, 15-uy', 'Akmal Mebel', 13_900_000, 21, '2026-12-14', '2026-12-13 10:00');
         $p = $this->order('998932104418', 'oshxona', 'yakkasaroy', 'Yakkasaroy, Shota Rustaveli, 22', 'Akmal Mebel', 21_500_000, 18, '2026-12-03', '2026-12-02 09:00');
         $i = $this->order('998946543404', 'shkaf-kupe', 'yunusobod', 'Yunusobod, 11-kvartal, 6-uy', 'Akmal Mebel', 11_300_000, 21, '2026-11-26', '2026-11-25 09:00');

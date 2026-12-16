@@ -1,0 +1,10 @@
+{
+    "name": "UstaMebel — O‘lchovchi",
+    "short_name": "O‘lchovchi",
+    "start_url": "/olchovchi",
+    "scope": "/olchovchi",
+    "display": "standalone",
+    "background_color": "#F7F3EC",
+    "theme_color": "#1F5D4C",
+    "icons": [{ "src": "/icons/measurer.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

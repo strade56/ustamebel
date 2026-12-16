@@ -44,7 +44,7 @@ class PhoneLoginController extends Controller
         $request->validate(['code' => ['required', 'digits:6']]);
         $login->login($request, $phone, $request->string('code')->toString());
 
-        return redirect()->intended('/');
+        return redirect()->intended($request->user()->hasRole('measurer') ? '/olchovchi' : '/');
     }
 
     public function destroy(Request $request): RedirectResponse

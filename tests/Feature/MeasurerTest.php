@@ -1,0 +1,150 @@
+<?php
+
+use App\Domain\Orders\EscrowService;
+use App\Domain\Orders\MeasurerAssigner;
+use App\Domain\Orders\OrderService;
+use App\Domain\Orders\OrderStateMachine;
+use App\Domain\Payments\PaymentService;
+use App\Models\AuditLog;
+use App\Models\MeasurementReport;
+use App\Models\Offer;
+use App\Models\Order;
+use App\Models\Seller;
+use App\Models\ServiceRequest;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    Storage::fake('local');
+    $this->seed(DatabaseSeeder::class);
+    $this->jasur = User::firstWhere('phone', '998935550011');
+    $buyer = User::firstWhere('phone', '998934562108');
+    $akmal = Seller::firstWhere('brand_name', 'Akmal Mebel');
+    $req = ServiceRequest::where('buyer_id', $buyer->id)->where('address', 'like', 'Chilonzor%')->where('status', 'open')->sole();
+    $this->order = app(OrderService::class)->select(Offer::where('request_id', $req->id)->where('seller_id', $akmal->id)->sole(), $buyer);
+    $this->order->request->update(['preferred_date' => today(), 'preferred_slot' => '09-12']);
+});
+
+function mtPayAdvance(Order $order): Order
+{
+    $p = app(PaymentService::class)->start($order, $order->stage('advance'), $order->buyer, 'payme');
+    app(EscrowService::class)->fund($p);
+
+    return $order->refresh();
+}
+
+function mtForm(array $override = [], int $photos = 4): array
+{
+    return [
+        'width_mm' => 2410, 'height_mm' => 2615, 'depth_mm' => 620, 'wall_skew_mm' => 8, 'socket_height_mm' => 300, 'plinth_mm' => 80,
+        'note' => '', 'signer_name' => 'Nodira Rahimova', 'signed_at' => now()->utc()->toIso8601String(), 'consent' => '1',
+        'signature' => UploadedFile::fake()->image('sig.png', 200, 80),
+        'photos' => array_combine(array_slice(MeasurementReport::PHOTOS, 0, $photos), array_map(fn ($i) => UploadedFile::fake()->image("p$i.jpg", 300, 400), range(1, $photos))),
+        ...$override,
+    ];
+}
+
+it('assigns a measurer when the advance is paid', function () {
+    $o = mtPayAdvance($this->order);
+
+    expect($o->status)->toBe('measuring')->and($o->measurer_id)->toBe($this->jasur->id)
+        ->and(AuditLog::where('event', 'order.measurer_assigned')->where('subject_id', $o->id)->count())->toBe(1);
+});
+
+it('picks the measurer with the fewest tasks that day', function () {
+    $second = User::factory()->create(['phone' => '998935550022', 'name' => 'Ikkinchi o‘lchovchi']);
+    $second->assignRole('measurer');
+    $first = mtPayAdvance($this->order);
+    expect($first->measurer_id)->toBe($this->jasur->id);
+
+    // Jasurda bitta vazifa bor — keyingi buyurtma ikkinchisiga
+    $another = $first->replicate(['measurer_id']);
+    $another->number = 'UM-TEST';
+    $request = $first->request->replicate(['number']);
+    $request->number = 'S-TEST';
+    $request->save();
+    $offer = $first->offer->replicate();
+    $offer->request_id = $request->id;
+    $offer->save();
+    $another->request_id = $request->id;
+    $another->offer_id = $offer->id;
+    $another->status = 'measuring';
+    $another->saveQuietly();
+    expect(app(MeasurerAssigner::class)->assign($another->refresh())?->id)->toBe($second->id);
+});
+
+it('shows only my open tasks on the today page', function () {
+    mtPayAdvance($this->order);
+
+    $this->actingAs($this->jasur)->get('/olchovchi')->assertOk()
+        ->assertInertia(fn ($p) => $p->component('Measurer/Tasks')->where('total', 1)->where('done', 0)->where('tasks.0.state', 'current')
+            ->where('tasks.0.number', $this->order->number)->where('tasks.0.slot', '09–12'));
+
+    $other = User::factory()->create(['phone' => '998935550033']);
+    $other->assignRole('measurer');
+    $this->actingAs($other)->get('/olchovchi')->assertInertia(fn ($p) => $p->where('total', 0));
+});
+
+it('keeps non-measurers out and other measurers away from the report', function () {
+    $o = mtPayAdvance($this->order);
+    $this->actingAs($o->buyer)->get('/olchovchi')->assertForbidden();
+
+    $other = User::factory()->create(['phone' => '998935550033']);
+    $other->assignRole('measurer');
+    $this->actingAs($other)->get("/olchovchi/buyurtma/{$o->id}/dalolatnoma")->assertNotFound();
+    $this->actingAs($other)->post("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm())->assertNotFound();
+});
+
+it('stores the report with photos and signature and moves the order to estimate approval', function () {
+    $o = mtPayAdvance($this->order);
+
+    $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm())->assertCreated();
+
+    $r = MeasurementReport::sole();
+    expect($o->refresh()->status)->toBe('estimate_approval')->and($o->stage('measurement')->status)->toBe('confirmed')
+        ->and($r->width_mm)->toBe(2410)->and($r->skewWarning())->toBeTrue()->and($r->getMedia('photos'))->toHaveCount(4)
+        ->and($r->getFirstMedia('signature'))->not->toBeNull()->and($r->getMedia('photos')->pluck('custom_properties.label')->sort()->values()->all())->toBe(['ceiling', 'corner', 'general', 'socket'])
+        ->and(AuditLog::where('event', 'order.measured')->where('subject_id', $o->id)->count())->toBe(1);
+});
+
+it('is idempotent: a resent report does not duplicate anything', function () {
+    $o = mtPayAdvance($this->order);
+    $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm())->assertCreated();
+
+    $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm())->assertOk();
+
+    expect(MeasurementReport::count())->toBe(1)->and(MeasurementReport::sole()->getMedia('photos'))->toHaveCount(4);
+});
+
+it('rejects a report without all four photos, consent or signature', function (array $override, int $photos, string $field) {
+    $o = mtPayAdvance($this->order);
+
+    $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm($override, $photos))->assertUnprocessable()->assertJsonValidationErrors($field);
+    expect(MeasurementReport::count())->toBe(0)->and($o->refresh()->status)->toBe('measuring');
+})->with([
+    'three photos' => [[], 3, 'photos.ceiling'],
+    'no consent' => [['consent' => null], 4, 'consent'],
+    'no signature' => [['signature' => null], 4, 'signature'],
+    'absurd width' => [['width_mm' => 20], 4, 'width_mm'],
+]);
+
+it('refuses a report when the order is not being measured', function () {
+    $o = mtPayAdvance($this->order);
+    $o->update(['measurer_id' => $this->jasur->id]);
+    app(OrderStateMachine::class)->transition($o->refresh(), 'estimate_approval', $o->seller->user);
+
+    $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm())->assertStatus(409);
+    expect(MeasurementReport::count())->toBe(0);
+});
+
+it('lists finished reports for the day and the schedule', function () {
+    $o = mtPayAdvance($this->order);
+    $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm())->assertCreated();
+
+    $this->actingAs($this->jasur)->get('/olchovchi')->assertInertia(fn ($p) => $p->where('done', 1)->where('total', 1)->where('tasks.0.state', 'done'));
+    $this->actingAs($this->jasur)->get('/olchovchi/dalolatnomalar')->assertInertia(fn ($p) => $p->has('reports', 1)->where('reports.0.skew', true)->where('reports.0.size', '2410 × 2615 × 620'));
+    $this->actingAs($this->jasur)->get('/olchovchi/jadval')->assertOk()->assertInertia(fn ($p) => $p->has('days', 0));
+    $this->actingAs($this->jasur)->get('/olchovchi/profil')->assertOk();
+});

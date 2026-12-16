@@ -6,7 +6,7 @@ import { computed } from 'vue';
 import BottomNav, { type NavItem } from '@/components/ui/BottomNav.vue';
 import SellerSidebar from '@/components/ui/SellerSidebar.vue';
 
-defineProps<{ bottomNav?: boolean }>();
+withDefaults(defineProps<{ bottomNav?: boolean }>(), { bottomNav: true });
 
 const page = usePage();
 const seller = computed(() => page.props.seller);

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class EscrowService
 {
-    public function __construct(private Ledger $ledger, private OrderStateMachine $machine, private OrderNotifier $notifier) {}
+    public function __construct(private Ledger $ledger, private OrderStateMachine $machine, private OrderNotifier $notifier, private MeasurerAssigner $measurers) {}
 
     /** To‘lov tushdi (provayder callback’i yoki sandbox). Idempotent. */
     public function fund(Payment $payment): void
@@ -145,6 +145,9 @@ class EscrowService
             if ($this->machine->can($order, $to, null)) {
                 $this->machine->transition($order, $to, null, 'funded');
             }
+        }
+        if ($order->refresh()->status === 'measuring') {
+            $this->measurers->assign($order);
         }
     }
 
