@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Domain\Orders\CuttingMapExporter;
+use App\Domain\Orders\StubCuttingMapExporter;
+use App\Domain\Payouts\FakePayoutProvider;
+use App\Domain\Payouts\PayoutProvider;
 use App\Services\Sms\EskizSmsSender;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsSender;
@@ -30,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(TelegramNotifier::class, fn () => config('services.telegram.driver') === 'bot'
             ? new BotApiTelegramNotifier((string) config('services.telegram.token'))
             : new LogTelegramNotifier);
+        $this->app->bind(PayoutProvider::class, FakePayoutProvider::class);
+        $this->app->bind(CuttingMapExporter::class, StubCuttingMapExporter::class);
     }
 
     public function boot(): void

@@ -79,18 +79,26 @@ class EscrowService
         });
     }
 
-    /** Usta bosqichni topshirdi (foto/izoh alohida yuklanadi) — xaridor tasdig‘i kutiladi. */
+    /**
+     * Usta bosqichni topshirdi (foto/dalolatnoma oldindan yuklangan):
+     * ishlab chiqarish — xaridor tasdig‘i kutiladi; o‘rnatish — buyurtma qabulga o‘tadi.
+     */
     public function submit(Order $order, User $seller, ?string $note = null): void
     {
         DB::transaction(function () use ($order, $seller, $note) {
             $order = $this->lock($order);
-            $stage = $order->stage('production');
-            if ($order->status !== 'production' || $stage->status !== 'active' || ! in_array('seller', $this->machine->roles($order, $seller), true)) {
-                throw new OrderTransitionException('order.error.transition', $order->status, 'production.submit');
+            $code = $order->status;
+            if (! in_array($code, ['production', 'installation'], true) || $order->stage($code)->status !== 'active' || ! in_array('seller', $this->machine->roles($order, $seller), true)) {
+                throw new OrderTransitionException('order.error.transition', $order->status, "$code.submit");
             }
-            $stage->update(['status' => 'awaiting_confirmation', 'submitted_at' => now()]);
+            $stage = $order->stage($code);
+            if ($code === 'production') {
+                $stage->update(['status' => 'awaiting_confirmation', 'submitted_at' => now()]);
+            } else {
+                $this->machine->transition($order, 'acceptance', $seller, 'submitted');
+            }
             AuditLog::record('order.stage_submitted', $order, ['actor_id' => $seller->id, 'meta' => [
-                'stage' => 'production', 'note' => $note, 'photos' => $stage->evidence()->where('kind', 'photo')->count(),
+                'stage' => $code, 'note' => $note, 'photos' => $stage->evidence()->where('kind', 'photo')->count(),
             ]]);
             $this->notifier->send($order->buyer, $order, 'submitted');
         });

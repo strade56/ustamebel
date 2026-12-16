@@ -41,6 +41,7 @@ class OrderDemoSeeder extends Seeder
             $this->tracking($calc);
             $this->dispute();
             $this->closed();
+            $this->kanban();
         } finally {
             Carbon::setTestNow();
         }
@@ -128,6 +129,47 @@ class OrderDemoSeeder extends Seeder
             $this->at($when);
             $fn();
         }
+    }
+
+    /** Buyurtmalar-kanban: Akmal Mebel’ning boshqa faol buyurtmalari (har ustunda), kartasi — Moliya uchun. */
+    private function kanban(): void
+    {
+        Seller::where('brand_name', 'Akmal Mebel')->update(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417']);
+
+        $this->at('2026-12-16 10:00');
+        $m1 = $this->order('998901234401', 'shkaf-kupe', 'uchtepa', 'Uchtepa, 5-kvartal, 8-uy', 'Akmal Mebel', 6_200_000, 14, '2026-12-17', '2026-12-16 10:30');
+        $m2 = $this->order('998977123402', 'oshxona', 'chilonzor', 'Chilonzor, 12-kvartal, 40-uy', 'Akmal Mebel', 16_400_000, 25, '2026-12-18', '2026-12-16 11:00');
+        $e = $this->order('998909876403', 'yotoqxona', 'sergeli', 'Sergeli, 7-mavze, 15-uy', 'Akmal Mebel', 13_900_000, 21, '2026-12-14', '2026-12-13 10:00');
+        $p = $this->order('998932104418', 'oshxona', 'yakkasaroy', 'Yakkasaroy, Shota Rustaveli, 22', 'Akmal Mebel', 21_500_000, 18, '2026-12-03', '2026-12-02 09:00');
+        $i = $this->order('998946543404', 'shkaf-kupe', 'yunusobod', 'Yunusobod, 11-kvartal, 6-uy', 'Akmal Mebel', 11_300_000, 21, '2026-11-26', '2026-11-25 09:00');
+        $a = $this->order('998883217405', 'bolalar-xonasi', 'sergeli', 'Sergeli, Yangi Sergeli, 3-uy', 'Akmal Mebel', 7_400_000, 17, '2026-11-24', '2026-11-23 09:00');
+
+        $seller = fn (Order $o) => $o->seller->user;
+        $to = function (Order $o, string $at, callable $fn) {
+            $this->at($at);
+            $fn($o->refresh());
+        };
+        foreach ([[$m1, '2026-12-16 10:40'], [$m2, '2026-12-16 11:10']] as [$o, $at]) {
+            $to($o, $at, fn ($o) => $this->pay($o, 'advance', 'payme'));
+        }
+        foreach ([[$e, '2026-12-13 10:30', '2026-12-15 12:00'], [$p, '2026-12-02 09:30', '2026-12-04 12:00'], [$i, '2026-11-25 09:30', '2026-11-27 12:00'], [$a, '2026-11-23 09:30', '2026-11-25 12:00']] as [$o, $pay, $meas]) {
+            $to($o, $pay, fn ($o) => $this->pay($o, 'advance', 'click'));
+            $to($o, $meas, fn ($o) => $this->machine->transition($o, 'estimate_approval', $seller($o)));
+        }
+        foreach ([[$p, '2026-12-05 10:00'], [$i, '2026-11-28 10:00'], [$a, '2026-11-26 10:00']] as [$o, $at]) {
+            $to($o, $at, fn ($o) => $this->escrow->approveEstimate($o, $o->buyer));
+            $to($o, $at, fn ($o) => $this->pay($o, 'production', 'payme'));
+        }
+        foreach ([[$i, '2026-12-08 10:00'], [$a, '2026-12-03 10:00']] as [$o, $at]) {
+            $to($o, $at, fn ($o) => $this->photos($o, 'production', ['Korpus', 'Fasad', 'Ichki']));
+            $to($o, $at, fn ($o) => $this->escrow->submit($o, $seller($o)));
+            $to($o, $at, fn ($o) => $this->escrow->confirm($o, $o->stage('production'), $o->buyer));
+            $to($o, $at, fn ($o) => $this->pay($o, 'installation', 'payme'));
+        }
+        $to($a, '2026-12-12 15:00', function ($o) use ($seller) {
+            $this->installEvidence($o);
+            $this->escrow->submit($o, $seller($o));
+        });
     }
 
     /** @param array<string, mixed> $extra */

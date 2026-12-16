@@ -11,6 +11,7 @@ use App\Models\DisputeEvent;
 use App\Models\Order;
 use App\Models\OrderStage;
 use App\Models\User;
+use App\Support\Dates;
 use App\Support\Phone;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -183,21 +184,13 @@ class OrderPage
         return $media ? route('orders.file', [$order, $media]) : null;
     }
 
-    /** "13-dek" (yil bilan: "9-dekabr, 2028") */
     private function day(?CarbonInterface $d, bool $year = false): string
     {
-        if (! $d) {
-            return '';
-        }
-
-        return $year
-            ? __('date.day_month', ['d' => $d->day, 'm' => __('date.month.'.$d->month)]).', '.$d->year
-            : __('date.day_month', ['d' => $d->day, 'm' => __('date.month_short.'.$d->month)]);
+        return Dates::day($d, $year);
     }
 
-    /** "13-dek, 11:42" */
     private function moment(CarbonInterface $d): string
     {
-        return $this->day($d).', '.$d->format('H:i');
+        return Dates::moment($d);
     }
 }

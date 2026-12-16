@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Http\Presenters;
+
+use App\Domain\Ledger\Ledger;
+use App\Domain\Ledger\LedgerAccount;
+use App\Domain\Payouts\PayoutService;
+use App\Models\AuditLog;
+use App\Models\Lead;
+use App\Models\Order;
+use App\Models\OrderStage;
+use App\Models\Plan;
+use App\Models\Seller;
+use App\Support\Dates;
+use Illuminate\Support\Collection;
+
+/** Moliya (Moliya.html): balans, escrowda, o‘tkazmalar tarixi, tarif, lid to‘lovlari. */
+class SellerFinance
+{
+    public function __construct(private Ledger $ledger) {}
+
+    /** @return array<string, mixed> */
+    public function build(Seller $seller): array
+    {
+        $orders = Order::where('seller_id', $seller->id)->with('stages')->get();
+        $open = $orders->whereNotIn('status', ['closed', 'cancelled']);
+        $escrow = LedgerAccount::whereIn('code', $open->map(fn (Order $o) => Ledger::escrow($o->id))->all())->sum('balance_tiyin');
+
+        // shortcut: ustaning barcha o‘tkazmalari xotirada yig‘iladi; hajm oshganda ledger yozuvlaridan oylik agregat
+        $released = AuditLog::where('event', 'order.stage_released')->where('subject_type', (new Order)->getMorphClass())
+            ->whereIn('subject_id', $orders->pluck('id'))->latest('id')->get();
+        $net = fn ($from, $to) => (int) $released->filter(fn (AuditLog $a) => $a->created_at >= $from && $a->created_at < $to)
+            ->sum(fn (AuditLog $a) => (int) $a->meta['amount'] - (int) $a->meta['fee']);
+        $month = now()->startOfMonth();
+        $paid = $net($month, $month->copy()->addMonth());
+        $prev = $net($month->copy()->subMonth(), $month);
+
+        $leads = Lead::where('seller_id', $seller->id)->where('created_at', '>=', $month);
+        $number = $orders->pluck('number', 'id');
+        $subscription = $seller->subscription;
+
+        return [
+            'month' => mb_convert_case(__('date.month.'.$month->month), MB_CASE_TITLE).' '.$month->year,
+            'balance' => $this->ledger->balance(Ledger::sellerBalance($seller->id)),
+            'leadBalance' => $this->ledger->balance(Ledger::leadWallet($seller->id)),
+            'card' => $seller->payout_card_last4 ? ['brand' => $seller->payout_card_brand, 'last4' => $seller->payout_card_last4] : null,
+            'minPayout' => PayoutService::MIN_SOM,
+            'escrow' => ['amount' => (int) $escrow, 'orders' => $open->count(), 'disputes' => $open->where('status', 'disputed')->count()],
+            'paid' => ['amount' => $paid, 'change' => $prev > 0 ? (int) round(($paid - $prev) * 100 / $prev) : null],
+            'leads' => ['spent' => (int) (clone $leads)->sum('price_tiyin'), 'count' => (clone $leads)->count(),
+                'wins' => $orders->where('created_at', '>=', $month)->count()],
+            'transfers' => $this->transfers($released, $open, $number->all()),
+            'plans' => Plan::orderBy('price_tiyin')->get()->map(fn (Plan $p) => [
+                'code' => $p->code, 'price' => (int) $p->price_tiyin, 'commissionBps' => $p->commission_bps,
+                'leadDiscountBps' => $p->lead_discount_bps, 'quota' => $p->monthly_lead_quota, 'current' => $p->code === $seller->plan()->code,
+            ]),
+            'nextCharge' => $subscription?->ends_at && $seller->plan()->price_tiyin > 0 ? ['date' => Dates::day($subscription->ends_at), 'amount' => (int) $seller->plan()->price_tiyin] : null,
+            'leadRows' => Lead::where('seller_id', $seller->id)->with('offer.request.furnitureType', 'offer.request.district')->latest('id')->limit(10)->get()
+                ->map(fn (Lead $l) => [
+                    'date' => Dates::day($l->created_at),
+                    'title' => $l->offer->request->furnitureType->localizedName().' · '.$l->offer->request->district->localizedName(),
+                    'price' => (int) $l->price_tiyin,
+                ]),
+        ];
+    }
+
+    /**
+     * Chiqarilgan bosqichlar + hali chiqmaganlari (xaridor tasdig‘ida / nizoda).
+     *
+     * @param  Collection<int, AuditLog>  $released
+     * @param  Collection<int, Order>  $open
+     * @param  array<int, string>  $number
+     * @return list<array<string, mixed>>
+     */
+    private function transfers($released, $open, array $number): array
+    {
+        $rows = $released->take(20)->map(fn (AuditLog $a) => [
+            'at' => $a->created_at, 'number' => $number[$a->subject_id] ?? '', 'stage' => $a->meta['stage'],
+            'amount' => (int) $a->meta['amount'], 'fee' => (int) $a->meta['fee'], 'status' => 'paid',
+        ])->all();
+
+        foreach ($open as $o) {
+            foreach ($o->stages->whereIn('code', OrderStage::PAID) as $s) {
+                $pending = $s->status === 'awaiting_confirmation' || ($s->code === 'installation' && $o->status === 'acceptance');
+                $frozen = $s->status === 'disputed' || ($o->status === 'disputed' && $s->code === ($o->status_before_dispute ?? '') && $s->funded_at);
+                if ($pending || $frozen) {
+                    $rows[] = [
+                        'at' => $s->submitted_at ?? $s->funded_at ?? $o->updated_at, 'number' => $o->number, 'stage' => $s->code,
+                        'amount' => (int) $s->amount_tiyin, 'fee' => intdiv((int) $s->amount_tiyin * $o->commission_bps + 5000, 10_000),
+                        'status' => $frozen ? 'disputed' : 'awaiting',
+                    ];
+                }
+            }
+        }
+        usort($rows, fn ($a, $b) => $b['at'] <=> $a['at']);
+
+        return array_map(fn ($r) => [...$r, 'at' => Dates::day($r['at'])], array_slice($rows, 0, 20));
+    }
+}

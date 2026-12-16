@@ -9,10 +9,10 @@ use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\OrderDemoSeeder;
 use Illuminate\Support\Facades\Storage;
 
-it('seeds the three tracking previews through the real services', function () {
+it('seeds the tracking and kanban previews through the real services', function () {
     Storage::fake('local');
     $this->seed([DatabaseSeeder::class, OrderDemoSeeder::class]);
-    $orders = Order::orderBy('id')->get();
+    $orders = Order::orderBy('id')->limit(3)->get();
     $ledger = app(Ledger::class);
 
     expect($orders->pluck('status', 'number')->all())->toBe(['UM-24817' => 'production', 'UM-24818' => 'disputed', 'UM-24819' => 'closed'])
@@ -21,6 +21,8 @@ it('seeds the three tracking previews through the real services', function () {
         ->and($ledger->balance(Ledger::escrow($orders[2]->id)))->toBe(0)
         ->and($orders[1]->disputes()->sole()->number)->toBe('N-1093')
         ->and(LedgerAccount::firstWhere('code', Ledger::escrow($orders[1]->id))->frozen_at)->not->toBeNull();
+
+    expect(Order::orderBy('id')->get()->slice(3)->pluck('status')->values()->all())->toBe(['measuring', 'measuring', 'estimate_approval', 'production', 'installation', 'acceptance']);
 
     $sum = fn (string $side) => (int) LedgerAccount::where('normal_side', $side)->sum('balance_tiyin');
     expect($sum('debit'))->toBe($sum('credit'));

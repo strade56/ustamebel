@@ -142,4 +142,7 @@ class Ledger
     public const COMMISSION = 'platform:commission';
 
     public const REFUNDS = 'refunds:payable';
+
+    /** Ustalarga yechilgan (yo‘ldagi/o‘tkazilgan) pul. */
+    public const PAYOUTS = 'payouts:payable';
 }

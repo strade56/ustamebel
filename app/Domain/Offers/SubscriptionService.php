@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Domain\Offers;
+
+use App\Domain\Ledger\Ledger;
+use App\Domain\Ledger\LedgerException;
+use App\Models\AuditLog;
+use App\Models\Plan;
+use App\Models\Seller;
+use App\Models\Subscription;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/** Tarif almashtirish: pullik tarif lid balansidan 1 oyga yechiladi (avtomatik yangilanish keyin). */
+class SubscriptionService
+{
+    public function __construct(private Ledger $ledger) {}
+
+    public function change(Seller $seller, Plan $plan): void
+    {
+        if ($seller->plan()->id === $plan->id) {
+            return;
+        }
+
+        DB::transaction(function () use ($seller, $plan) {
+            Subscription::where('seller_id', $seller->id)->where('status', 'active')->update(['status' => 'ended', 'ends_at' => now()]);
+            $sub = Subscription::create(['seller_id' => $seller->id, 'plan_id' => $plan->id, 'starts_at' => now(), 'ends_at' => $plan->price_tiyin > 0 ? now()->addMonth() : null, 'status' => 'active']);
+            if ($plan->price_tiyin > 0) {
+                try {
+                    $this->ledger->transfer("subscription:{$sub->id}:charge", 'subscription.charge', Ledger::leadWallet($seller->id), 'platform:subscriptions', (int) $plan->price_tiyin, $sub);
+                } catch (LedgerException) {
+                    throw ValidationException::withMessages(['plan' => __('finance.error.plan_balance')]);
+                }
+            }
+            AuditLog::record('subscription.changed', $seller, ['meta' => ['plan' => $plan->code]]);
+        });
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Order;
 use App\Models\Seller;
 use App\Models\ServiceRequest;
 use Illuminate\Http\Request;
@@ -44,7 +45,10 @@ class HandleInertiaRequests extends Middleware
             'plan' => $seller->plan()->code,
             'verified' => $seller->isVerified(),
             'telegram' => $seller->user->telegram_chat_id !== null,
-            'counts' => ['requests' => ServiceRequest::matching($seller)->where('status', 'open')->where('closes_at', '>', now())->count()],
+            'counts' => [
+                'requests' => ServiceRequest::matching($seller)->where('status', 'open')->where('closes_at', '>', now())->count(),
+                'orders' => Order::where('seller_id', $seller->id)->whereNotIn('status', ['closed', 'cancelled'])->count(),
+            ],
         ];
     }
 }
