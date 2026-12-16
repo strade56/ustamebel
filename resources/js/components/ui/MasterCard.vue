@@ -30,7 +30,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
             </div>
         </div>
         <div class="flex flex-wrap gap-1.5">
-            <Badge v-if="master.verified" kind="verified" />
+            <Badge v-if="master.verified" kind="verified">{{ trans('trust.verified_short') }}</Badge>
             <Badge kind="rating" :rating="master.rating" :count="master.reviews" />
             <Badge kind="wood">{{ trans('trust.orders_n', { n: String(master.orders) }) }}</Badge>
         </div>

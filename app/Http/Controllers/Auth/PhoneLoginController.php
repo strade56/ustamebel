@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
-use App\Models\User;
+use App\Services\Auth\PhoneLogin;
 use App\Services\Auth\SmsCodeService;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
@@ -31,32 +30,19 @@ class PhoneLoginController extends Controller
 
     public function sendCode(Request $request, SmsCodeService $codes): RedirectResponse
     {
-        $phone = $this->phone($request);
+        $phone = self::phoneFrom($request);
         $codes->send($phone);
         $request->session()->put('sms_phone', $phone);
 
-        return to_route('login');
+        // Kirish sahifasi ham, so‘rov formasi ham shu yerdan kod so‘raydi
+        return redirect()->back(fallback: route('login'));
     }
 
-    public function verify(Request $request, SmsCodeService $codes): RedirectResponse
+    public function verify(Request $request, PhoneLogin $login): RedirectResponse
     {
-        $phone = $this->phone($request);
+        $phone = self::phoneFrom($request);
         $request->validate(['code' => ['required', 'digits:6']]);
-
-        if (! $codes->verify($phone, $request->string('code'))) {
-            throw ValidationException::withMessages(['code' => __('auth.code_invalid')]);
-        }
-
-        $user = User::firstOrCreate(['phone' => $phone], ['locale' => app()->getLocale()]);
-        if ($user->wasRecentlyCreated) {
-            $user->assignRole('buyer');
-        }
-        $user->forceFill(['phone_verified_at' => $user->phone_verified_at ?? now()])->save();
-
-        Auth::login($user, remember: true);
-        $request->session()->regenerate();
-        $request->session()->forget('sms_phone');
-        AuditLog::record('auth.login', $user);
+        $login->login($request, $phone, $request->string('code')->toString());
 
         return redirect()->intended('/');
     }
@@ -70,7 +56,7 @@ class PhoneLoginController extends Controller
         return redirect('/');
     }
 
-    private function phone(Request $request): string
+    public static function phoneFrom(Request $request): string
     {
         $phone = Phone::normalize($request->input('phone'));
         if (! $phone) {

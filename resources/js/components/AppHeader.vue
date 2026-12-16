@@ -1,36 +1,66 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
 import Avatar from './ui/Avatar.vue';
 import Button from './ui/Button.vue';
-import LangSwitch from './ui/LangSwitch.vue';
+import Icon from './ui/Icon.vue';
+import LangSwitch, { LOCALES } from './ui/LangSwitch.vue';
 import Logo from './ui/Logo.vue';
 
-const user = computed(() => usePage().props.auth.user);
+const page = usePage();
+const user = computed(() => page.props.auth.user);
 const links = computed(() => [
     { href: '/#turlar', label: trans('nav.types') },
     { href: '/kalkulyator', label: trans('nav.calculator') },
     { href: '/ustalar', label: trans('nav.masters') },
     { href: '/#qanday', label: trans('nav.how') },
 ]);
+
+// Mobil (Bosh-mobil): bitta "O‘z" tugmasi — bosilganda keyingi tilga o‘tadi
+const idx = computed(() => Math.max(0, LOCALES.findIndex((l) => l.code === page.props.locale)));
+const next = computed(() => LOCALES[(idx.value + 1) % LOCALES.length]);
+const cycle = () => router.post(`/til/${next.value.code}`, {}, { preserveScroll: true });
+
+const open = ref(false);
+onUnmounted(router.on('navigate', () => (open.value = false)));
 </script>
 
 <template>
-    <header class="border-b border-line bg-white">
-        <div class="mx-auto flex h-[72px] max-w-[1280px] items-center gap-8 px-4 md:px-8">
+    <header class="lg:border-b lg:border-line lg:bg-white">
+        <div class="mx-auto flex items-center gap-8 px-4 py-3.5 lg:h-[72px] lg:max-w-[1280px] lg:px-8 lg:py-0">
             <Link href="/" class="no-underline" :aria-label="trans('nav.home')"><Logo /></Link>
             <nav :aria-label="trans('nav.main')" class="hidden flex-1 gap-6 text-[15px] font-medium lg:flex">
                 <Link v-for="l in links" :key="l.href" :href="l.href" class="text-ink-2 no-underline hover:text-accent">{{ l.label }}</Link>
             </nav>
-            <div class="ml-auto flex items-center gap-3 lg:ml-0">
-                <LangSwitch class="hidden sm:flex" />
+            <div class="hidden items-center gap-3 lg:flex">
+                <LangSwitch />
                 <template v-if="user">
-                    <Button href="/buyurtmalarim" variant="secondary" size="sm" icon="box" class="hidden sm:inline-flex">{{ trans('nav.my_orders') }}</Button>
+                    <Button href="/buyurtmalarim" variant="secondary" size="sm" icon="box">{{ trans('nav.my_orders') }}</Button>
                     <Avatar :initials="user.initials || '•'" :size="40" round light />
                 </template>
                 <Button v-else href="/kirish" variant="secondary" size="sm">{{ trans('nav.login') }}</Button>
             </div>
+            <div class="ml-auto flex gap-2 lg:hidden">
+                <button
+                    type="button"
+                    class="btn btn-sm btn-s h-10 px-2.5"
+                    :lang="LOCALES[idx].code.replace('_', '-')"
+                    :aria-label="trans('nav.language_next', { lang: next.name })"
+                    @click="cycle"
+                >
+                    {{ LOCALES[idx].label }}
+                </button>
+                <button type="button" class="ib" :aria-label="trans('nav.menu')" :aria-expanded="open" aria-controls="mobil-menyu" @click="open = !open">
+                    <Icon :name="open ? 'close' : 'list'" />
+                </button>
+            </div>
         </div>
+        <nav v-if="open" id="mobil-menyu" :aria-label="trans('nav.main')" class="card mx-4 mb-2 flex flex-col gap-1 p-3 lg:hidden">
+            <Link v-for="l in links" :key="l.href" :href="l.href" class="flex h-11 items-center rounded-[10px] px-3 text-ink-2 no-underline hover:bg-sand">{{ l.label }}</Link>
+            <Link v-if="user" href="/buyurtmalarim" class="flex h-11 items-center rounded-[10px] px-3 text-ink-2 no-underline hover:bg-sand">{{ trans('nav.my_orders') }}</Link>
+            <Link v-else href="/kirish" class="flex h-11 items-center rounded-[10px] px-3 font-semibold no-underline hover:bg-sand">{{ trans('nav.login') }}</Link>
+            <LangSwitch class="mt-2 self-start" />
+        </nav>
     </header>
 </template>

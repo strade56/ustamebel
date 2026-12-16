@@ -13,13 +13,6 @@ beforeEach(function () {
     $this->app->instance(SmsSender::class, $this->sms);
 });
 
-function sentCode(LogSmsSender $sms): string
-{
-    preg_match('/\b(\d{6})\b/', end($sms->sent)['message'], $m);
-
-    return $m[1];
-}
-
 it('shows the login page', function () {
     $this->get('/kirish')->assertOk()->assertInertia(fn ($p) => $p->component('Auth/Login')->where('phone', null));
 });

@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Services\Auth;
+
+use App\Models\AuditLog;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+
+/** SMS kodni tekshirib, foydalanuvchini topadi/yaratadi va tizimga kiritadi (kirish sahifasi va so‘rov formasi uchun). */
+class PhoneLogin
+{
+    public function __construct(private SmsCodeService $codes) {}
+
+    public function login(Request $request, string $phone, string $code): User
+    {
+        if (! $this->codes->verify($phone, $code)) {
+            throw ValidationException::withMessages(['code' => __('auth.code_invalid')]);
+        }
+
+        $user = User::firstOrCreate(['phone' => $phone], ['locale' => app()->getLocale()]);
+        if ($user->wasRecentlyCreated) {
+            $user->assignRole('buyer');
+        }
+        $user->forceFill(['phone_verified_at' => $user->phone_verified_at ?? now()])->save();
+
+        Auth::login($user, remember: true);
+        $request->session()->regenerate();
+        $request->session()->forget('sms_phone');
+        AuditLog::record('auth.login', $user);
+
+        return $user;
+    }
+}

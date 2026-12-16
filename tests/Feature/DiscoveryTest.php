@@ -1,0 +1,205 @@
+<?php
+
+use App\Http\Controllers\ServiceRequestController;
+use App\Models\AuditLog;
+use App\Models\District;
+use App\Models\FurnitureType;
+use App\Models\PriceEstimate;
+use App\Models\Seller;
+use App\Models\ServiceRequest;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\Pricing\WardrobeCalculator;
+use App\Services\Sms\LogSmsSender;
+use App\Services\Sms\SmsSender;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    $this->seed(DatabaseSeeder::class);
+    $this->sms = new LogSmsSender;
+    $this->app->instance(SmsSender::class, $this->sms);
+    Storage::fake('local');
+});
+
+const PREVIEW = ['w' => 2400, 'h' => 2600, 'd' => 600, 'doors' => 3, 'material' => 'LDSP', 'color' => 0];
+
+function requestPayload(array $over = []): array
+{
+    return [
+        'furniture_type_id' => FurnitureType::firstWhere('slug', 'shkaf-kupe')->id,
+        'district_id' => District::firstWhere('slug', 'chilonzor')->id,
+        'address' => 'Chilonzor, 9-kvartal, 14-uy',
+        'apartment' => '37',
+        'floor' => '5 / 9 · lift bor',
+        'preferred_date' => today()->addDays(today()->addDay()->isSunday() ? 2 : 1)->toDateString(),
+        'preferred_slot' => '12-15',
+        ...$over,
+    ];
+}
+
+describe('kalkulyator formulasi', function () {
+    it('gives the preview range 7,9 – 9,4 mln', function () {
+        expect(app(WardrobeCalculator::class)->estimate(PREVIEW))->toBe(['low' => 786_600_000, 'high' => 940_500_000]);
+    });
+
+    it('reads coefficients from settings', function () {
+        $c = Setting::get(WardrobeCalculator::KEY);
+        $c['door_price'] = 0;
+        $c['low_bps'] = 10_000;
+        Setting::put(WardrobeCalculator::KEY, $c);
+
+        // 6,24 m² × 1 250 000 = 7 800 000 so‘m
+        expect(app(WardrobeCalculator::class)->estimate(PREVIEW)['low'])->toBe(780_000_000);
+    });
+
+    it('scales with depth and material', function () {
+        $calc = app(WardrobeCalculator::class);
+        $ldsp = $calc->estimate(PREVIEW)['low'];
+        expect($calc->estimate([...PREVIEW, 'material' => 'Akril'])['low'])->toBeGreaterThan($ldsp)
+            ->and($calc->estimate([...PREVIEW, 'd' => 450])['low'])->toBeLessThan($ldsp);
+    });
+});
+
+it('renders the home page with types and top verified masters', function () {
+    $this->get('/')->assertOk()->assertInertia(fn ($p) => $p->component('Home')
+        ->has('types', 4)
+        ->where('types.0.slug', 'shkaf-kupe')
+        ->where('types.0.from', 450_000_000)
+        ->has('masters', 3)
+        ->where('masters.0.name', fn ($n) => Seller::where('brand_name', $n)->value('status') === 'verified')
+        ->where('verifiedCount', Seller::where('status', 'verified')->count()));
+});
+
+describe('kalkulyator sahifasi', function () {
+    it('shows the wardrobe calculator with the formula from settings', function () {
+        $this->get('/kalkulyator?w=3000&h=9999')->assertOk()->assertInertia(fn ($p) => $p->component('Calculator')
+            ->where('formula.materials.LDSP', 1_250_000)
+            ->where('initial', ['w' => 3000, 'h' => 3000]));
+    });
+
+    it('sends other furniture types straight to the request form', function () {
+        $this->get('/kalkulyator/oshxona')->assertRedirect('/sorov/yangi?tur=oshxona');
+        $this->get('/kalkulyator/yoq-tur')->assertNotFound();
+    });
+
+    it('computes the estimate on the server and remembers it in the session', function () {
+        $this->post('/narx-hisobi', [...PREVIEW, 'low' => 1])->assertRedirect('/sorov/yangi');
+
+        $e = PriceEstimate::sole();
+        expect($e->low_tiyin)->toBe(786_600_000)
+            ->and($e->high_tiyin)->toBe(940_500_000)
+            ->and($e->params)->toBe(PREVIEW)
+            ->and($e->formula_version)->toBe(1)
+            ->and(session('estimate_id'))->toBe($e->id);
+    });
+
+    it('validates the parameters', function () {
+        $this->post('/narx-hisobi', [...PREVIEW, 'w' => 99999, 'material' => 'Oltin', 'doors' => 9])
+            ->assertSessionHasErrors(['w', 'material', 'doors']);
+        expect(PriceEstimate::count())->toBe(0);
+    });
+});
+
+describe('so‘rov yuborish', function () {
+    it('lets a guest send a request with SMS confirmation and photos', function () {
+        $this->post('/narx-hisobi', PREVIEW);
+        $this->get('/sorov/yangi')->assertInertia(fn ($p) => $p->component('Requests/Create')
+            ->where('estimate.low', 786_600_000)
+            ->has('dates', 5)
+            ->where('smsPhone', null));
+
+        $this->from('/sorov/yangi')->post('/kirish/sms', ['phone' => '+998 90 777 11 22'])->assertRedirect('/sorov/yangi');
+        $this->get('/sorov/yangi')->assertInertia(fn ($p) => $p->where('smsPhone', '998907771122'));
+
+        $res = $this->post('/sorov', requestPayload([
+            'phone' => '998907771122',
+            'code' => sentCode($this->sms),
+            'photos' => [UploadedFile::fake()->image('devor.jpg'), UploadedFile::fake()->image('burchak.png')],
+            'lat' => 41.285, 'lng' => 69.204,
+        ]));
+
+        $req = ServiceRequest::sole();
+        $res->assertRedirect("/sorov/{$req->id}/takliflar");
+        $user = User::firstWhere('phone', '998907771122');
+        $this->assertAuthenticatedAs($user);
+        expect($user->hasRole('buyer'))->toBeTrue()
+            ->and($req->number)->toBe('S-'.(5000 + $req->id))
+            ->and($req->buyer_id)->toBe($user->id)
+            ->and($req->budget_low_tiyin)->toBe(786_600_000)
+            ->and($req->status)->toBe('open')
+            ->and($req->closes_at->diffInHours(now()->addDay()))->toBeLessThan(1)
+            ->and($req->getMedia('photos'))->toHaveCount(2)
+            ->and($req->getFirstMedia('photos')->disk)->toBe('local')
+            ->and(PriceEstimate::sole()->user_id)->toBe($user->id)
+            ->and(AuditLog::where('event', 'request.created')->count())->toBe(1)
+            ->and(session('estimate_id'))->toBeNull();
+
+        $this->get("/sorov/{$req->id}/takliflar")->assertOk()->assertInertia(fn ($p) => $p->component('Requests/Offers')
+            ->where('request.number', $req->number)
+            ->where('request.matched', fn ($n) => $n >= 1));
+    });
+
+    it('rejects a wrong code without creating anything', function () {
+        $this->post('/kirish/sms', ['phone' => '+998907771122']);
+        $good = sentCode($this->sms);
+
+        $this->post('/sorov', requestPayload(['phone' => '998907771122', 'code' => $good === '111111' ? '222222' : '111111']))
+            ->assertSessionHasErrors('code');
+        expect(ServiceRequest::count())->toBe(0);
+        $this->assertGuest();
+    });
+
+    it('does not burn the code when other fields are invalid', function () {
+        $this->post('/kirish/sms', ['phone' => '+998907771122']);
+        $code = sentCode($this->sms);
+
+        $this->post('/sorov', requestPayload(['phone' => '998907771122', 'code' => $code, 'address' => '']))->assertSessionHasErrors('address');
+        $this->post('/sorov', requestPayload(['phone' => '998907771122', 'code' => $code]))->assertSessionDoesntHaveErrors();
+        expect(ServiceRequest::count())->toBe(1);
+    });
+
+    it('requires a code from guests', function () {
+        $this->post('/sorov', requestPayload())->assertSessionHasErrors('code');
+    });
+
+    it('lets a logged-in buyer send without a code, for any furniture type', function () {
+        $buyer = User::firstWhere('phone', '998934562108');
+        $type = FurnitureType::firstWhere('slug', 'oshxona');
+
+        $this->actingAs($buyer)->get('/sorov/yangi?tur=oshxona')->assertInertia(fn ($p) => $p->where('typeId', $type->id)->where('estimate', null));
+        $this->actingAs($buyer)->post('/sorov', requestPayload(['furniture_type_id' => $type->id]))->assertSessionDoesntHaveErrors();
+
+        $req = ServiceRequest::sole();
+        expect($req->furniture_type_id)->toBe($type->id)->and($req->budget_low_tiyin)->toBeNull();
+    });
+
+    it('validates date, slot, district and photos', function () {
+        $this->actingAs(User::firstWhere('phone', '998934562108'))->post('/sorov', requestPayload([
+            'preferred_date' => today()->addDays(20)->toDateString(),
+            'preferred_slot' => '20-23',
+            'district_id' => 999,
+            'photos' => [UploadedFile::fake()->create('virus.pdf', 10, 'application/pdf')],
+        ]))->assertSessionHasErrors(['preferred_date', 'preferred_slot', 'district_id', 'photos.0']);
+    });
+
+    it('ignores an estimate that belongs to someone else', function () {
+        $other = PriceEstimate::create(['user_id' => User::firstWhere('phone', '998932104418')->id, 'furniture_type_id' => 1, 'params' => PREVIEW, 'low_tiyin' => 1, 'high_tiyin' => 2, 'formula_version' => 1]);
+        $this->actingAs(User::firstWhere('phone', '998934562108'))->withSession(['estimate_id' => $other->id])
+            ->get('/sorov/yangi')->assertInertia(fn ($p) => $p->where('estimate', null));
+    });
+
+    it('hides a request from other users', function () {
+        $this->actingAs(User::firstWhere('phone', '998934562108'))->post('/sorov', requestPayload());
+        $req = ServiceRequest::sole();
+
+        $this->actingAs(User::firstWhere('phone', '998932104418'))->get("/sorov/{$req->id}/takliflar")->assertNotFound();
+    });
+
+    it('skips Sundays in the measurement dates', function () {
+        $this->travelTo('2026-12-19 10:00'); // shanba
+        expect(array_map(fn ($d) => $d->toDateString(), ServiceRequestController::dates()))
+            ->toBe(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25']);
+    });
+});

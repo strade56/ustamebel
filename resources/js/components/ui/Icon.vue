@@ -28,6 +28,10 @@ const PATHS = {
     offline: '<path d="M3 3l18 18"/><path d="M5 9a11 11 0 0 1 4-2.3M12 6a11 11 0 0 1 7 3M8 13a6 6 0 0 1 8 0"/><path d="M12 18v.01"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     loading: '<path d="M12 3a9 9 0 1 1-9 9"/>',
+    ruler: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    locate: '<path d="M3 11l18-8-8 18-2-8z"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
 } as const;
 
 export type IconName = keyof typeof PATHS;

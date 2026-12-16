@@ -1,13 +1,16 @@
+<script lang="ts">
+export const LOCALES = [
+    { code: 'uz', label: 'O‘z', name: 'O‘zbekcha (lotin)' },
+    { code: 'uz_Cyrl', label: 'Ўз', name: 'Ўзбекча (кирилл)' },
+    { code: 'ru', label: 'Ру', name: 'Русский' },
+] as const;
+</script>
+
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
-const LOCALES = [
-    { code: 'uz', label: 'O‘z', name: 'O‘zbekcha (lotin)' },
-    { code: 'uz_Cyrl', label: 'Ўз', name: 'Ўзбекча (кирилл)' },
-    { code: 'ru', label: 'Ру', name: 'Русский' },
-] as const;
 
 const current = computed(() => usePage().props.locale as string);
 const pick = (code: string) => code !== current.value && router.post(`/til/${code}`, {}, { preserveScroll: true });

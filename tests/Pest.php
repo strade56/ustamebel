@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Sms\LogSmsSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +48,12 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/** Oxirgi yuborilgan SMS’dagi 6 xonali kod. */
+function sentCode(LogSmsSender $sms): string
+{
+    preg_match('/\b(\d{6})\b/', end($sms->sent)['message'], $m);
+
+    return $m[1];
 }

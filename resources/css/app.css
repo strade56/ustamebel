@@ -27,6 +27,24 @@
     --color-sk-b: #F7F1E7;
     --color-star: #B07800;          /* faqat yulduz ikonkasi uchun (matn emas) */
     --color-accent-ink: #1F4A3E;    /* yashil-50 fondagi matn */
+    /* Illyustratsiyalar (Bosh sahifa, kalkulyator eskizi, xarita) — preview SVG’laridan */
+    --color-ill-floor: #D9C6A8;
+    --color-ill-oak: #C9A47E;
+    --color-ill-oak-light: #DDBE97;
+    --color-ill-grain: #A88560;
+    --color-ill-fasad: #E9DCC6;
+    --color-ill-glass: #B8C9C2;
+    --color-ill-glass-line: #8FA69D;
+    --color-ill-steel: #8E9A96;
+    --color-ill-graphite: #4A4B4D;
+    --color-ill-graphite-line: #6E6F72;
+    --color-ill-mirror-a: #C9D7D2;
+    --color-ill-mirror-b: #EEF3F1;
+    --color-map: #EAE3D6;
+    --color-map-road: #F6D9A8;
+    --color-map-block: #DCD3C3;
+    --color-map-park: #CFE0C8;
+    --color-dash: #C9B79C;          /* foto qo‘shish katagi chegarasi */
 }
 
 @layer base {

@@ -1,12 +1,21 @@
 <?php
 
 use App\Http\Controllers\Auth\PhoneLoginController;
+use App\Http\Controllers\CalculatorController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ServiceRequestController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('Home'))->name('home');
+Route::get('/', HomeController::class)->name('home');
+
+Route::get('/kalkulyator/{type?}', [CalculatorController::class, 'show'])->name('calculator');
+Route::post('/narx-hisobi', [CalculatorController::class, 'store'])->middleware('throttle:30,1')->name('estimates.store');
+Route::get('/sorov/yangi', [ServiceRequestController::class, 'create'])->name('requests.create');
+Route::post('/sorov', [ServiceRequestController::class, 'store'])->middleware('throttle:sms-verify')->name('requests.store');
+Route::get('/sorov/{serviceRequest}/takliflar', [ServiceRequestController::class, 'offers'])->middleware('auth')->name('requests.offers');
 
 Route::post('/til/{locale}', function (Request $request, string $locale) {
     abort_unless(in_array($locale, SetLocale::LOCALES, true), 404);

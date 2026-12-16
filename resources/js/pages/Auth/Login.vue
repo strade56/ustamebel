@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import Button from '@/components/ui/Button.vue';
 import Icon from '@/components/ui/Icon.vue';
 import LangSwitch from '@/components/ui/LangSwitch.vue';
 import Logo from '@/components/ui/Logo.vue';
 import OtpInput from '@/components/ui/OtpInput.vue';
 import PhoneInput from '@/components/ui/PhoneInput.vue';
+import { useCountdown } from '@/lib/countdown';
 import { phone as formatPhone } from '@/lib/format';
 
 const props = defineProps<{ phone: string | null; resendIn: number }>();
@@ -16,20 +17,7 @@ const sendForm = useForm({ phone: props.phone ? formatPhone(props.phone) : '+998
 const verifyForm = useForm({ phone: props.phone ?? '', code: '' });
 const codeStep = computed(() => !!props.phone);
 
-// Qayta yuborish taymeri (dizayn: "Qayta yuborish · 0:42")
-const left = ref(props.resendIn);
-let timer: ReturnType<typeof setInterval> | undefined;
-watch(
-    () => props.resendIn,
-    (v) => {
-        left.value = v;
-        clearInterval(timer);
-        timer = setInterval(() => (left.value = Math.max(0, left.value - 1)), 1000);
-    },
-    { immediate: true },
-);
-onBeforeUnmount(() => clearInterval(timer));
-const mmss = computed(() => `${Math.floor(left.value / 60)}:${String(left.value % 60).padStart(2, '0')}`);
+const { left, mmss } = useCountdown(() => props.resendIn);
 
 const send = () => sendForm.post('/kirish/sms', { preserveScroll: true });
 const verify = () => {
