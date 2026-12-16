@@ -60,6 +60,30 @@ class Seller extends Model
         return $this->hasOne(Subscription::class)->where('status', 'active')->latestOfMany();
     }
 
+    /** @return HasMany<Offer, $this> */
+    public function offers(): HasMany
+    {
+        return $this->hasMany(Offer::class);
+    }
+
+    /** @return HasMany<Lead, $this> */
+    public function leads(): HasMany
+    {
+        return $this->hasMany(Lead::class);
+    }
+
+    /** Joriy tarif; obuna bo‘lmasa — bepul. */
+    public function plan(): Plan
+    {
+        return $this->subscription->plan ?? Plan::where('code', 'free')->firstOrFail();
+    }
+
+    public function serves(ServiceRequest $request): bool
+    {
+        return $this->serviceAreas->contains('id', $request->district_id)
+            && $this->furnitureTypes->contains('id', $request->furniture_type_id);
+    }
+
     public function isVerified(): bool
     {
         return $this->status === 'verified';

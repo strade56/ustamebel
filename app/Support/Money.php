@@ -42,13 +42,13 @@ final class Money
         return self::group($tiyin).self::NBSP.self::unit($locale)['som'];
     }
 
-    /** 0,1 mln aniqlikda: 786000000 -> "7,9" */
+    /** 0,1 mln aniqlikda: 786000000 -> "7,9"; butun bo‘lsa kasrsiz: "18" (preview: "18 – 24 mln") */
     public static function millions(int $tiyin): string
     {
         // 0,1 mln so‘m = 10 000 000 tiyin; yarmidan yuqoriga yaxlitlash
         $tenths = intdiv($tiyin + 5_000_000, 10_000_000);
 
-        return intdiv($tenths, 10).','.($tenths % 10);
+        return intdiv($tenths, 10).($tenths % 10 ? ','.($tenths % 10) : '');
     }
 
     public static function range(int $lowTiyin, int $highTiyin, ?string $locale = null): string

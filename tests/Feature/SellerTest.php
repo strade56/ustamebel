@@ -1,0 +1,325 @@
+<?php
+
+use App\Domain\Ledger\Ledger;
+use App\Domain\Ledger\LedgerException;
+use App\Domain\Offers\LeadPricing;
+use App\Domain\Offers\OfferService;
+use App\Jobs\NotifySellersOfRequest;
+use App\Models\District;
+use App\Models\FurnitureType;
+use App\Models\Lead;
+use App\Models\Offer;
+use App\Models\Plan;
+use App\Models\Seller;
+use App\Models\SellerDocument;
+use App\Models\ServiceRequest;
+use App\Models\User;
+use App\Services\Telegram\LogTelegramNotifier;
+use App\Services\Telegram\TelegramNotifier;
+use App\Support\Money;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+
+beforeEach(function () {
+    $this->seed(DatabaseSeeder::class);
+    $this->ledger = app(Ledger::class);
+    $this->akmal = Seller::firstWhere('brand_name', 'Akmal Mebel');
+    $this->telegram = new LogTelegramNotifier;
+    $this->app->instance(TelegramNotifier::class, $this->telegram);
+});
+
+/** Akmal xizmat qiladigan ochiq so‘rov (byudjet so‘mda). */
+function openRequest(int $highSom = 9_400_000, string $district = 'sergeli', string $type = 'shkaf-kupe'): ServiceRequest
+{
+    return ServiceRequest::create([
+        'buyer_id' => User::firstWhere('phone', '998934562108')->id,
+        'furniture_type_id' => FurnitureType::firstWhere('slug', $type)->id,
+        'district_id' => District::firstWhere('slug', $district)->id,
+        'address' => 'Sergeli, 5-mavze, 12-uy',
+        'budget_low_tiyin' => Money::fromSom(7_800_000),
+        'budget_high_tiyin' => Money::fromSom($highSom),
+        'preferred_date' => today()->addDays(2),
+        'preferred_slot' => '12-15',
+        'closes_at' => now()->addHours(ServiceRequest::OPEN_HOURS),
+    ]);
+}
+
+function offerData(int $som = 8_100_000): array
+{
+    return ['price_tiyin' => Money::fromSom($som), 'duration_days' => 14, 'comment' => null, 'portfolio_item_ids' => []];
+}
+
+describe('ledger', function () {
+    it('posts balanced transfers and keeps the books at zero', function () {
+        $wallet = Ledger::leadWallet($this->akmal->id);
+        $this->ledger->transfer('t1', 'lead.topup', 'clearing:payme', $wallet, 50_000_00);
+
+        expect($this->ledger->balance($wallet))->toBe(Money::fromSom(240_000 + 50_000))
+            ->and((int) DB::table('ledger_entries')->where('side', 'debit')->sum('amount_tiyin'))
+            ->toBe((int) DB::table('ledger_entries')->where('side', 'credit')->sum('amount_tiyin'));
+    });
+
+    it('is idempotent by key', function () {
+        $wallet = Ledger::leadWallet($this->akmal->id);
+        $a = $this->ledger->transfer('same', 'lead.topup', 'clearing:payme', $wallet, 1_000_00);
+        $b = $this->ledger->transfer('same', 'lead.topup', 'clearing:payme', $wallet, 1_000_00);
+
+        expect($a->id)->toBe($b->id)->and($this->ledger->balance($wallet))->toBe(Money::fromSom(241_000));
+    });
+
+    it('rejects unbalanced or non-positive lines', function (array $lines) {
+        $this->ledger->post('bad', 'x', $lines);
+    })->throws(InvalidArgumentException::class)->with([
+        'unbalanced' => [[['account' => 'clearing:payme', 'side' => 'debit', 'amount' => 100], ['account' => 'platform:leads', 'side' => 'credit', 'amount' => 90]]],
+        'zero' => [[['account' => 'clearing:payme', 'side' => 'debit', 'amount' => 0], ['account' => 'platform:leads', 'side' => 'credit', 'amount' => 0]]],
+    ]);
+
+    it('never lets a wallet go negative and rolls back', function () {
+        $wallet = Ledger::leadWallet($this->akmal->id);
+        $count = DB::table('ledger_transactions')->count();
+
+        expect(fn () => $this->ledger->transfer('over', 'lead.charge', $wallet, 'platform:leads', Money::fromSom(240_001)))
+            ->toThrow(LedgerException::class);
+        expect($this->ledger->balance($wallet))->toBe(Money::fromSom(240_000))
+            ->and(DB::table('ledger_transactions')->count())->toBe($count);
+    });
+
+    it('blocks debits from a frozen account but allows credits', function () {
+        $wallet = Ledger::leadWallet($this->akmal->id);
+        $this->ledger->freeze($wallet);
+
+        expect(fn () => $this->ledger->transfer('f1', 'lead.charge', $wallet, 'platform:leads', 100))->toThrow(LedgerException::class);
+        $this->ledger->transfer('f2', 'lead.topup', 'clearing:payme', $wallet, 100);
+        $this->ledger->unfreeze($wallet);
+        $this->ledger->transfer('f3', 'lead.charge', $wallet, 'platform:leads', 100);
+
+        expect($this->ledger->balance($wallet))->toBe(Money::fromSom(240_000));
+    });
+
+    it('is guarded by the database too', function () {
+        expect(fn () => DB::table('ledger_accounts')->where('code', Ledger::leadWallet($this->akmal->id))->update(['balance_tiyin' => -1]))
+            ->toThrow(Exception::class);
+    });
+});
+
+describe('lead pricing', function () {
+    it('uses the budget matrix and the plan discount', function () {
+        $pricing = app(LeadPricing::class);
+        $sardor = Seller::firstWhere('brand_name', 'Sardor Wood'); // standard
+
+        expect($pricing->quote($this->akmal, openRequest(6_000_000))['price'])->toBe(Money::fromSom(16_000)) // Pro −20%
+            ->and($pricing->quote($this->akmal, openRequest(9_400_000))['base'])->toBe(Money::fromSom(25_000))
+            ->and($pricing->quote($this->akmal, openRequest(30_000_000))['base'])->toBe(Money::fromSom(45_000))
+            ->and($pricing->quote($sardor, openRequest(9_400_000))['price'])
+            ->toBe(Money::fromSom(25_000) - intdiv(Money::fromSom(25_000) * $sardor->plan()->lead_discount_bps, 10_000));
+    });
+
+    it('counts the monthly quota (Pro is unlimited)', function () {
+        $pricing = app(LeadPricing::class);
+        $free = Seller::firstWhere('brand_name', 'Mebel Lux Sergeli');
+
+        expect($pricing->quotaLeft($this->akmal))->toBeNull()
+            ->and($pricing->quotaLeft($free))->toBe(Plan::firstWhere('code', 'free')->monthly_lead_quota);
+    });
+});
+
+describe('offer service', function () {
+    it('creates the offer, charges the lead from the wallet and records it', function () {
+        $req = openRequest();
+        $offer = app(OfferService::class)->submit($this->akmal, $req, offerData());
+
+        $lead = Lead::firstWhere('offer_id', $offer->id);
+        expect($offer->price_tiyin)->toBe(Money::fromSom(8_100_000))
+            ->and($lead->price_tiyin)->toBe(Money::fromSom(20_000))
+            ->and($this->ledger->balance(Ledger::leadWallet($this->akmal->id)))->toBe(Money::fromSom(220_000))
+            ->and($this->ledger->balance('platform:leads'))->toBeGreaterThanOrEqual(Money::fromSom(20_000))
+            ->and($req->fresh()->offers_count)->toBe(1);
+    });
+
+    it('refuses with a translated reason', function (Closure $setup, string $key) {
+        $req = openRequest();
+        $seller = $setup($this->akmal, $req);
+
+        try {
+            app(OfferService::class)->submit($seller, $req->fresh(), offerData());
+            $this->fail('kutilgan xato yo‘q');
+        } catch (ValidationException $e) {
+            expect($e->errors()['offer'][0])->toBe(__($key));
+        }
+        expect(Offer::where('request_id', $req->id)->where('seller_id', $seller->id)->count())->toBeLessThanOrEqual(1);
+    })->with([
+        'not verified' => [fn (Seller $s) => tap($s)->update(['status' => 'pending']), 'offer.error.not_verified'],
+        'closed' => [fn (Seller $s, ServiceRequest $r) => tap($s, fn () => $r->update(['status' => 'closed'])), 'offer.error.closed'],
+        'expired' => [fn (Seller $s, ServiceRequest $r) => tap($s, fn () => $r->update(['closes_at' => now()->subMinute()])), 'offer.error.closed'],
+        'other district' => [fn (Seller $s, ServiceRequest $r) => tap($s, fn () => $r->update(['district_id' => District::firstWhere('slug', 'yunusobod')->id])), 'offer.error.not_matching'],
+        'duplicate' => [fn (Seller $s, ServiceRequest $r) => tap($s, fn () => app(OfferService::class)->submit($s, $r, offerData())), 'offer.error.duplicate'],
+        'no balance' => [fn (Seller $s) => tap($s, fn () => app(Ledger::class)->transfer('drain', 'lead.refund', Ledger::leadWallet($s->id), 'clearing:payme', Money::fromSom(240_000))), 'offer.error.balance'],
+    ]);
+
+    it('rolls the offer back when the lead cannot be paid', function () {
+        $req = openRequest();
+        $this->ledger->transfer('drain', 'lead.refund', Ledger::leadWallet($this->akmal->id), 'clearing:payme', Money::fromSom(240_000));
+
+        expect(fn () => app(OfferService::class)->submit($this->akmal, $req, offerData()))->toThrow(ValidationException::class);
+        expect(Offer::where('request_id', $req->id)->count())->toBe(0)->and($req->fresh()->offers_count)->toBe(0);
+    });
+
+    it('enforces the monthly quota of the free plan', function () {
+        $free = Seller::firstWhere('brand_name', 'Mebel Lux Sergeli');
+        $quota = Plan::firstWhere('code', 'free')->monthly_lead_quota;
+        $this->ledger->transfer('more', 'lead.topup', 'clearing:payme', Ledger::leadWallet($free->id), Money::fromSom(1_000_000));
+        foreach (range(1, $quota) as $i) {
+            app(OfferService::class)->submit($free, openRequest(), offerData());
+        }
+
+        expect(fn () => app(OfferService::class)->submit($free, openRequest(), offerData()))
+            ->toThrow(ValidationException::class, __('offer.error.quota'));
+    });
+
+    it('closes the request at the fifth offer', function () {
+        $req = openRequest(9_400_000, 'chilonzor');
+        foreach (['Sardor Wood', 'DreamHouse Mebel', 'Mebel Lux Sergeli', 'Komfort Korpus'] as $brand) {
+            Offer::create(['request_id' => $req->id, 'seller_id' => Seller::firstWhere('brand_name', $brand)->id, 'price_tiyin' => 1, 'duration_days' => 1, 'warranty_months' => 1]);
+        }
+        $req->update(['offers_count' => 4]);
+
+        app(OfferService::class)->submit($this->akmal, $req->fresh(), offerData());
+
+        expect($req->fresh()->status)->toBe('closed')->and($req->fresh()->offers_count)->toBe(5);
+    });
+});
+
+describe('seller pages', function () {
+    beforeEach(fn () => $this->actingAs($this->akmal->user));
+
+    it('shows the feed with lead prices and my sent offer', function () {
+        $this->get('/usta/sorovlar')->assertOk()->assertInertia(fn ($p) => $p->component('Seller/Feed')
+            ->where('balance', Money::fromSom(240_000))
+            ->has('items', 5)
+            ->where('items', fn ($items) => collect($items)->contains(fn ($i) => $i['myOffer'] === Money::fromSom(8_100_000))
+                && collect($items)->every(fn ($i) => ! str_contains($i['place'], '-uy')))
+            ->where('seller.name', 'Akmal Mebel'));
+    });
+
+    it('filters by budget and district', function () {
+        $sergeli = District::firstWhere('slug', 'sergeli')->id;
+        $this->get("/usta/sorovlar?tuman[]={$sergeli}&byudjet=12-18")->assertInertia(fn ($p) => $p->has('items', 1)
+            ->where('filters.districts', [$sergeli])->where('filters.budget', '12-18'));
+    });
+
+    it('keeps buyers and guests out', function () {
+        $this->actingAs(User::firstWhere('phone', '998934562108'))->get('/usta/sorovlar')->assertForbidden();
+        auth()->logout();
+        $this->get('/usta/sorovlar')->assertRedirect('/kirish');
+    });
+
+    it('sends an offer from the form', function () {
+        $req = openRequest();
+        $photos = $this->akmal->portfolio()->limit(2)->pluck('id')->all();
+
+        $this->get("/usta/sorovlar/{$req->id}/taklif")->assertOk()->assertInertia(fn ($p) => $p->component('Seller/OfferForm')
+            ->where('quote.price', Money::fromSom(20_000))->where('quote.plan', 'pro')->where('others', null));
+        $this->post("/usta/sorovlar/{$req->id}/taklif", ['price' => 8_100_000, 'duration_days' => 14, 'comment' => 'Egger', 'portfolio_item_ids' => $photos])
+            ->assertRedirect('/usta/sorovlar')->assertSessionHas('status');
+
+        expect(Offer::where('request_id', $req->id)->sole()->portfolio_item_ids)->toBe($photos);
+        $this->get("/usta/sorovlar/{$req->id}/taklif")->assertRedirect('/usta/sorovlar');
+    });
+
+    it('rejects foreign portfolio photos and requests outside my areas', function () {
+        $req = openRequest();
+        $foreign = Seller::firstWhere('brand_name', 'Sardor Wood')->portfolio()->create([])->id;
+
+        $this->post("/usta/sorovlar/{$req->id}/taklif", ['price' => 8_100_000, 'duration_days' => 14, 'portfolio_item_ids' => [$foreign]])
+            ->assertSessionHasErrors('portfolio_item_ids.0');
+        $this->get('/usta/sorovlar/'.openRequest(9_000_000, 'yunusobod')->id.'/taklif')->assertNotFound();
+    });
+
+    it('updates profile, areas and uploads documents for review', function () {
+        Storage::fake('local');
+        $this->put('/usta/profil', ['brand_name' => 'Akmal Mebel Pro', 'warranty_months' => 36])->assertSessionHasNoErrors();
+        $this->put('/usta/profil/hududlar', ['district_ids' => [District::firstWhere('slug', 'sergeli')->id], 'furniture_type_ids' => [FurnitureType::firstWhere('slug', 'oshxona')->id]])
+            ->assertSessionHasNoErrors();
+
+        $this->post('/usta/profil/hujjatlar/bank_details', ['file' => UploadedFile::fake()->create('bank.pdf', 100, 'application/pdf')])->assertSessionHasNoErrors();
+        $this->post('/usta/profil/hujjatlar/passport', ['file' => UploadedFile::fake()->image('p.jpg')])->assertSessionHasErrors('file'); // tasdiqlangan
+        $this->post('/usta/profil/hujjatlar/unknown', ['file' => UploadedFile::fake()->image('p.jpg')])->assertNotFound();
+
+        $seller = $this->akmal->fresh();
+        expect($seller->brand_name)->toBe('Akmal Mebel Pro')->and($seller->warranty_months)->toBe(36)
+            ->and($seller->serviceAreas()->count())->toBe(1)
+            ->and(SellerDocument::where('seller_id', $seller->id)->where('type', 'bank_details')->sole()->getFirstMedia('file')->disk)->toBe('local');
+        $this->get('/usta/profil')->assertInertia(fn ($p) => $p->component('Seller/Profile')->where('profile.name', 'Akmal Mebel Pro')->has('documents', 4));
+    });
+
+    it('moves a draft seller to moderation once all four documents are in', function () {
+        Storage::fake('local');
+        $user = User::factory()->create(['phone' => '998901119988']);
+        $user->assignRole('seller');
+        $seller = Seller::create(['user_id' => $user->id, 'brand_name' => 'Yangi Usta', 'legal_type' => 'yatt', 'status' => 'draft', 'warranty_months' => 12]);
+        $this->actingAs($user);
+
+        foreach (SellerDocument::TYPES as $i => $type) {
+            expect($seller->fresh()->status)->toBe('draft');
+            $this->post("/usta/profil/hujjatlar/{$type}", ['file' => UploadedFile::fake()->image("{$i}.jpg")])->assertSessionHasNoErrors();
+        }
+        expect($seller->fresh()->status)->toBe('pending');
+    });
+
+    it('adds and deletes portfolio photos of my own only', function () {
+        Storage::fake('public');
+        $this->post('/usta/portfolio', ['photo' => UploadedFile::fake()->image('k.jpg', 800, 600), 'caption' => 'Oshxona'])->assertSessionHasNoErrors();
+        $item = $this->akmal->portfolio()->latest('id')->first();
+        expect($item->caption)->toBe('Oshxona')->and($item->getFirstMedia('photo')->disk)->toBe('public');
+
+        $foreign = Seller::firstWhere('brand_name', 'Sardor Wood')->portfolio()->create([]);
+        $this->delete("/usta/portfolio/{$foreign->id}")->assertNotFound();
+        $this->delete("/usta/portfolio/{$item->id}")->assertRedirect();
+        expect($item->fresh())->toBeNull();
+    });
+});
+
+describe('telegram and timer', function () {
+    it('links a chat through the deep-link token and a signed webhook', function () {
+        config(['services.telegram.bot' => 'ustamebel_bot', 'services.telegram.webhook_secret' => 'sekret']);
+        $redirect = $this->actingAs($this->akmal->user)->get('/usta/telegram/ulash')->headers->get('Location');
+        expect($redirect)->toStartWith('https://t.me/ustamebel_bot?start=');
+        $token = substr($redirect, strrpos($redirect, '=') + 1);
+        $update = ['message' => ['chat' => ['id' => 777], 'text' => "/start {$token}"]];
+
+        $this->postJson('/webhooks/telegram', $update, ['X-Telegram-Bot-Api-Secret-Token' => 'wrong'])->assertForbidden();
+        $this->postJson('/webhooks/telegram', $update, ['X-Telegram-Bot-Api-Secret-Token' => 'sekret'])->assertOk();
+        $this->postJson('/webhooks/telegram', $update, ['X-Telegram-Bot-Api-Secret-Token' => 'sekret'])->assertOk(); // token bir martalik
+
+        expect($this->akmal->user->fresh()->telegram_chat_id)->toBe('777')->and($this->telegram->sent)->toHaveCount(1);
+    });
+
+    it('tells the seller when the bot is not configured', function () {
+        config(['services.telegram.bot' => null]);
+        $this->actingAs($this->akmal->user)->from('/usta/sorovlar')->get('/usta/telegram/ulash')
+            ->assertRedirect('/usta/sorovlar')->assertSessionHas('error');
+    });
+
+    it('notifies matching verified sellers with a chat', function () {
+        $this->akmal->user->update(['telegram_chat_id' => '111']);
+        Seller::firstWhere('brand_name', 'Sardor Wood')->user->update(['telegram_chat_id' => '222']); // Sergeli’ga xizmat qilmaydi
+
+        NotifySellersOfRequest::dispatchSync(openRequest()->id);
+
+        expect($this->telegram->sent)->toHaveCount(1)
+            ->and($this->telegram->sent[0]['chat'])->toBe('111');
+    });
+
+    it('closes expired requests on schedule', function () {
+        $old = openRequest();
+        $old->update(['closes_at' => now()->subMinute()]);
+        $fresh = openRequest();
+
+        $this->artisan('requests:close')->assertSuccessful();
+
+        expect($old->fresh()->status)->toBe('closed')->and($fresh->fresh()->status)->toBe('open');
+    });
+});

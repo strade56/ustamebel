@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
@@ -38,6 +40,29 @@ class ServiceRequest extends Model implements HasMedia
     {
         // Xonadon ichi fotolari — ommaviy emas
         $this->addMediaCollection('photos')->useDisk('local');
+    }
+
+    /** @return HasMany<Offer, $this> */
+    public function offers(): HasMany
+    {
+        return $this->hasMany(Offer::class, 'request_id');
+    }
+
+    /** Taklif qabul qiladimi: ochiq, muddati o‘tmagan, 5 ta taklif to‘lmagan. */
+    public function acceptsOffers(): bool
+    {
+        return $this->status === 'open' && $this->closes_at->isFuture() && $this->offers_count < self::MAX_OFFERS;
+    }
+
+    /**
+     * Sotuvchi hududi va turlariga mos so‘rovlar.
+     *
+     * @param  Builder<self>  $q
+     */
+    public function scopeMatching(Builder $q, Seller $seller): void
+    {
+        $q->whereIn('district_id', $seller->serviceAreas()->pluck('districts.id'))
+            ->whereIn('furniture_type_id', $seller->furnitureTypes()->pluck('furniture_types.id'));
     }
 
     /** @return BelongsTo<User, $this> */

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Auth\PhoneLoginController;
+use App\Jobs\NotifySellersOfRequest;
 use App\Models\AuditLog;
 use App\Models\District;
 use App\Models\FurnitureType;
@@ -93,6 +94,7 @@ class ServiceRequestController extends Controller
             $req->addMedia($photo)->toMediaCollection('photos');
         }
         $request->session()->forget('estimate_id');
+        NotifySellersOfRequest::dispatch($req->id);
 
         return to_route('requests.offers', $req);
     }

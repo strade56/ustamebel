@@ -32,6 +32,11 @@ const PATHS = {
     camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     locate: '<path d="M3 11l18-8-8 18-2-8z"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    filter: '<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    minus: '<path d="M5 12h14"/>',
+    upload: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
 } as const;
 
 export type IconName = keyof typeof PATHS;

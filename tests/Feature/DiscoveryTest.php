@@ -12,12 +12,16 @@ use App\Models\User;
 use App\Services\Pricing\WardrobeCalculator;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsSender;
-use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\CatalogSeeder;
+use Database\Seeders\DemoSeeder;
+use Database\Seeders\RoleSeeder;
+use Database\Seeders\SettingsSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
-    $this->seed(DatabaseSeeder::class);
+    // MarketSeeder’siz: bu testlar so‘rov/taxmin sonini noldan sanaydi
+    $this->seed([RoleSeeder::class, CatalogSeeder::class, SettingsSeeder::class, DemoSeeder::class]);
     $this->sms = new LogSmsSender;
     $this->app->instance(SmsSender::class, $this->sms);
     Storage::fake('local');

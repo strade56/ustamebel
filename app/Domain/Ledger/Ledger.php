@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Domain\Ledger;
+
+use App\Models\AuditLog;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * Double-entry ledger (PLAN.md §3). Yagona yozish nuqtasi — post().
+ * Invariantlar: Σdebet = Σkredit, summa > 0, idempotency_key unique, balans >= 0,
+ * muzlatilgan hisobdan debet yo‘q, hisoblar id tartibida bloklanadi.
+ */
+class Ledger
+{
+    public const DEBIT = 'debit';
+
+    public const CREDIT = 'credit';
+
+    /**
+     * @param  list<array{account:string, side:string, amount:int}>  $lines
+     * @param  array<string, mixed>  $meta
+     */
+    public function post(string $key, string $type, array $lines, ?Model $subject = null, array $meta = []): LedgerTransaction
+    {
+        $this->validate($lines);
+
+        if ($done = LedgerTransaction::firstWhere('idempotency_key', $key)) {
+            return $done;
+        }
+
+        try {
+            return DB::transaction(function () use ($key, $type, $lines, $subject, $meta) {
+                $tx = LedgerTransaction::create([
+                    'idempotency_key' => $key,
+                    'type' => $type,
+                    'subject_type' => $subject?->getMorphClass(),
+                    'subject_id' => $subject?->getKey(),
+                    'meta' => $meta ?: null,
+                ]);
+
+                $codes = array_values(array_unique(array_column($lines, 'account')));
+                foreach ($codes as $code) {
+                    LedgerAccount::firstOrCreate(['code' => $code], ['normal_side' => LedgerAccount::normalSideFor($code)]);
+                }
+                // Deadlock’siz: har doim id tartibida bloklash
+                $accounts = LedgerAccount::whereIn('code', $codes)->orderBy('id')->lockForUpdate()->get()->keyBy('code');
+
+                foreach ($lines as $line) {
+                    $acc = $accounts[$line['account']];
+                    if ($line['side'] === self::DEBIT && $acc->frozen_at) {
+                        throw LedgerException::frozen($acc->code);
+                    }
+                    $acc->balance_tiyin += $line['side'] === $acc->normal_side ? $line['amount'] : -$line['amount'];
+                    if ($acc->balance_tiyin < 0) {
+                        throw LedgerException::insufficient($acc->code);
+                    }
+                    $tx->entries()->create(['ledger_account_id' => $acc->id, 'side' => $line['side'], 'amount_tiyin' => $line['amount']]);
+                }
+                $accounts->each->save();
+
+                AuditLog::record('ledger.posted', $tx, ['meta' => ['type' => $type, 'key' => $key]]);
+
+                return $tx;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Parallel so‘rov xuddi shu kalit bilan bizdan oldin yozdi — natija bir xil
+            return LedgerTransaction::where('idempotency_key', $key)->firstOrFail();
+        }
+    }
+
+    /**
+     * Oddiy o‘tkazma: $from dan debet, $to ga kredit.
+     *
+     * @param  array<string, mixed>  $meta
+     */
+    public function transfer(string $key, string $type, string $from, string $to, int $amount, ?Model $subject = null, array $meta = []): LedgerTransaction
+    {
+        return $this->post($key, $type, [
+            ['account' => $from, 'side' => self::DEBIT, 'amount' => $amount],
+            ['account' => $to, 'side' => self::CREDIT, 'amount' => $amount],
+        ], $subject, $meta);
+    }
+
+    public function balance(string $code): int
+    {
+        return (int) LedgerAccount::where('code', $code)->value('balance_tiyin');
+    }
+
+    public function freeze(string $code): void
+    {
+        LedgerAccount::firstOrCreate(['code' => $code], ['normal_side' => LedgerAccount::normalSideFor($code)])
+            ->update(['frozen_at' => now()]);
+    }
+
+    public function unfreeze(string $code): void
+    {
+        LedgerAccount::where('code', $code)->update(['frozen_at' => null]);
+    }
+
+    /** @param list<array{account:string, side:string, amount:mixed}> $lines */
+    private function validate(array $lines): void
+    {
+        if (count($lines) < 2) {
+            throw new InvalidArgumentException('Posting kamida ikki qatordan iborat bo‘lishi kerak');
+        }
+        $sum = [self::DEBIT => 0, self::CREDIT => 0];
+        foreach ($lines as $l) {
+            if (! in_array($l['side'], [self::DEBIT, self::CREDIT], true) || ! is_int($l['amount']) || $l['amount'] <= 0) {
+                throw new InvalidArgumentException('Noto‘g‘ri qator: tomon debit/credit, summa musbat butun son bo‘lishi kerak');
+            }
+            $sum[$l['side']] += $l['amount'];
+        }
+        if ($sum[self::DEBIT] !== $sum[self::CREDIT]) {
+            throw new InvalidArgumentException("Balanslanmagan posting: debet {$sum[self::DEBIT]} ≠ kredit {$sum[self::CREDIT]}");
+        }
+    }
+
+    /** Hisob kodlari — bitta joyda. */
+    public static function leadWallet(int $sellerId): string
+    {
+        return "seller:$sellerId:lead_wallet";
+    }
+
+    public static function sellerBalance(int $sellerId): string
+    {
+        return "seller:$sellerId:balance";
+    }
+}

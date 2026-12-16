@@ -1,0 +1,177 @@
+<script setup lang="ts">
+import { Head, router, usePage } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import { computed, onBeforeUnmount, ref } from 'vue';
+import SellerLayout from '@/components/SellerLayout.vue';
+import Badge from '@/components/ui/Badge.vue';
+import Button from '@/components/ui/Button.vue';
+import Chip from '@/components/ui/Chip.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
+import Icon from '@/components/ui/Icon.vue';
+import { group, km, millions, money, moneyRange, type Locale } from '@/lib/format';
+import { leftText, minutesLeft } from '@/lib/countdown';
+
+export interface FeedItem {
+    id: number;
+    number: string;
+    title: string;
+    spec: string;
+    place: string;
+    distanceKm: number | null;
+    low: number | null;
+    high: number | null;
+    closesAt: string;
+    offersCount: number;
+    open: boolean;
+    leadPrice: number;
+    myOffer: number | null;
+}
+type Option = { id: number; name: string };
+type Filters = { districts: number[]; types: number[]; budget: string; sort: string };
+
+const props = defineProps<{
+    items: FeedItem[];
+    filters: Filters;
+    districts: Option[];
+    types: Option[];
+    stats: { today: number; avgOffers: number };
+    balance: number;
+}>();
+
+const locale = computed(() => usePage().props.locale as Locale);
+const BUDGETS = ['all', 'lt7', '7-12', '12-18', 'gt18'];
+const SORTS = ['new', 'deadline', 'budget'];
+
+// Qolgan vaqt har daqiqada yangilanadi
+const now = ref(Date.now());
+const tick = setInterval(() => (now.value = Date.now()), 60_000);
+onBeforeUnmount(() => clearInterval(tick));
+
+const showAllDistricts = ref(false);
+const showFilters = ref(false); // mobil
+const VISIBLE = 6;
+// Tanlanganlar oldinda; qolganlari "+N" ortida
+const districtChips = computed(() => {
+    const sorted = [...props.districts].sort((a, b) => Number(props.filters.districts.includes(b.id)) - Number(props.filters.districts.includes(a.id)));
+    return showAllDistricts.value ? sorted : sorted.slice(0, VISIBLE);
+});
+
+function apply(patch: Partial<Filters>) {
+    const f = { ...props.filters, ...patch };
+    router.get('/usta/sorovlar', { tuman: f.districts, tur: f.types, byudjet: f.budget, saralash: f.sort }, { preserveState: true, preserveScroll: true, replace: true });
+}
+function toggle(key: 'districts' | 'types', id: number) {
+    const cur = props.filters[key];
+    if (cur.includes(id) && cur.length === 1) return; // kamida bittasi qolsin
+    apply({ [key]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
+}
+const next = (list: string[], cur: string) => list[(list.indexOf(cur) + 1) % list.length];
+
+const place = (i: FeedItem) => (i.distanceKm === null ? i.place : `${i.place} · ${trans('feed.km', { n: km(i.distanceKm) })}`);
+const left = (i: FeedItem) => minutesLeft(i.closesAt, now.value);
+const urgent = (i: FeedItem) => i.open && !i.myOffer && left(i) < 60;
+</script>
+
+<template>
+    <Head :title="trans('feed.title')" />
+    <SellerLayout>
+        <!-- Sarlavha: desktop -->
+        <div class="hidden flex-wrap items-end justify-between gap-4 lg:flex">
+            <div>
+                <h1 class="text-[30px]">{{ trans('feed.title') }}</h1>
+                <p class="muted mt-1.5 text-[15px]">{{ trans('feed.stats', { n: String(stats.today), avg: String(stats.avgOffers).replace('.', ',') }) }}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="card flex flex-col px-4 py-2.5">
+                    <span class="muted text-xs">{{ trans('feed.balance') }}</span>
+                    <b class="font-display text-[17px] font-extrabold">{{ money(balance, locale) }}</b>
+                </div>
+                <Button variant="secondary" icon="plus" href="/usta/moliya">{{ trans('feed.topup') }}</Button>
+            </div>
+        </div>
+
+        <!-- Sarlavha: mobil -->
+        <div class="flex items-center justify-between px-4 pt-4 pb-2 lg:hidden">
+            <div>
+                <h1 class="text-xl">{{ trans('feed.title_short') }}</h1>
+                <span class="muted text-[13px]">{{ trans('feed.stats_short', { n: String(stats.today), balance: money(balance, locale) }) }}</span>
+            </div>
+            <button type="button" class="ib" :aria-label="trans('feed.filter')" :aria-expanded="showFilters" @click="showFilters = !showFilters">
+                <Icon name="filter" />
+            </button>
+        </div>
+        <div class="flex gap-2 overflow-x-auto px-4 pt-1.5 pb-2.5 [scrollbar-width:none] lg:hidden">
+            <Chip active @click="showFilters = !showFilters">{{ trans('feed.districts_n', { n: String(filters.districts.length) }) }}</Chip>
+            <Chip v-for="t in types" :key="t.id" :active="filters.types.includes(t.id)" @click="toggle('types', t.id)">{{ t.name }}</Chip>
+        </div>
+
+        <!-- Filtrlar: desktopda doim, mobilda "Filtr" bosilganda -->
+        <div class="card flex-col gap-3 px-[18px] py-4 max-lg:mx-4 max-lg:mb-3" :class="showFilters ? 'flex' : 'hidden lg:flex'">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="lbl w-[92px]">{{ trans('feed.district') }}</span>
+                <Chip v-for="d in districtChips" :key="d.id" :active="filters.districts.includes(d.id)" @click="toggle('districts', d.id)">{{ d.name }}</Chip>
+                <Chip v-if="!showAllDistricts && districts.length > VISIBLE" @click="showAllDistricts = true">+{{ districts.length - VISIBLE }}</Chip>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="lbl w-[92px]">{{ trans('feed.type') }}</span>
+                <Chip v-for="t in types" :key="t.id" :active="filters.types.includes(t.id)" @click="toggle('types', t.id)">{{ t.name }}</Chip>
+                <span class="flex-1" />
+                <Chip @click="apply({ budget: next(BUDGETS, filters.budget) })">
+                    <Icon name="filter" :size="16" />{{ trans('feed.budget_label', { v: trans(`feed.budget.${filters.budget}`) }) }}
+                </Chip>
+                <Chip @click="apply({ sort: next(SORTS, filters.sort) })">{{ trans('feed.sort_label', { v: trans(`feed.sort.${filters.sort}`) }) }}</Chip>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-5 max-lg:gap-3 max-lg:px-4">
+            <div v-if="!items.length" class="card">
+                <EmptyState :title="trans('feed.empty_title')" :text="trans('feed.empty_text')" />
+            </div>
+
+            <article
+                v-for="i in items"
+                :key="i.id"
+                class="card flex gap-5 max-lg:flex-col max-lg:gap-2.5 max-lg:p-4 lg:flex-wrap lg:items-center lg:px-[22px] lg:py-5"
+                :class="urgent(i) && 'border-2 border-danger-line'"
+            >
+                <!-- Holat qatori (mobil) -->
+                <div class="flex justify-between gap-2 lg:hidden">
+                    <Badge v-if="!i.open" kind="draft">{{ trans('feed.closed') }}</Badge>
+                    <Badge v-else :kind="left(i) < 60 ? 'danger' : 'warning'"><Icon name="clock" :size="14" />{{ leftText(left(i)) }}</Badge>
+                    <span class="muted text-[12.5px]">{{ trans('feed.offers_short', { n: String(i.offersCount) }) }}</span>
+                </div>
+
+                <div class="hidden size-14 flex-none items-center justify-center rounded-[14px] bg-sand-200 text-walnut lg:flex">
+                    <Icon name="box" :size="26" :stroke="1.8" />
+                </div>
+                <div class="flex min-w-0 flex-col gap-1.5 max-lg:gap-2.5 lg:flex-[3_1_280px]">
+                    <b class="font-display text-base font-bold lg:text-[17px]">{{ i.title }}</b>
+                    <span class="muted text-[13px] leading-[1.4] lg:text-[13.5px]">{{ i.spec }}</span>
+                    <span class="inline-flex items-center gap-1.5 text-[13px] lg:text-[13.5px]"><Icon name="pin" :size="15" />{{ place(i) }}</span>
+                </div>
+
+                <!-- Byudjet -->
+                <div class="flex items-baseline justify-between border-t border-line-soft pt-2.5 lg:flex-[1_1_150px] lg:flex-col lg:gap-1 lg:border-0 lg:pt-0">
+                    <span class="muted text-[12.5px]"><span class="lg:hidden">{{ trans('feed.budget_short') }}</span><span class="max-lg:hidden">{{ trans('feed.budget_estimate') }}</span></span>
+                    <b class="font-display text-[17px] font-extrabold lg:text-lg">{{ i.low && i.high ? moneyRange(i.low, i.high, locale) : '—' }}</b>
+                </div>
+
+                <div class="hidden flex-[1_1_150px] flex-col items-start gap-1.5 lg:flex">
+                    <Badge v-if="!i.open" kind="draft">{{ trans('feed.closed') }}</Badge>
+                    <Badge v-else :kind="left(i) < 60 ? 'danger' : 'warning'"><Icon name="clock" :size="14" />{{ leftText(left(i)) }}</Badge>
+                    <span class="muted text-[13px]">{{ trans('feed.offers_n', { n: String(i.offersCount) }) }}</span>
+                </div>
+
+                <div class="flex flex-col gap-1.5 max-lg:flex-col-reverse max-lg:gap-2.5 lg:flex-[1_1_200px]">
+                    <Button v-if="i.myOffer" variant="secondary" icon="check" class="h-11">
+                        <span class="max-lg:hidden">{{ trans('feed.sent', { mln: millions(i.myOffer) }) }}</span>
+                        <span class="lg:hidden">{{ trans('feed.sent_full', { sum: group(i.myOffer) }) }}</span>
+                    </Button>
+                    <Button v-else-if="!i.open" variant="secondary" class="h-11 opacity-55" disabled>{{ trans('feed.full') }}</Button>
+                    <Button v-else class="h-11" :href="`/usta/sorovlar/${i.id}/taklif`">{{ trans('feed.send') }}</Button>
+                    <span class="muted text-[13px] lg:text-center">{{ trans('feed.lead_price') }} <b class="text-ink">{{ money(i.leadPrice, locale) }}</b></span>
+                </div>
+            </article>
+        </div>
+    </SellerLayout>
+</template>

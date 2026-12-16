@@ -5,6 +5,9 @@ namespace App\Providers;
 use App\Services\Sms\EskizSmsSender;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsSender;
+use App\Services\Telegram\BotApiTelegramNotifier;
+use App\Services\Telegram\LogTelegramNotifier;
+use App\Services\Telegram\TelegramNotifier;
 use App\Support\Phone;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
             ),
             default => new LogSmsSender,
         });
+        $this->app->singleton(TelegramNotifier::class, fn () => config('services.telegram.driver') === 'bot'
+            ? new BotApiTelegramNotifier((string) config('services.telegram.token'))
+            : new LogTelegramNotifier);
     }
 
     public function boot(): void

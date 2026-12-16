@@ -12,7 +12,7 @@ const props = defineProps<{
 }>();
 
 const items = computed<NavItem[]>(() => [
-    { href: '/usta/sorovlar', label: trans('seller.nav.requests'), icon: 'list', badge: props.counts?.requests },
+    { href: '/usta/sorovlar', label: trans('seller.nav.requests'), icon: 'list', badge: props.counts?.requests, badgeTone: 'accent' },
     { href: '/usta/buyurtmalar', label: trans('seller.nav.orders'), icon: 'box', badge: props.counts?.orders },
     { href: '/usta/xabarlar', label: trans('seller.nav.messages'), icon: 'chat', badge: props.counts?.messages },
     { href: '/usta/moliya', label: trans('seller.nav.finance'), icon: 'wallet' },

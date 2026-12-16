@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Http\Controllers\Seller;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\District;
+use App\Models\FurnitureType;
+use App\Models\PortfolioItem;
+use App\Models\Seller;
+use App\Models\SellerDocument;
+use App\Support\Phone;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ProfileController extends Controller
+{
+    public function show(Request $request): Response
+    {
+        $seller = FeedController::seller($request);
+        $seller->load('user', 'district', 'documents', 'portfolio.media', 'portfolio.furnitureType', 'portfolio.district');
+        $docs = $seller->documents->keyBy('type');
+
+        return Inertia::render('Seller/Profile', [
+            'profile' => [
+                'name' => $seller->brand_name,
+                'initials' => $seller->initials(),
+                'color' => $seller->avatar_color,
+                'verified' => $seller->isVerified(),
+                'status' => $seller->status,
+                'rating' => (float) $seller->rating_avg,
+                'reviews' => $seller->rating_count,
+                'orders' => $seller->orders_done,
+                'since' => $seller->experience_since,
+                'owner' => $seller->user->name,
+                'phone' => Phone::format($seller->user->phone),
+                'address' => $seller->workshop_address,
+                'capacity' => $seller->monthly_capacity,
+                'warranty' => $seller->warranty_months,
+                'payoutEnabled' => $seller->canWithdraw(),
+            ],
+            'documents' => array_map(fn (string $type) => [
+                'type' => $type,
+                'status' => $docs[$type]->status ?? 'missing',
+                'detail' => $this->detail($seller, $type, $docs[$type] ?? null),
+                'note' => $docs[$type]->note ?? null,
+            ], SellerDocument::TYPES),
+            'areas' => $seller->serviceAreas->pluck('id'),
+            'types' => $seller->furnitureTypes->pluck('id'),
+            'allDistricts' => District::orderBy('sort')->get()->map(fn (District $d) => ['id' => $d->id, 'name' => $d->localizedName()]),
+            'allTypes' => FurnitureType::orderBy('sort')->get()->map(fn (FurnitureType $t) => ['id' => $t->id, 'name' => $t->localizedName()]),
+            'portfolio' => $seller->portfolio->sortByDesc('id')->values()->map(fn (PortfolioItem $p) => [
+                'id' => $p->id,
+                'caption' => $p->caption ?: collect([$p->furnitureType?->localizedName(), $p->district?->localizedName()])->filter()->join(', '),
+                'typeId' => $p->furniture_type_id,
+                'url' => $p->getFirstMediaUrl('photo') ?: null,
+            ]),
+        ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $seller = FeedController::seller($request);
+        $seller->update($request->validate([
+            'brand_name' => ['required', 'string', 'max:80'],
+            'workshop_address' => ['nullable', 'string', 'max:255'],
+            'experience_since' => ['nullable', 'integer', 'between:1980,'.now()->year],
+            'warranty_months' => ['required', 'integer', 'between:0,120'],
+            'monthly_capacity' => ['nullable', 'string', 'max:32'],
+        ]));
+        AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => array_keys($seller->getChanges())]]);
+
+        return back()->with('status', __('profile.saved'));
+    }
+
+    /** Xizmat hududlari va mebel turlari (lenta va Telegram xabarlari shunga qarab). */
+    public function areas(Request $request): RedirectResponse
+    {
+        $seller = FeedController::seller($request);
+        $data = $request->validate([
+            'district_ids' => ['required', 'array', 'min:1'],
+            'district_ids.*' => ['integer', Rule::exists('districts', 'id')],
+            'furniture_type_ids' => ['required', 'array', 'min:1'],
+            'furniture_type_ids.*' => ['integer', Rule::exists('furniture_types', 'id')],
+        ]);
+        $seller->serviceAreas()->sync($data['district_ids']);
+        $seller->furnitureTypes()->sync($data['furniture_type_ids']);
+        AuditLog::record('seller.areas_updated', $seller, ['meta' => $data]);
+
+        return back()->with('status', __('profile.saved'));
+    }
+
+    /** Tekshiruv hujjati yuklash: tasdiqlanganini almashtirib bo‘lmaydi; to‘rttasi ham bo‘lsa — moderatsiyaga. */
+    public function document(Request $request, string $type): RedirectResponse
+    {
+        abort_unless(in_array($type, SellerDocument::TYPES, true), 404);
+        $seller = FeedController::seller($request);
+        $request->validate(['file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:20480']]);
+
+        $doc = SellerDocument::firstOrNew(['seller_id' => $seller->id, 'type' => $type]);
+        if ($doc->status === 'approved') {
+            throw ValidationException::withMessages(['file' => __('profile.doc_locked')]);
+        }
+        $doc->fill(['status' => 'pending', 'note' => null, 'reviewer_id' => null, 'reviewed_at' => null])->save();
+        $doc->addMediaFromRequest('file')->toMediaCollection('file');
+
+        $complete = $seller->documents()->whereIn('status', ['pending', 'approved'])->count() === count(SellerDocument::TYPES);
+        if ($complete && in_array($seller->status, ['draft', 'needs_info', 'rejected'], true)) {
+            $seller->update(['status' => 'pending']);
+        }
+        AuditLog::record('seller.document_uploaded', $doc, ['meta' => ['type' => $type]]);
+
+        return back()->with('status', __('profile.doc_sent'));
+    }
+
+    public function portfolioStore(Request $request): RedirectResponse
+    {
+        $seller = FeedController::seller($request);
+        $data = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'caption' => ['nullable', 'string', 'max:80'],
+            'furniture_type_id' => ['nullable', 'integer', Rule::exists('furniture_types', 'id')],
+            'district_id' => ['nullable', 'integer', Rule::exists('districts', 'id')],
+        ]);
+        $item = $seller->portfolio()->create(collect($data)->except('photo')->all());
+        $item->addMediaFromRequest('photo')->toMediaCollection('photo');
+
+        return back()->with('status', __('profile.portfolio_added'));
+    }
+
+    public function portfolioDestroy(Request $request, PortfolioItem $item): RedirectResponse
+    {
+        abort_unless($item->seller_id === FeedController::seller($request)->id, 404);
+        $item->delete(); // medialibrary faylni ham o‘chiradi
+
+        return back();
+    }
+
+    private function detail(Seller $seller, string $type, ?SellerDocument $doc): ?string
+    {
+        if (! $doc) {
+            return null;
+        }
+
+        return match ($type) {
+            'passport' => $seller->user->name,
+            'license' => $seller->stir ? 'STIR '.trim(chunk_split($seller->stir, 3, ' ')) : null,
+            'workshop_photo' => $seller->workshop_address,
+            'bank_details' => collect([$doc->data['bank'] ?? null, $doc->data['card_mask'] ?? null])->filter()->join(' · ') ?: null,
+            default => null,
+        };
+    }
+}

@@ -1,0 +1,227 @@
+<script setup lang="ts">
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import { computed, ref } from 'vue';
+import SellerLayout from '@/components/SellerLayout.vue';
+import Avatar from '@/components/ui/Avatar.vue';
+import Badge from '@/components/ui/Badge.vue';
+import Button from '@/components/ui/Button.vue';
+import Chip from '@/components/ui/Chip.vue';
+import Icon, { type IconName } from '@/components/ui/Icon.vue';
+
+type Option = { id: number; name: string };
+type DocStatus = 'missing' | 'pending' | 'approved' | 'needs_info' | 'rejected';
+
+const props = defineProps<{
+    profile: {
+        name: string; initials: string; color: string | null; verified: boolean; status: string;
+        rating: number; reviews: number; orders: number; since: number | null;
+        owner: string | null; phone: string; address: string | null; capacity: string | null; warranty: number; payoutEnabled: boolean;
+    };
+    documents: { type: string; status: DocStatus; detail: string | null; note: string | null }[];
+    areas: number[];
+    types: number[];
+    allDistricts: Option[];
+    allTypes: Option[];
+    portfolio: { id: number; caption: string; typeId: number | null; url: string | null }[];
+}>();
+
+// --- Asosiy ma’lumotlar
+const editing = ref(false);
+const info = useForm({
+    brand_name: props.profile.name,
+    workshop_address: props.profile.address ?? '',
+    experience_since: props.profile.since,
+    warranty_months: props.profile.warranty,
+    monthly_capacity: props.profile.capacity ?? '',
+});
+const saveInfo = () => info.put('/usta/profil', { preserveScroll: true, onSuccess: () => (editing.value = false) });
+
+// --- Hujjatlar
+const DOC_ICON: Record<string, IconName> = { passport: 'user', license: 'file', workshop_photo: 'home', bank_details: 'wallet' };
+const DOC_TONE: Record<DocStatus, 'success' | 'warning' | 'danger' | 'draft'> = { approved: 'success', pending: 'warning', needs_info: 'danger', rejected: 'danger', missing: 'draft' };
+const approved = computed(() => props.documents.filter((d) => d.status === 'approved').length);
+const docErrors = ref<Record<string, string>>({});
+function uploadDoc(type: string, e: Event) {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    router.post(`/usta/profil/hujjatlar/${type}`, { file }, {
+        preserveScroll: true,
+        forceFormData: true,
+        onError: (errs) => (docErrors.value = { ...docErrors.value, [type]: errs.file ?? '' }),
+        onSuccess: () => delete docErrors.value[type],
+    });
+}
+
+// --- Hududlar va turlar
+const editingAreas = ref(false);
+const areas = useForm({ district_ids: [...props.areas], furniture_type_ids: [...props.types] });
+const name = (list: Option[], id: number) => list.find((o) => o.id === id)?.name ?? '';
+const toggle = (list: number[], id: number) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+function removeArea(id: number) {
+    if (areas.district_ids.length === 1) return;
+    areas.district_ids = toggle(areas.district_ids, id);
+    areas.put('/usta/profil/hududlar', { preserveScroll: true });
+}
+const saveAreas = () => areas.put('/usta/profil/hududlar', { preserveScroll: true, onSuccess: () => (editingAreas.value = false) });
+
+// --- Portfolio
+const filter = ref<number | null>(null);
+const portfolioTypes = computed(() => props.allTypes.filter((t) => props.portfolio.some((p) => p.typeId === t.id)));
+const shown = computed(() => (filter.value === null ? props.portfolio : props.portfolio.filter((p) => p.typeId === filter.value)));
+const uploading = ref(false);
+const photoError = ref('');
+function uploadPhoto(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const photo = input.files?.[0];
+    if (!photo) return;
+    uploading.value = true;
+    router.post('/usta/portfolio', { photo, furniture_type_id: filter.value }, {
+        preserveScroll: true,
+        forceFormData: true,
+        onError: (errs) => (photoError.value = errs.photo ?? Object.values(errs)[0] ?? ''),
+        onSuccess: () => (photoError.value = ''),
+        onFinish: () => {
+            uploading.value = false;
+            input.value = '';
+        },
+    });
+}
+function removePhoto(id: number) {
+    if (confirm(trans('profile.portfolio_delete_confirm'))) router.delete(`/usta/portfolio/${id}`, { preserveScroll: true });
+}
+</script>
+
+<template>
+    <Head :title="trans('profile.title')" />
+    <SellerLayout>
+        <div class="flex flex-col gap-5 max-lg:px-4 max-lg:pt-4">
+            <!-- Sarlavha kartasi -->
+            <div class="card flex flex-wrap items-center gap-5 p-6 max-lg:p-4">
+                <Avatar :initials="profile.initials" :color="profile.color" :size="80" class="rounded-[20px]" />
+                <div class="flex flex-[1_1_300px] flex-col gap-2">
+                    <h1 class="text-[28px] max-lg:text-[22px]">{{ profile.name }}</h1>
+                    <div class="flex flex-wrap gap-1.5">
+                        <Badge v-if="profile.verified" kind="verified" />
+                        <Badge v-else kind="warning">{{ trans(`profile.status.${profile.status}`) }}</Badge>
+                        <Badge v-if="profile.reviews" kind="rating" :rating="profile.rating">
+                            {{ trans('profile.rating', { r: profile.rating.toFixed(1).replace('.', ','), n: String(profile.reviews) }) }}
+                        </Badge>
+                        <Badge kind="wood">{{ trans('profile.orders_n', { n: String(profile.orders) }) }}</Badge>
+                        <Badge v-if="profile.since" kind="wood">{{ trans('profile.since', { y: String(profile.since) }) }}</Badge>
+                    </div>
+                    <p class="muted text-sm">{{ [profile.owner, profile.phone, profile.address].filter(Boolean).join(' · ') }}</p>
+                </div>
+                <Button variant="secondary" icon="pen" @click="editing = !editing">{{ trans('profile.edit') }}</Button>
+            </div>
+
+            <!-- Tahrirlash formasi -->
+            <form v-if="editing" class="card grid gap-3.5 px-6 py-[22px] max-lg:px-4 sm:grid-cols-2" novalidate @submit.prevent="saveInfo">
+                <label v-for="f in (['brand_name', 'workshop_address', 'experience_since', 'warranty_months', 'monthly_capacity'] as const)" :key="f" class="flex flex-col gap-1.5">
+                    <span class="lbl">{{ trans(`validation.attributes.${f}`) }}</span>
+                    <input v-model="info[f]" class="inp" :inputmode="f === 'experience_since' || f === 'warranty_months' ? 'numeric' : undefined" :aria-invalid="!!info.errors[f]" />
+                    <span v-if="info.errors[f]" class="text-[12.5px] text-danger">{{ info.errors[f] }}</span>
+                </label>
+                <div class="flex items-end gap-2">
+                    <Button type="submit" :loading="info.processing">{{ trans('action.save') }}</Button>
+                    <Button variant="ghost" @click="editing = false">{{ trans('action.cancel') }}</Button>
+                </div>
+            </form>
+
+            <div class="flex flex-wrap items-start gap-5">
+                <!-- Tekshiruv holati -->
+                <section class="card min-w-0 flex-[1_1_420px] px-6 py-[22px] max-lg:px-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-[19px]">{{ trans('profile.verification') }}</h2>
+                        <span class="muted text-[13px]">{{ approved }} / {{ documents.length }}</span>
+                    </div>
+                    <div class="mt-3.5 mb-1 flex gap-1" aria-hidden="true">
+                        <div v-for="d in documents" :key="d.type" class="h-1.5 flex-1 rounded-[3px]" :class="d.status === 'approved' ? 'bg-accent' : 'bg-warning-bar'" />
+                    </div>
+                    <div v-for="d in documents" :key="d.type" class="flex items-center gap-3.5 border-b border-line-soft py-3.5">
+                        <span class="flex size-10 flex-none items-center justify-center rounded-[10px] bg-sand-200 text-walnut"><Icon :name="DOC_ICON[d.type] ?? 'file'" /></span>
+                        <div class="min-w-0 flex-1">
+                            <b class="text-[14.5px]">{{ trans(`profile.doc.${d.type}`) }}</b>
+                            <p class="muted text-[13px]">{{ d.note ?? d.detail ?? trans('profile.doc_hint') }}</p>
+                            <p v-if="docErrors[d.type]" class="text-[12.5px] text-danger">{{ docErrors[d.type] }}</p>
+                        </div>
+                        <label v-if="d.status !== 'approved' && d.status !== 'pending'" class="btn btn-s btn-sm cursor-pointer">
+                            <Icon name="upload" :size="16" />{{ trans('profile.upload') }}
+                            <input type="file" class="sr-only" accept=".jpg,.jpeg,.png,.webp,.pdf" @change="uploadDoc(d.type, $event)" />
+                        </label>
+                        <Badge v-else :kind="DOC_TONE[d.status]">{{ trans(`profile.doc_status.${d.status}`) }}</Badge>
+                    </div>
+                    <p v-if="!profile.payoutEnabled" class="muted mt-3 text-[13px] leading-[1.45]">{{ trans('profile.payout_note') }}</p>
+                </section>
+
+                <!-- Xizmat hududlari -->
+                <section class="card flex min-w-0 flex-[1_1_420px] flex-col gap-3.5 px-6 py-[22px] max-lg:px-4">
+                    <h2 class="text-[19px]">{{ trans('profile.areas') }}</h2>
+                    <template v-if="!editingAreas">
+                        <div class="flex flex-wrap gap-2">
+                            <Chip v-for="id in areas.district_ids" :key="id" active :aria-label="trans('profile.area_remove', { name: name(allDistricts, id) })" @click="removeArea(id)">
+                                {{ name(allDistricts, id) }} <Icon name="close" :size="14" />
+                            </Chip>
+                            <Chip @click="editingAreas = true"><Icon name="plus" :size="16" />{{ trans('profile.area_add') }}</Chip>
+                        </div>
+                        <div class="flex flex-col gap-2 border-t border-line-soft pt-3.5">
+                            <span class="lbl">{{ trans('profile.types') }}</span>
+                            <div class="flex flex-wrap gap-2">
+                                <Badge v-for="id in areas.furniture_type_ids" :key="id" kind="wood">{{ name(allTypes, id) }}</Badge>
+                            </div>
+                        </div>
+                    </template>
+                    <form v-else class="flex flex-col gap-3" @submit.prevent="saveAreas">
+                        <div class="flex flex-wrap gap-2">
+                            <Chip v-for="d in allDistricts" :key="d.id" :active="areas.district_ids.includes(d.id)" @click="areas.district_ids = toggle(areas.district_ids, d.id)">{{ d.name }}</Chip>
+                        </div>
+                        <span class="lbl border-t border-line-soft pt-3.5">{{ trans('profile.types') }}</span>
+                        <div class="flex flex-wrap gap-2">
+                            <Chip v-for="t in allTypes" :key="t.id" :active="areas.furniture_type_ids.includes(t.id)" @click="areas.furniture_type_ids = toggle(areas.furniture_type_ids, t.id)">{{ t.name }}</Chip>
+                        </div>
+                        <span v-if="areas.errors.district_ids || areas.errors.furniture_type_ids" class="text-[12.5px] text-danger">{{ areas.errors.district_ids ?? areas.errors.furniture_type_ids }}</span>
+                        <div class="flex gap-2">
+                            <Button type="submit" size="sm" :loading="areas.processing">{{ trans('action.save') }}</Button>
+                            <Button variant="ghost" size="sm" @click="editingAreas = false">{{ trans('action.cancel') }}</Button>
+                        </div>
+                    </form>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="rounded-btn bg-sand p-3">
+                            <span class="muted text-xs">{{ trans('profile.capacity') }}</span>
+                            <p class="font-display text-[17px] font-extrabold">{{ profile.capacity ? trans('profile.capacity_n', { n: profile.capacity }) : '—' }}</p>
+                        </div>
+                        <div class="rounded-btn bg-sand p-3">
+                            <span class="muted text-xs">{{ trans('profile.warranty') }}</span>
+                            <p class="font-display text-[17px] font-extrabold">{{ trans('profile.months_n', { n: String(profile.warranty) }) }}</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Portfolio -->
+            <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <h2 class="text-[19px]">{{ trans('profile.portfolio_n', { n: String(portfolio.length) }) }}</h2>
+                    <div class="flex flex-wrap gap-2">
+                        <Chip :active="filter === null" @click="filter = null">{{ trans('profile.all') }}</Chip>
+                        <Chip v-for="t in portfolioTypes" :key="t.id" :active="filter === t.id" @click="filter = t.id">{{ t.name }}</Chip>
+                        <label class="btn btn-p btn-sm cursor-pointer" :aria-busy="uploading || undefined">
+                            <Icon :name="uploading ? 'loading' : 'upload'" :size="16" />{{ trans('profile.upload') }}
+                            <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" :disabled="uploading" @change="uploadPhoto" />
+                        </label>
+                    </div>
+                </div>
+                <p v-if="photoError" role="alert" class="text-[12.5px] text-danger">{{ photoError }}</p>
+                <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3.5 max-lg:grid-cols-2">
+                    <div v-for="p in shown" :key="p.id" class="group relative flex flex-col gap-1.5">
+                        <div class="ph aspect-[4/3] w-full bg-cover bg-center" :style="p.url ? { backgroundImage: `url(${p.url})` } : undefined">{{ p.url ? '' : p.caption }}</div>
+                        <span class="text-[13px] font-semibold">{{ p.caption }}</span>
+                        <button type="button" class="ib absolute top-1.5 right-1.5 size-8 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" :aria-label="trans('profile.portfolio_delete')" @click="removePhoto(p.id)">
+                            <Icon name="trash" :size="16" />
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </SellerLayout>
+</template>

@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [SetLocale::class, HandleInertiaRequests::class]);
         $middleware->alias(['role' => RoleMiddleware::class]);
+        // Tashqi callback’lar imzo/maxfiy sarlavha bilan tekshiriladi, CSRF emas
+        $middleware->validateCsrfTokens(except: ['webhooks/*']);
         $middleware->redirectGuestsTo('/kirish');
     })
     ->withExceptions(function (Exceptions $exceptions): void {

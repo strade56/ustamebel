@@ -65,7 +65,7 @@ const ratingText = computed(() => (props.rating ?? 0).toFixed(1).replace('.', ',
             <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" class="flex-none">
                 <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" class="fill-star" />
             </svg>
-            <span>{{ ratingText }}<template v-if="count !== undefined"> · {{ count }}</template></span>
+            <span><slot>{{ ratingText }}<template v-if="count !== undefined"> · {{ count }}</template></slot></span>
             <span class="sr-only">{{ trans('trust.rating_sr') }}</span>
         </template>
         <template v-else-if="kind === 'status' && status">{{ trans(`order.status.${status}`) }}</template>

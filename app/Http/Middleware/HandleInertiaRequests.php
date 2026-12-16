@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Seller;
+use App\Models\ServiceRequest;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -25,10 +27,24 @@ class HandleInertiaRequests extends Middleware
                     'roles' => $user->getRoleNames(),
                 ] : null,
             ],
+            // Sotuvchi kabineti yon paneli uchun (faqat sotuvchida)
+            'seller' => fn () => $user?->seller ? $this->seller($user->seller) : null,
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
                 'error' => fn () => $request->session()->get('error'),
             ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function seller(Seller $seller): array
+    {
+        return [
+            'name' => $seller->brand_name,
+            'plan' => $seller->plan()->code,
+            'verified' => $seller->isVerified(),
+            'telegram' => $seller->user->telegram_chat_id !== null,
+            'counts' => ['requests' => ServiceRequest::matching($seller)->where('status', 'open')->where('closes_at', '>', now())->count()],
         ];
     }
 }

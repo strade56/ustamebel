@@ -15,4 +15,10 @@ class SellerDocument extends Model implements HasMedia
     protected $guarded = [];
 
     protected $casts = ['data' => 'array', 'reviewed_at' => 'datetime'];
+
+    public function registerMediaCollections(): void
+    {
+        // Shaxsiy hujjatlar — faqat moderator ko‘radi
+        $this->addMediaCollection('file')->useDisk('local')->singleFile();
+    }
 }

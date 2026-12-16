@@ -20,8 +20,8 @@ test('money', () => {
 test('range', () => {
     assert.equal(plain(moneyRange(786_600_000, 940_500_000)), '7,9 – 9,4 mln so‘m');
     assert.equal(millions(5_000_000), '0,1');
-    assert.equal(millions(4_999_999), '0,0');
-    assert.equal(millions(1_800_000_000), '18,0');
+    assert.equal(millions(4_999_999), '0');
+    assert.equal(millions(1_800_000_000), '18');
 });
 
 test('phone', () => {

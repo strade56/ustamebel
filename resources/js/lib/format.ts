@@ -24,10 +24,10 @@ export function money(tiyin: number, locale: Locale = 'uz'): string {
     return group(tiyin) + NBSP + (UNIT[locale] ?? UNIT.uz).som;
 }
 
-/** 0,1 mln aniqlikda: 786000000 tiyin -> "7,9" */
+/** 0,1 mln aniqlikda: 786000000 tiyin -> "7,9"; butun bo‘lsa kasrsiz: "18" */
 export function millions(tiyin: number): string {
     const tenths = Math.floor((tiyin + 5_000_000) / 10_000_000);
-    return `${Math.floor(tenths / 10)},${tenths % 10}`;
+    return `${Math.floor(tenths / 10)}${tenths % 10 ? `,${tenths % 10}` : ''}`;
 }
 
 export function moneyRange(low: number, high: number, locale: Locale = 'uz'): string {
@@ -54,4 +54,9 @@ export function normalizePhone(input: string): string | null {
     let d = input.replace(/\D/g, '');
     if (d.length === 9) d = '998' + d;
     return /^998\d{9}$/.test(d) ? d : null;
+}
+
+/** Masofa: 4.2 -> "4,2", 12 -> "12" */
+export function km(n: number): string {
+    return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
 }

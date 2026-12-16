@@ -37,6 +37,13 @@ return [
 
     'sms' => ['driver' => env('SMS_DRIVER', 'log')],
 
+    'telegram' => [
+        'driver' => env('TELEGRAM_DRIVER', 'log'), // log | bot
+        'token' => env('TELEGRAM_BOT_TOKEN'),
+        'bot' => env('TELEGRAM_BOT_USERNAME'),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
+    ],
+
     'eskiz' => [
         'email' => env('ESKIZ_EMAIL'),
         'password' => env('ESKIZ_PASSWORD'),

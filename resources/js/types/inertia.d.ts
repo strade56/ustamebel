@@ -8,10 +8,19 @@ export interface AuthUser {
     roles: string[];
 }
 
+export interface SellerShared {
+    name: string;
+    plan: 'free' | 'standard' | 'pro';
+    verified: boolean;
+    telegram: boolean;
+    counts: { requests?: number; orders?: number; messages?: number };
+}
+
 export interface SharedProps {
     locale: Locale;
     auth: { user: AuthUser | null };
     flash: { status?: string | null; error?: string | null };
+    seller: SellerShared | null;
     [key: string]: unknown;
 }
 

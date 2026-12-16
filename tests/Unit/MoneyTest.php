@@ -26,8 +26,8 @@ it('formats a short million range like the design', function () {
     // Kalkulyator: 2400×2600×600, 3 eshik, LDSP -> base 8 550 000 -> 7 866 000 … 9 405 000
     expect(str_replace(NB, ' ', Money::range(786_600_000, 940_500_000, 'uz')))->toBe('7,9 – 9,4 mln so‘m')
         ->and(Money::millions(5_000_000))->toBe('0,1')
-        ->and(Money::millions(4_999_999))->toBe('0,0')
-        ->and(Money::millions(1_800_000_000))->toBe('18,0');
+        ->and(Money::millions(4_999_999))->toBe('0')
+        ->and(Money::millions(1_800_000_000))->toBe('18');
 });
 
 it('converts so‘m to tiyin without floats', function () {
