@@ -3,7 +3,7 @@
 Mebel marketpleysi MVP. Reja va bosqichlar: `PLAN.md`. Dizayn manbasi: `UstaMebel-dizayn/preview/` (UI aynan shunga mos bo‘lishi shart).
 
 ## Buyruqlar (Windows, PHP 8.4)
-- Testlar: `php -d extension=pdo_sqlite vendor/bin/pest` (php.ini da pdo_sqlite yoqilmagan)
+- Testlar: `php artisan test`
 - JS testlar: `npm run test:js`
 - Lint: `npx eslint .`, `vendor/bin/pint --test`, `vendor/bin/phpstan analyse`, `npx vue-tsc --noEmit`
 - Build: `npx vite build`
