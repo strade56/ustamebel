@@ -2,8 +2,10 @@
 
 namespace App\Domain\Orders;
 
+use App\Domain\Ledger\Ledger;
 use App\Models\AuditLog;
 use App\Models\Order;
+use App\Models\OrderStage;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -29,13 +31,15 @@ class OrderStateMachine
         'production' => ['installation' => ['system'], 'disputed' => self::DISPUTE],
         'installation' => ['acceptance' => ['seller'], 'disputed' => self::DISPUTE],
         'acceptance' => ['closed' => ['buyer'], 'disputed' => self::DISPUTE],
-        // Moderator qarori: to‘liq qaytarish → bekor; qisman/chiqarish → nizodan oldingi holatdan keyingisi (guard)
+        // Moderator qarori: to‘liq qaytarish → bekor; qisman/chiqarish → nizodan oldingi holatdan keyingisi.
+        // Xaridor nizoni yopsa ("kelishdik") — aynan nizodan oldingi holatga qaytadi (guard).
         'disputed' => [
             'cancelled' => ['moderator'],
-            'estimate_approval' => ['moderator'],
-            'production' => ['moderator'],
-            'installation' => ['moderator'],
-            'acceptance' => ['moderator'],
+            'measuring' => ['buyer'],
+            'estimate_approval' => ['moderator', 'buyer'],
+            'production' => ['moderator', 'buyer'],
+            'installation' => ['moderator', 'buyer'],
+            'acceptance' => ['moderator', 'buyer'],
             'closed' => ['moderator'],
         ],
         'closed' => [],
@@ -93,11 +97,12 @@ class OrderStateMachine
         if ($allowed === null) {
             return 'order.error.transition';
         }
-        if (! array_intersect($allowed, $this->roles($order, $actor))) {
+        $roles = array_values(array_intersect($allowed, $this->roles($order, $actor)));
+        if (! $roles) {
             return 'order.error.role';
         }
 
-        return $this->guard($order, $to);
+        return $this->guard($order, $to, $roles);
     }
 
     /** @return list<string> */
@@ -115,15 +120,25 @@ class OrderStateMachine
         ]));
     }
 
-    private function guard(Order $order, string $to): ?string
+    /** @param list<string> $roles shu o‘tish uchun aktyorning mos rollari */
+    private function guard(Order $order, string $to, array $roles): ?string
     {
         if ($order->status === 'disputed') {
-            return $to === 'cancelled' || $to === $this->next((string) $order->status_before_dispute) ? null : 'order.error.resume';
+            $prev = (string) $order->status_before_dispute;
+            $ok = in_array('moderator', $roles, true)
+                ? $to === 'cancelled' || $to === $this->next($prev)
+                : $to === $prev;
+
+            return $ok ? null : 'order.error.resume';
         }
 
         return match ($to) {
             'measuring' => $order->stage('advance')->funded_at ? null : 'order.error.not_funded',
-            'production' => $order->stage('production')->funded_at ? null : 'order.error.not_funded',
+            'production' => match (true) {
+                ! $order->stage('production')->funded_at => 'order.error.not_funded',
+                ! $order->stage('estimate')->confirmed_at => 'order.error.not_confirmed',
+                default => null,
+            },
             'installation' => match (true) {
                 ! $order->stage('production')->confirmed_at => 'order.error.not_confirmed',
                 ! $order->stage('installation')->funded_at => 'order.error.not_funded',
@@ -155,17 +170,32 @@ class OrderStateMachine
         $now = now();
         $stages = $order->stages()->get()->keyBy('code');
 
+        $ledger = app(Ledger::class);
+
         if ($to === 'disputed') {
             $order->status_before_dispute = $from;
-            $stages->first(fn ($s) => in_array($s->status, ['active', 'awaiting_confirmation'], true))?->update(['status' => 'disputed']);
+            $stages->first(fn ($s) => in_array($s->status, ['active', 'awaiting_confirmation', 'awaiting_funding'], true))?->update(['status' => 'disputed']);
+            $ledger->freeze(Ledger::escrow($order->id)); // nizo: escrowdan hech kim ololmaydi
+        } elseif ($from === 'disputed' && $to === $order->status_before_dispute) {
+            // Nizo yopildi ("kelishdik"): to‘xtagan bosqich o‘z holatiga qaytadi
+            $stages->where('status', 'disputed')->each(fn ($s) => $s->update(['status' => match (true) {
+                in_array($s->code, OrderStage::PAID, true) && ! $s->funded_at => 'awaiting_funding',
+                $s->submitted_at !== null || in_array($s->code, ['estimate', 'acceptance'], true) => 'awaiting_confirmation',
+                default => 'active',
+            }]));
         } elseif ($to !== 'cancelled' && isset(self::ENTER[$to])) {
             [$done, $active, $state] = self::ENTER[$to];
             $stages[$done]->update(['status' => 'confirmed', 'confirmed_at' => $stages[$done]->confirmed_at ?? $now]);
-            $stages[$active]->update(['status' => $state, ...($state === 'confirmed' ? ['confirmed_at' => $now] : [])]);
+            $stages[$active]->update([
+                'status' => $state,
+                ...($state === 'confirmed' ? ['confirmed_at' => $now] : []),
+                ...($state === 'awaiting_confirmation' ? ['submitted_at' => $now] : []), // 72 soat eslatmasi shundan sanaladi
+            ]);
         }
 
         if ($from === 'disputed') {
             $order->status_before_dispute = null;
+            $ledger->unfreeze(Ledger::escrow($order->id));
         }
         if ($to === 'closed') {
             $order->closed_at = $now;

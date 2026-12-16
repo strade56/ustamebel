@@ -1,0 +1,63 @@
+import type { OrderStatus } from '@/components/ui/Badge.vue';
+import type { MasterSummary } from '@/components/ui/MasterCard.vue';
+
+export type StageCode = 'advance' | 'measurement' | 'estimate' | 'production' | 'installation' | 'acceptance' | 'closed';
+export type StageStatus = 'pending' | 'active' | 'awaiting_funding' | 'awaiting_confirmation' | 'confirmed' | 'disputed';
+
+export interface OrderStage {
+    code: StageCode;
+    status: StageStatus;
+    amount: number | null;
+    due: string | null;
+    done: string | null;
+    funded: string | null;
+    provider: 'payme' | 'click' | 'installment' | null;
+    submittedAt: string | null;
+    note: string | null;
+    photos: string[];
+    acts: { url: string; name: string | null }[];
+}
+
+export interface OrderDispute {
+    id: number;
+    number: string;
+    stage: StageCode | null;
+    reasons: string[];
+    description: string;
+    status: 'new' | 'reviewing' | 'resolved';
+    openedAt: string;
+    deadline: string;
+    frozen: number;
+    mine: boolean;
+    files: { url: string; video: boolean }[];
+    events: { type: string; body: string | null; at: string; mine: boolean; photos: number; videos: number }[];
+}
+
+export interface OrderView {
+    id: number;
+    number: string;
+    status: OrderStatus;
+    statusBefore: OrderStatus | null;
+    role: 'buyer' | 'seller' | 'measurer' | 'moderator' | 'viewer';
+    type: string;
+    dims: string | null;
+    doors: number | null;
+    material: string | null;
+    address: string;
+    startedAt: string;
+    deadline: string | null;
+    daysLeft: number | null;
+    isLate: boolean;
+    total: number;
+    warrantyMonths: number | null;
+    warrantyUntil: string | null;
+    closedAt: string | null;
+    durationDays: number | null;
+    master: MasterSummary & { phone: string; experience: number | null };
+    measurer: string | null;
+    escrow: { released: number; escrow: number; upcoming: number; total: number };
+    stages: OrderStage[];
+    actions: { pay: StageCode | null; approveEstimate: boolean; confirm: 'production' | 'acceptance' | null; dispute: boolean };
+    history: { at: string; text: string; amount: number | null; tone: 'success' | 'danger' | null }[];
+    dispute: OrderDispute | null;
+}

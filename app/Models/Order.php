@@ -68,4 +68,22 @@ class Order extends Model
     {
         return $this->belongsTo(Seller::class);
     }
+
+    /** @return HasMany<Payment, $this> */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /** @return HasMany<Dispute, $this> */
+    public function disputes(): HasMany
+    {
+        return $this->hasMany(Dispute::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function measurer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'measurer_id');
+    }
 }

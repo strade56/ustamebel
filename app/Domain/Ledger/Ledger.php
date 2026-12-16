@@ -128,4 +128,18 @@ class Ledger
     {
         return "seller:$sellerId:balance";
     }
+
+    public static function escrow(int $orderId): string
+    {
+        return "escrow:order:$orderId";
+    }
+
+    public static function clearing(string $provider): string
+    {
+        return "clearing:$provider";
+    }
+
+    public const COMMISSION = 'platform:commission';
+
+    public const REFUNDS = 'refunds:payable';
 }

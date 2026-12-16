@@ -47,7 +47,7 @@ function satisfyGuards(Order $order, string $to): void
     $now = now();
     match ($to) {
         'measuring' => $order->stage('advance')->update(['funded_at' => $now]),
-        'production' => $order->stage('production')->update(['funded_at' => $now]),
+        'production' => [$order->stage('production')->update(['funded_at' => $now]), $order->stage('estimate')->update(['confirmed_at' => $now])],
         'installation' => [$order->stage('production')->update(['confirmed_at' => $now]), $order->stage('installation')->update(['funded_at' => $now])],
         'acceptance' => collect(['photo', 'act_pdf'])->each(fn ($k) => $order->stage('installation')->evidence()->create(['uploaded_by' => $order->seller->user_id, 'kind' => $k])),
         default => null,
@@ -165,7 +165,12 @@ describe('state machine', function () {
         foreach ($roles as $role) {
             $order = makeOrder();
             $prev = OrderStateMachine::FLOW[array_search($to, OrderStateMachine::FLOW, true) - 1] ?? null;
-            forceState($order, $from, $from === 'disputed' ? ($to === 'cancelled' ? 'production' : $prev) : null);
+            // nizodan: moderator — keyingi holatga, xaridor ("kelishdik") — o‘sha holatga qaytadi
+            forceState($order, $from, $from === 'disputed' ? match (true) {
+                $to === 'cancelled' => 'production',
+                $role === 'buyer' => $to,
+                default => $prev,
+            } : null);
             satisfyGuards($order, $to);
 
             $this->machine->transition($order, $to, actorFor($order, $role), 'test');
@@ -209,6 +214,9 @@ describe('state machine', function () {
 
         forceState($order, 'estimate_approval');
         expect($key('production', null))->toBe('order.error.not_funded');
+        $order->stage('production')->update(['funded_at' => now()]);
+        expect($key('production', null))->toBe('order.error.not_confirmed'); // smeta hali tasdiqlanmagan
+        $order->stage('production')->update(['funded_at' => null]);
 
         forceState($order, 'production');
         $order->stage('installation')->update(['funded_at' => now()]);
@@ -225,7 +233,10 @@ describe('state machine', function () {
         forceState($order, 'disputed', 'production');
         expect($key('production', $mod))->toBe('order.error.resume')
             ->and($key('acceptance', $mod))->toBe('order.error.resume')
-            ->and($this->machine->can($order, 'installation', $mod))->toBeTrue();
+            ->and($this->machine->can($order, 'installation', $mod))->toBeTrue()
+            // xaridor faqat nizodan oldingi holatga qaytaradi
+            ->and($key('installation', $this->buyer))->toBe('order.error.resume')
+            ->and($this->machine->can($order, 'production', $this->buyer))->toBeTrue();
     });
 
     it('walks the happy path and keeps stages in sync', function () {

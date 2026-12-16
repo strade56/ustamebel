@@ -15,5 +15,9 @@ class DatabaseSeeder extends Seeder
             DemoSeeder::class,
             MarketSeeder::class,
         ]);
+        // Kuzatuv demo buyurtmalari testlarga aralashmasin (alohida test: OrderDemoSeederTest)
+        if (! app()->runningUnitTests()) {
+            $this->call(OrderDemoSeeder::class);
+        }
     }
 }

@@ -12,6 +12,9 @@ class SettingsSeeder extends Seeder
         // Avans / ishlab chiqarish / o‘rnatish, bazis punktda (10000 = 100%)
         Setting::put('escrow_split_bps', [3000, 5000, 2000]);
 
+        // Muddatli to‘lov: bank ustamasi, bp (Tolov.html: 8,6 mln → 3 oy 2 960 000, 6 oy 1 520 000, 12 oy 790 000)
+        Setting::put('installment_markup_bps', [3 => 300, 6 => 600, 12 => 1000]);
+
         // Lid narxi: byudjet (so‘m) yuqori chegarasi -> narx (so‘m). PLAN.md, ochiq savol 10.
         Setting::put('lead_price_matrix', [
             ['max_budget' => 7_000_000, 'price' => 20_000],

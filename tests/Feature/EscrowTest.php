@@ -1,0 +1,324 @@
+<?php
+
+use App\Console\Commands\OrderTimers;
+use App\Domain\Ledger\Ledger;
+use App\Domain\Ledger\LedgerAccount;
+use App\Domain\Ledger\LedgerException;
+use App\Domain\Orders\DisputeService;
+use App\Domain\Orders\EscrowService;
+use App\Domain\Orders\OrderService;
+use App\Domain\Orders\OrderStateMachine;
+use App\Domain\Orders\OrderTransitionException;
+use App\Domain\Payments\PaymentService;
+use App\Models\AuditLog;
+use App\Models\Dispute;
+use App\Models\Offer;
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\Seller;
+use App\Models\ServiceRequest;
+use App\Models\User;
+use App\Services\Sms\SmsSender;
+use App\Support\Money;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    $this->seed(DatabaseSeeder::class);
+    $this->buyer = User::firstWhere('phone', '998934562108');
+    $req = ServiceRequest::where('buyer_id', $this->buyer->id)->where('address', 'like', 'Chilonzor%')->where('status', 'open')->sole();
+    $this->akmal = Seller::firstWhere('brand_name', 'Akmal Mebel'); // Pro: 5% komissiya
+    $offer = Offer::where('request_id', $req->id)->where('seller_id', $this->akmal->id)->sole();
+    $this->order = app(OrderService::class)->select($offer, $this->buyer);
+    $this->escrow = app(EscrowService::class);
+    $this->ledger = app(Ledger::class);
+    $this->payments = app(PaymentService::class);
+});
+
+function payStage(Order $order, string $code, string $provider = 'payme', ?int $months = null): Payment
+{
+    $payment = test()->payments->start($order, $order->stage($code), $order->buyer, $provider, $months);
+    test()->escrow->fund($payment);
+
+    return $payment;
+}
+
+/** O‘lchash tugadi, smeta tasdiqlashga yuborildi (usta). */
+function toEstimate(Order $order): void
+{
+    payStage($order, 'advance');
+    app(OrderStateMachine::class)->transition($order->refresh(), 'estimate_approval', $order->seller->user);
+}
+
+function evidence(Order $order): void
+{
+    foreach (['photo', 'act_pdf'] as $kind) {
+        $order->stage('installation')->evidence()->create(['uploaded_by' => $order->seller->user_id, 'kind' => $kind]);
+    }
+}
+
+/** Σ debet-normal = Σ kredit-normal: ledger umumiy balansi. */
+function ledgerBalanced(): bool
+{
+    $sum = fn (string $side) => (int) LedgerAccount::where('normal_side', $side)->sum('balance_tiyin');
+
+    return $sum('debit') === $sum('credit');
+}
+
+describe('escrow flow', function () {
+    it('walks the whole order and moves money per PLAN §3', function () {
+        $o = $this->order;
+        $escrow = Ledger::escrow($o->id);
+        $seller = Ledger::sellerBalance($this->akmal->id);
+        $commissionBefore = $this->ledger->balance(Ledger::COMMISSION);
+
+        payStage($o, 'advance');
+        expect($o->refresh()->status)->toBe('measuring')
+            ->and($this->ledger->balance($escrow))->toBe(Money::fromSom(2_580_000))
+            ->and($this->ledger->balance('clearing:payme'))->toBeGreaterThanOrEqual(Money::fromSom(2_580_000));
+
+        app(OrderStateMachine::class)->transition($o, 'estimate_approval', $this->akmal->user);
+        $this->escrow->approveEstimate($o, $this->buyer);
+        // Avans ustaga: 2 580 000 dan 5% = 129 000 komissiya
+        expect($this->ledger->balance($escrow))->toBe(0)
+            ->and($this->ledger->balance($seller))->toBe(Money::fromSom(2_580_000 - 129_000))
+            ->and($o->refresh()->status)->toBe('estimate_approval')
+            ->and($o->stage('production')->status)->toBe('awaiting_funding');
+
+        payStage($o, 'production', 'click');
+        expect($o->refresh()->status)->toBe('production')->and($this->ledger->balance($escrow))->toBe(Money::fromSom(4_300_000));
+
+        $this->escrow->submit($o, $this->akmal->user, 'Korpus yig‘ildi');
+        expect($o->stage('production')->status)->toBe('awaiting_confirmation');
+        $this->escrow->confirm($o, $o->stage('production'), $this->buyer);
+        // PLAN misoli: 4 300 000 dan Pro 5% = 215 000
+        expect($this->ledger->balance($seller))->toBe(Money::fromSom(2_451_000 + 4_085_000))
+            ->and($o->stage('installation')->status)->toBe('awaiting_funding');
+
+        payStage($o, 'installation');
+        expect($o->refresh()->status)->toBe('installation');
+        evidence($o);
+        app(OrderStateMachine::class)->transition($o, 'acceptance', $this->akmal->user);
+        $this->escrow->confirm($o, $o->stage('acceptance'), $this->buyer);
+
+        $fees = Money::fromSom(129_000 + 215_000 + 86_000);
+        expect($o->refresh()->status)->toBe('closed')
+            ->and($this->ledger->balance($escrow))->toBe(0)
+            ->and($this->ledger->balance($seller))->toBe(Money::fromSom(8_600_000) - $fees)
+            ->and($this->ledger->balance(Ledger::COMMISSION) - $commissionBefore)->toBe($fees)
+            ->and(ledgerBalanced())->toBeTrue()
+            ->and(AuditLog::where('event', 'order.stage_released')->where('subject_id', $o->id)->count())->toBe(3);
+    });
+
+    it('funds every remaining stage at once with an installment', function () {
+        $o = $this->order;
+        $p = payStage($o, 'advance', 'installment', 6);
+
+        expect($p->amount_tiyin)->toBe($o->total_tiyin)
+            ->and($p->stage_codes)->toBe(['advance', 'production', 'installation'])
+            ->and($this->ledger->balance(Ledger::escrow($o->id)))->toBe($o->total_tiyin);
+
+        app(OrderStateMachine::class)->transition($o->refresh(), 'estimate_approval', $this->akmal->user);
+        $this->escrow->approveEstimate($o, $this->buyer);
+        expect($o->refresh()->status)->toBe('production'); // ishlab chiqarish puli allaqachon escrowda
+    });
+
+    it('computes installment monthly amounts like the preview', function () {
+        expect($this->payments->installmentPlan(Money::fromSom(8_600_000)))->toBe([
+            3 => Money::fromSom(2_960_000), 6 => Money::fromSom(1_520_000), 12 => Money::fromSom(790_000),
+        ]);
+    });
+
+    it('is idempotent when the same payment is funded twice', function () {
+        $p = payStage($this->order, 'advance');
+        $this->escrow->fund($p);
+
+        expect($this->ledger->balance(Ledger::escrow($this->order->id)))->toBe(Money::fromSom(2_580_000))
+            ->and(AuditLog::where('event', 'order.stage_funded')->count())->toBe(1);
+    });
+
+    it('rounds commission half up and skips a zero fee line', function () {
+        $o = $this->order;
+        $stage = $o->stage('advance');
+        $this->ledger->transfer('t-edge', 'stage.funded', 'clearing:payme', Ledger::escrow($o->id), 21);
+
+        $stage->update(['amount_tiyin' => 11]); // 11 × 5% = 0,55 → 1
+        $this->escrow->release($o, $stage);
+        expect($this->ledger->balance(Ledger::sellerBalance($this->akmal->id)))->toBe(10);
+
+        $other = $o->stage('production');
+        $other->update(['amount_tiyin' => 9]); // 9 × 5% = 0,45 → 0: komissiya qatori yo‘q
+        $this->escrow->release($o, $other);
+        expect($this->ledger->balance(Ledger::sellerBalance($this->akmal->id)))->toBe(19)
+            ->and($this->ledger->balance(Ledger::escrow($o->id)))->toBe(1);
+    });
+
+    it('never releases more than escrow holds', function () {
+        expect(fn () => $this->escrow->release($this->order, $this->order->stage('advance')))->toThrow(LedgerException::class);
+        expect($this->ledger->balance(Ledger::sellerBalance($this->akmal->id)))->toBe(0);
+    });
+
+    it('refunds the advance when the buyer rejects the estimate', function () {
+        toEstimate($this->order);
+        $refundsBefore = $this->ledger->balance(Ledger::REFUNDS);
+        $this->escrow->rejectEstimate($this->order, $this->buyer, 'qimmat');
+
+        expect($this->order->refresh()->status)->toBe('cancelled')
+            ->and($this->ledger->balance(Ledger::escrow($this->order->id)))->toBe(0)
+            ->and($this->ledger->balance(Ledger::REFUNDS) - $refundsBefore)->toBe(Money::fromSom(2_580_000));
+    });
+
+    it('lets only the buyer approve and only at the right moment', function () {
+        expect(fn () => $this->escrow->approveEstimate($this->order, $this->buyer))
+            ->toThrow(fn (OrderTransitionException $e) => expect($e->key)->toBe('order.error.transition'));
+        toEstimate($this->order);
+        expect(fn () => $this->escrow->approveEstimate($this->order, $this->akmal->user))
+            ->toThrow(fn (OrderTransitionException $e) => expect($e->key)->toBe('order.error.role'));
+        expect(fn () => $this->payments->start($this->order, $this->order->stage('production'), $this->buyer, 'payme'))
+            ->toThrow(OrderTransitionException::class); // smeta tasdiqlanmaguncha to‘lab bo‘lmaydi
+    });
+});
+
+describe('disputes', function () {
+    it('freezes escrow, keeps evidence and resumes when the buyer withdraws', function () {
+        Storage::fake('local');
+        $o = $this->order;
+        toEstimate($o);
+        $this->escrow->approveEstimate($o, $this->buyer);
+        payStage($o, 'production');
+        $this->escrow->submit($o->refresh(), $this->akmal->user);
+
+        $this->actingAs($this->buyer)->post("/buyurtma/{$o->id}/nizo", [
+            'reasons' => ['quality', 'size_mismatch'],
+            'description' => 'Eshik 4 mm qiyshiq, yopilmayapti.',
+            'files' => [UploadedFile::fake()->image('eshik.jpg')],
+        ])->assertRedirect("/buyurtma/{$o->id}")->assertSessionHas('status');
+
+        $d = Dispute::sole();
+        expect($o->refresh()->status)->toBe('disputed')
+            ->and($d->number)->toBe('N-'.(1092 + $d->id))
+            ->and($d->frozen_tiyin)->toBe(Money::fromSom(4_300_000))
+            ->and($o->stage('production')->status)->toBe('disputed')
+            ->and(LedgerAccount::firstWhere('code', Ledger::escrow($o->id))->frozen_at)->not->toBeNull();
+        expect(fn () => $this->escrow->release($o, $o->stage('production')))->toThrow(LedgerException::class);
+
+        $this->actingAs($this->akmal->user)->post("/nizo/{$d->id}/dalil", ['body' => 'Eshikni sozlaymiz'])->assertRedirect();
+        $this->actingAs($this->akmal->user)->post("/nizo/{$d->id}/yopish")->assertSessionHasErrors('dispute');
+        expect($d->events()->pluck('type')->all())->toBe(['opened', 'seller_reply']);
+
+        $this->actingAs($this->buyer)->post("/nizo/{$d->id}/yopish")->assertRedirect();
+        expect($o->refresh()->status)->toBe('production')
+            ->and($o->stage('production')->status)->toBe('awaiting_confirmation')
+            ->and($d->refresh()->resolution)->toBe('withdrawn')
+            ->and(LedgerAccount::firstWhere('code', Ledger::escrow($o->id))->frozen_at)->toBeNull();
+    });
+
+    it('validates the dispute form and hides it from strangers', function () {
+        payStage($this->order, 'advance');
+        $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/nizo", ['reasons' => ['nope'], 'description' => 'x'])
+            ->assertSessionHasErrors(['reasons.0', 'description']);
+        $this->actingAs(User::firstWhere('phone', '998932104418'))->get("/buyurtma/{$this->order->id}/nizo")->assertNotFound();
+        $this->actingAs($this->buyer)->get("/buyurtma/{$this->order->id}/nizo")->assertOk();
+    });
+});
+
+describe('timers', function () {
+    it('cancels an unpaid order after 24 hours', function () {
+        $this->travel(25)->hours();
+        $this->artisan(OrderTimers::class)->assertSuccessful();
+
+        expect($this->order->refresh()->status)->toBe('cancelled');
+    });
+
+    it('reminds the buyer once after 72 hours and never confirms by itself', function () {
+        $sms = Mockery::spy(SmsSender::class);
+        app()->instance(SmsSender::class, $sms);
+        toEstimate($this->order);
+
+        $this->travel(71)->hours();
+        $this->artisan(OrderTimers::class);
+        $sms->shouldNotHaveReceived('send');
+
+        $this->travel(2)->hours();
+        $this->artisan(OrderTimers::class);
+        $this->artisan(OrderTimers::class);
+        $sms->shouldHaveReceived('send')->once();
+        expect($this->order->stage('estimate')->status)->toBe('awaiting_confirmation')
+            ->and($this->order->stage('estimate')->reminder_sent_at)->not->toBeNull();
+    });
+
+    it('marks the order late when a stage misses its due date', function () {
+        payStage($this->order, 'advance');
+        $this->travel(30)->days();
+        $this->artisan(OrderTimers::class);
+
+        expect($this->order->refresh()->is_late)->toBeTrue()
+            ->and(AuditLog::where('event', 'order.late')->count())->toBe(1);
+    });
+
+    it('escalates an overdue dispute to moderators without deciding', function () {
+        payStage($this->order, 'advance');
+        $d = app(DisputeService::class)->open($this->order, $this->buyer, ['quality'], 'O‘lchovchi kelmadi');
+        $this->travel(49)->hours();
+        $this->artisan(OrderTimers::class);
+
+        expect($d->refresh()->escalated_at)->not->toBeNull()
+            ->and($d->status)->toBe('new')
+            ->and($this->order->refresh()->status)->toBe('disputed');
+    });
+});
+
+describe('pages', function () {
+    it('shows tracking with actions for the buyer only', function () {
+        toEstimate($this->order);
+        $url = "/buyurtma/{$this->order->id}";
+
+        $this->actingAs($this->buyer)->get($url)->assertOk()->assertInertia(fn ($p) => $p->component('Orders/Show')
+            ->where('order.role', 'buyer')
+            ->where('order.actions.approveEstimate', true)
+            ->where('order.escrow.escrow', Money::fromSom(2_580_000))
+            ->where('order.history.0.text', __('history.measured'))
+            ->has('order.stages', 7));
+        $this->actingAs($this->akmal->user)->get($url)->assertInertia(fn ($p) => $p->where('order.role', 'seller')
+            ->where('order.actions.approveEstimate', false));
+
+        $this->actingAs($this->buyer)->post("$url/smeta/tasdiq")->assertRedirect($url)->assertSessionHas('status');
+        $this->actingAs($this->buyer)->post("$url/smeta/tasdiq")->assertSessionHasErrors('order');
+    });
+
+    it('lists my orders', function () {
+        $this->actingAs($this->buyer)->get('/buyurtmalarim')->assertOk()
+            ->assertInertia(fn ($p) => $p->component('Orders/Index')->has('orders', 1)->where('orders.0.number', $this->order->number));
+    });
+
+    it('pays through the sandbox and shows the failure state', function () {
+        $o = $this->order;
+        $this->actingAs($this->buyer)->get("/buyurtma/{$o->id}/tolov/advance")->assertOk()
+            ->assertInertia(fn ($p) => $p->component('Orders/Pay')->where('stage.amount', Money::fromSom(2_580_000))->where('stage.bps', 3000)->where('error', null));
+
+        $this->post("/buyurtma/{$o->id}/tolov/advance", ['provider' => 'payme'])->assertRedirect(); // Inertia::location → sandbox
+        $p = Payment::sole();
+        $this->post("/tolov/sinov/{$p->id}", ['outcome' => 'fail'])->assertRedirect("/buyurtma/{$o->id}/tolov/advance");
+        $this->get("/buyurtma/{$o->id}/tolov/advance")->assertInertia(fn ($pg) => $pg->where('error.code', 'P-51'));
+
+        $this->post("/buyurtma/{$o->id}/tolov/advance", ['provider' => 'click']);
+        $p2 = Payment::latest('id')->first();
+        $this->get("/tolov/sinov/{$p2->id}")->assertOk();
+        $this->post("/tolov/sinov/{$p2->id}", ['outcome' => 'success'])->assertRedirect("/buyurtma/{$o->id}");
+        expect($o->refresh()->status)->toBe('measuring');
+        $this->get("/buyurtma/{$o->id}/tolov/advance")->assertRedirect("/buyurtma/{$o->id}"); // endi to‘lanmaydi
+
+        $this->actingAs(User::firstWhere('phone', '998932104418'))->get("/tolov/sinov/{$p2->id}")->assertNotFound();
+    });
+
+    it('serves order files only to its participants', function () {
+        Storage::fake('local');
+        $ev = $this->order->stage('installation')->evidence()->create(['uploaded_by' => $this->akmal->user_id, 'kind' => 'photo']);
+        $media = $ev->addMedia(UploadedFile::fake()->image('a.jpg'))->toMediaCollection('file');
+        $url = "/buyurtma/{$this->order->id}/fayl/{$media->id}";
+
+        $this->actingAs($this->buyer)->get($url)->assertOk();
+        $this->actingAs(User::firstWhere('phone', '998932104418'))->get($url)->assertNotFound();
+    });
+});

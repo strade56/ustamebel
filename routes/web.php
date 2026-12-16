@@ -2,13 +2,17 @@
 
 use App\Http\Controllers\Auth\PhoneLoginController;
 use App\Http\Controllers\CalculatorController;
+use App\Http\Controllers\DisputeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\Seller\FeedController;
 use App\Http\Controllers\Seller\OfferController;
 use App\Http\Controllers\Seller\ProfileController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\TelegramController;
+use App\Http\Controllers\Webhooks\ClickController;
+use App\Http\Controllers\Webhooks\PaymeController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -23,7 +27,22 @@ Route::post('/sorov', [ServiceRequestController::class, 'store'])->middleware('t
 Route::get('/sorov/{serviceRequest}/takliflar', [ServiceRequestController::class, 'offers'])->middleware('auth')->name('requests.offers');
 Route::middleware('auth')->group(function () {
     Route::post('/takliflar/{offer}/tanlash', [OrderController::class, 'select'])->middleware('throttle:10,1')->name('offers.select');
+    Route::get('/buyurtmalarim', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/buyurtma/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::get('/buyurtma/{order}/fayl/{media}', [OrderController::class, 'file'])->name('orders.file');
+    Route::middleware('throttle:20,1')->group(function () {
+        Route::post('/buyurtma/{order}/smeta/tasdiq', [OrderController::class, 'approveEstimate'])->name('orders.estimate.approve');
+        Route::post('/buyurtma/{order}/smeta/rad', [OrderController::class, 'rejectEstimate'])->name('orders.estimate.reject');
+        Route::post('/buyurtma/{order}/bosqich/{stage:code}/tasdiq', [OrderController::class, 'confirmStage'])->scopeBindings()->name('orders.stage.confirm');
+        Route::post('/buyurtma/{order}/tolov/{stage:code}', [PaymentController::class, 'start'])->scopeBindings()->name('payments.start');
+        Route::post('/buyurtma/{order}/nizo', [DisputeController::class, 'store'])->name('disputes.store');
+        Route::post('/nizo/{dispute}/dalil', [DisputeController::class, 'evidence'])->name('disputes.evidence');
+        Route::post('/nizo/{dispute}/yopish', [DisputeController::class, 'withdraw'])->name('disputes.withdraw');
+        Route::post('/tolov/sinov/{payment}', [PaymentController::class, 'sandboxComplete'])->name('payments.sandbox.complete');
+    });
+    Route::get('/buyurtma/{order}/tolov/{stage:code}', [PaymentController::class, 'show'])->scopeBindings()->name('payments.show');
+    Route::get('/buyurtma/{order}/nizo', [DisputeController::class, 'create'])->name('disputes.create');
+    Route::get('/tolov/sinov/{payment}', [PaymentController::class, 'sandbox'])->name('payments.sandbox');
 });
 
 // Sotuvchi kabineti
@@ -40,6 +59,10 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::get('/telegram/ulash', [TelegramController::class, 'connect'])->name('telegram');
 });
 
+// To‘lov provayderlari: CSRF’siz, imzo/Basic auth bilan (Webhooks\*)
+Route::post('/webhooks/payme', PaymeController::class)->middleware('throttle:600,1')->name('webhooks.payme');
+Route::post('/webhooks/click/prepare', [ClickController::class, 'prepare'])->middleware('throttle:600,1')->name('webhooks.click.prepare');
+Route::post('/webhooks/click/complete', [ClickController::class, 'complete'])->middleware('throttle:600,1')->name('webhooks.click.complete');
 Route::post('/webhooks/telegram', [TelegramController::class, 'webhook'])->middleware('throttle:120,1')->name('webhooks.telegram');
 
 Route::post('/til/{locale}', function (Request $request, string $locale) {

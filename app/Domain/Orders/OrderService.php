@@ -57,6 +57,8 @@ class OrderService
                     'due_at' => match ($code) {
                         'advance' => now()->addDay(), // 24 soatda to‘lanmasa bekor (5-bosqich taymeri)
                         'measurement' => $request->preferred_date->copy()->endOfDay(),
+                        // shortcut: o‘rnatishdan 2 kun oldin (preview: 18-dek / 20-dek); usta kanbanda o‘zgartira oladigan bo‘lsin — 6-bosqich
+                        'production' => $deadline->copy()->subDays(2),
                         'installation' => $deadline,
                         default => null,
                     },

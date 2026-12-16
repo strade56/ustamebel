@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Domain\Orders\EscrowService;
+use App\Domain\Orders\OrderNotifier;
+use App\Models\AuditLog;
+use App\Models\Dispute;
+use App\Models\Order;
+use App\Models\OrderStage;
+use App\Models\User;
+use Illuminate\Console\Command;
+
+/**
+ * Buyurtma taymerlari (PLAN §2):
+ * avans 24 soatda to‘lanmasa — bekor; tasdiq 72 soat kutsa — xaridorga eslatma (avtomatik tasdiq YO‘Q);
+ * bosqich muddati o‘tsa — is_late; nizo muddati o‘tsa — moderatorlarga eskalatsiya (avtomatik qaror YO‘Q).
+ */
+class OrderTimers extends Command
+{
+    public const REMIND_AFTER_HOURS = 72;
+
+    protected $signature = 'orders:tick';
+
+    protected $description = 'Buyurtma taymerlari: to‘lanmagan avans, 72 soat eslatma, kechikish, nizo eskalatsiyasi';
+
+    public function handle(EscrowService $escrow, OrderNotifier $notifier): void
+    {
+        $now = now();
+
+        Order::with('buyer', 'seller.user')->where('status', 'awaiting_advance')
+            ->whereHas('stages', fn ($q) => $q->where('code', 'advance')->whereNull('funded_at')->where('due_at', '<=', $now))
+            ->each(fn (Order $o) => $escrow->cancelUnpaid($o));
+
+        OrderStage::with('order.buyer')->where('status', 'awaiting_confirmation')->whereNull('reminder_sent_at')
+            ->where('submitted_at', '<=', $now->copy()->subHours(self::REMIND_AFTER_HOURS))
+            ->each(function (OrderStage $s) use ($notifier) {
+                $s->update(['reminder_sent_at' => now()]);
+                $notifier->send($s->order->buyer, $s->order, 'reminder', ['stage' => __("order.stage.{$s->code}", [], $s->order->buyer->locale)], sms: true);
+                AuditLog::record('order.reminder', $s->order, ['meta' => ['stage' => $s->code]]);
+            });
+
+        Order::with('buyer', 'seller.user')->where('is_late', false)->whereNotIn('status', ['closed', 'cancelled'])
+            ->whereHas('stages', fn ($q) => $q->whereNull('confirmed_at')->whereNotIn('status', ['pending'])->where('due_at', '<=', $now))
+            ->each(function (Order $o) use ($notifier) {
+                $o->update(['is_late' => true]);
+                $notifier->send($o->buyer, $o, 'late');
+                $notifier->send($o->seller->user, $o, 'late');
+                AuditLog::record('order.late', $o);
+            });
+
+        $moderators = User::role(['moderator', 'admin'])->get();
+        Dispute::with('order')->where('status', '!=', 'resolved')->whereNull('escalated_at')->where('deadline_at', '<=', $now)
+            ->each(function (Dispute $d) use ($notifier, $moderators) {
+                $d->update(['escalated_at' => now()]);
+                foreach ($moderators as $m) {
+                    $notifier->send($m, $d->order, 'escalated', ['dispute' => (string) $d->number]);
+                }
+                AuditLog::record('dispute.escalated', $d);
+            });
+    }
+}

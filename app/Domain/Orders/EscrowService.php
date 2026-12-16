@@ -1,0 +1,185 @@
+<?php
+
+namespace App\Domain\Orders;
+
+use App\Domain\Ledger\Ledger;
+use App\Models\AuditLog;
+use App\Models\Order;
+use App\Models\OrderStage;
+use App\Models\Payment;
+use App\Models\User;
+use App\Support\Money;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Buyurtma puli (PLAN §3): to‘lov escrowga tushadi, bosqich xaridor tasdig‘i bilan ustaga chiqariladi.
+ * Holatlar faqat OrderStateMachine orqali; bu yerda — ledger postinglari va bosqich belgilari.
+ */
+class EscrowService
+{
+    public function __construct(private Ledger $ledger, private OrderStateMachine $machine, private OrderNotifier $notifier) {}
+
+    /** To‘lov tushdi (provayder callback’i yoki sandbox). Idempotent. */
+    public function fund(Payment $payment): void
+    {
+        DB::transaction(function () use ($payment) {
+            $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($payment->status === 'paid') {
+                return;
+            }
+            $order = $payment->order()->firstOrFail();
+
+            $this->ledger->transfer(
+                "payment:{$payment->id}:funded", 'stage.funded',
+                Ledger::clearing($payment->provider), Ledger::escrow($order->id),
+                $payment->amount_tiyin, $payment, ['order_id' => $order->id, 'stages' => $payment->stage_codes],
+            );
+            $payment->update(['status' => 'paid', 'paid_at' => now(), 'error_code' => null, 'error_note' => null]);
+            $order->stages()->whereIn('code', $payment->stage_codes)->whereNull('funded_at')->update(['funded_at' => now()]);
+
+            AuditLog::record('order.stage_funded', $order, ['meta' => [
+                'stages' => $payment->stage_codes, 'amount' => $payment->amount_tiyin, 'provider' => $payment->provider, 'payment_id' => $payment->id,
+            ]]);
+            $this->notifier->send($order->seller->user, $order, 'funded', ['amount' => Money::format($payment->amount_tiyin, $order->seller->user->locale)]);
+
+            $this->progress($order);
+        });
+    }
+
+    /** Xaridor smetani tasdiqladi: avans ustaga o‘tadi, ishlab chiqarish to‘lovi kutiladi. */
+    public function approveEstimate(Order $order, User $buyer): void
+    {
+        DB::transaction(function () use ($order, $buyer) {
+            $order = $this->lock($order);
+            $estimate = $order->stage('estimate');
+            $this->ensure($order, $buyer, 'estimate_approval', $estimate->status === 'awaiting_confirmation', 'estimate.approve');
+
+            $estimate->update(['status' => 'confirmed', 'confirmed_at' => now()]);
+            $this->release($order, $order->stage('advance'));
+            $production = $order->stage('production');
+            if (! $production->funded_at) {
+                $production->update(['status' => 'awaiting_funding']);
+            }
+            AuditLog::record('order.estimate_approved', $order, ['actor_id' => $buyer->id]);
+            $this->notifier->send($order->seller->user, $order, 'estimate_approved');
+
+            $this->progress($order);
+        });
+    }
+
+    /** Xaridor smetani rad etdi: buyurtma bekor, escrowdagi pul to‘liq qaytariladi (ochiq savol 6). */
+    public function rejectEstimate(Order $order, User $buyer, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($order, $buyer, $reason) {
+            $order = $this->lock($order);
+            $this->ensure($order, $buyer, 'estimate_approval', $order->stage('estimate')->status === 'awaiting_confirmation', 'estimate.reject');
+            $this->machine->transition($order, 'cancelled', $buyer, $reason ?: 'estimate_rejected');
+            $this->refundAll($order);
+            $this->notifier->send($order->seller->user, $order, 'estimate_rejected');
+        });
+    }
+
+    /** Usta bosqichni topshirdi (foto/izoh alohida yuklanadi) — xaridor tasdig‘i kutiladi. */
+    public function submit(Order $order, User $seller, ?string $note = null): void
+    {
+        DB::transaction(function () use ($order, $seller, $note) {
+            $order = $this->lock($order);
+            $stage = $order->stage('production');
+            if ($order->status !== 'production' || $stage->status !== 'active' || ! in_array('seller', $this->machine->roles($order, $seller), true)) {
+                throw new OrderTransitionException('order.error.transition', $order->status, 'production.submit');
+            }
+            $stage->update(['status' => 'awaiting_confirmation', 'submitted_at' => now()]);
+            AuditLog::record('order.stage_submitted', $order, ['actor_id' => $seller->id, 'meta' => [
+                'stage' => 'production', 'note' => $note, 'photos' => $stage->evidence()->where('kind', 'photo')->count(),
+            ]]);
+            $this->notifier->send($order->buyer, $order, 'submitted');
+        });
+    }
+
+    /** Xaridor bosqichni tasdiqladi: ishlab chiqarish yoki qabul (buyurtma yopiladi). Bosqich puli ustaga. */
+    public function confirm(Order $order, OrderStage $stage, User $buyer): void
+    {
+        DB::transaction(function () use ($order, $stage, $buyer) {
+            $order = $this->lock($order);
+
+            if ($stage->code === 'acceptance') {
+                $this->machine->transition($order, 'closed', $buyer, 'accepted');
+                $this->release($order, $order->stage('installation'));
+
+                return;
+            }
+
+            $stage = $order->stage($stage->code);
+            $this->ensure($order, $buyer, 'production', $stage->code === 'production' && $stage->status === 'awaiting_confirmation', 'stage.confirm');
+            $stage->update(['status' => 'confirmed', 'confirmed_at' => now()]);
+            $this->release($order, $stage);
+            $installation = $order->stage('installation');
+            if (! $installation->funded_at) {
+                $installation->update(['status' => 'awaiting_funding']);
+            }
+
+            $this->progress($order);
+        });
+    }
+
+    /** Avans 24 soatda to‘lanmadi — tizim bekor qiladi. */
+    public function cancelUnpaid(Order $order): void
+    {
+        $this->machine->transition($order, 'cancelled', null, 'advance_timeout');
+        $this->notifier->send($order->buyer, $order, 'cancelled_unpaid');
+        $this->notifier->send($order->seller->user, $order, 'cancelled_unpaid');
+    }
+
+    /** Escrowda pul yetarli bo‘lsa, tizim o‘tishlarini bajaradi (avans → o‘lchash, ishlab chiqarish, o‘rnatish). */
+    public function progress(Order $order): void
+    {
+        foreach (['measuring', 'production', 'installation'] as $to) {
+            if ($this->machine->can($order, $to, null)) {
+                $this->machine->transition($order, $to, null, 'funded');
+            }
+        }
+    }
+
+    /** Bosqich summasi ustaga: komissiya yarimdan yuqoriga yaxlitlanadi (PLAN §3). */
+    public function release(Order $order, OrderStage $stage): void
+    {
+        $amount = (int) $stage->amount_tiyin;
+        $fee = intdiv($amount * $order->commission_bps + 5000, 10_000);
+        $lines = [
+            ['account' => Ledger::escrow($order->id), 'side' => Ledger::DEBIT, 'amount' => $amount],
+            ['account' => Ledger::sellerBalance($order->seller_id), 'side' => Ledger::CREDIT, 'amount' => $amount - $fee],
+        ];
+        if ($fee > 0) {
+            $lines[] = ['account' => Ledger::COMMISSION, 'side' => Ledger::CREDIT, 'amount' => $fee];
+        }
+        $this->ledger->post("stage:{$stage->id}:released", 'stage.released', $lines, $stage, ['order_id' => $order->id]);
+        AuditLog::record('order.stage_released', $order, ['meta' => ['stage' => $stage->code, 'amount' => $amount, 'fee' => $fee]]);
+        $seller = $order->seller->user;
+        $this->notifier->send($seller, $order, 'released', ['amount' => Money::format($amount - $fee, $seller->locale)]);
+    }
+
+    /** Escrowdagi butun qoldiq xaridorga qaytariladi (provayderda qaytarish — alohida jarayon). */
+    private function refundAll(Order $order): void
+    {
+        $left = $this->ledger->balance(Ledger::escrow($order->id));
+        if ($left > 0) {
+            $this->ledger->transfer("order:{$order->id}:refund", 'order.refund', Ledger::escrow($order->id), Ledger::REFUNDS, $left, $order);
+            AuditLog::record('order.refunded', $order, ['meta' => ['amount' => $left]]);
+        }
+    }
+
+    private function lock(Order $order): Order
+    {
+        return Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+    }
+
+    private function ensure(Order $order, User $buyer, string $status, bool $stageOk, string $action): void
+    {
+        if ($order->buyer_id !== $buyer->id) {
+            throw new OrderTransitionException('order.error.role', $order->status, $action);
+        }
+        if ($order->status !== $status || ! $stageOk) {
+            throw new OrderTransitionException('order.error.transition', $order->status, $action);
+        }
+    }
+}

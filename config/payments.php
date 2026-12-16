@@ -1,0 +1,22 @@
+<?php
+
+// Kalitlar faqat .env da. Merchant ma’lumoti bo‘lmasa — provayder o‘rniga sandbox sahifasi (FakePaymentGateway).
+return [
+    'sandbox' => (bool) env('PAYMENTS_SANDBOX', env('APP_ENV') !== 'production'),
+
+    'payme' => [
+        'merchant_id' => env('PAYME_MERCHANT_ID'),
+        'login' => env('PAYME_LOGIN', 'Paycom'), // shortcut: login rasmiy hujjatda aniq ko‘rsatilmagan — Payme texnik mutaxassisidan tasdiqlansin
+        'key' => env('PAYME_KEY'),
+        'checkout_url' => env('PAYME_CHECKOUT_URL', 'https://checkout.paycom.uz'),
+        'account_field' => 'payment_id',
+        'timeout_ms' => 43_200_000, // 12 soat — keyin holat -1, sabab 4
+    ],
+
+    'click' => [
+        'service_id' => env('CLICK_SERVICE_ID'),
+        'merchant_id' => env('CLICK_MERCHANT_ID'),
+        'secret_key' => env('CLICK_SECRET_KEY'),
+        'pay_url' => 'https://my.click.uz/services/pay',
+    ],
+];

@@ -2,14 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\OrderService;
+use App\Domain\Orders\OrderStateMachine;
+use App\Domain\Orders\OrderTransitionException;
+use App\Http\Presenters\OrderPage;
+use App\Models\DisputeEvent;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\OrderStage;
+use App\Models\StageEvidence;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
@@ -21,28 +29,79 @@ class OrderController extends Controller
         return to_route('orders.show', $order)->with('status', __('order.created', ['number' => $order->number]));
     }
 
-    // shortcut: to‘liq kuzatuv ekrani (Kuzatuv-mobil/desktop, to‘lov, tasdiq) 5-bosqichda; hozircha holat va bosqichlar
-    public function show(Request $request, Order $order): Response
+    /** Buyurtmalarim: xaridor buyurtmalari, yangisi birinchi. */
+    public function index(Request $request): Response
+    {
+        $orders = Order::with('stages', 'seller.district', 'request.furnitureType')
+            ->where('buyer_id', $request->user()->id)->latest('id')->get();
+
+        return Inertia::render('Orders/Index', [
+            'orders' => $orders->map(fn (Order $o) => [
+                'id' => $o->id,
+                'number' => $o->number,
+                'status' => $o->status,
+                'type' => $o->request->furnitureType->localizedName(),
+                'master' => $o->seller->brand_name,
+                'total' => $o->total_tiyin,
+                'stages' => $o->stages->pluck('status', 'code'),
+            ]),
+        ]);
+    }
+
+    public function show(Request $request, Order $order, OrderPage $page): Response
+    {
+        $this->authorizeView($request, $order);
+
+        return Inertia::render('Orders/Show', ['order' => $page->build($order, $request->user())]);
+    }
+
+    public function approveEstimate(Request $request, Order $order, EscrowService $escrow): RedirectResponse
+    {
+        return $this->act($request, $order, fn () => $escrow->approveEstimate($order, $request->user()), 'order.done.estimate');
+    }
+
+    public function rejectEstimate(Request $request, Order $order, EscrowService $escrow): RedirectResponse
+    {
+        $reason = $request->validate(['reason' => ['nullable', 'string', 'max:500']])['reason'] ?? null;
+
+        return $this->act($request, $order, fn () => $escrow->rejectEstimate($order, $request->user(), $reason), 'order.done.rejected');
+    }
+
+    public function confirmStage(Request $request, Order $order, OrderStage $stage, EscrowService $escrow): RedirectResponse
+    {
+        return $this->act($request, $order, fn () => $escrow->confirm($order, $stage, $request->user()), "order.done.confirmed_{$stage->code}");
+    }
+
+    /** Buyurtma fayllari (bosqich dalillari, nizo fotolari) — faqat buyurtma ishtirokchilariga, maxfiy diskdan. */
+    public function file(Request $request, Order $order, Media $media): StreamedResponse
+    {
+        $this->authorizeView($request, $order);
+        $owner = $media->model;
+        $belongs = match (true) {
+            $owner instanceof StageEvidence => OrderStage::whereKey($owner->order_stage_id)->where('order_id', $order->id)->exists(),
+            $owner instanceof DisputeEvent => $order->disputes()->whereKey($owner->dispute_id)->exists(),
+            default => false,
+        };
+        abort_unless($belongs, 404);
+
+        return $media->toInlineResponse($request);
+    }
+
+    private function authorizeView(Request $request, Order $order): void
     {
         $user = $request->user();
-        abort_unless($order->buyer_id === $user->id || $order->seller->user_id === $user->id || $user->hasAnyRole(['moderator', 'admin']), 404);
-        $order->load('stages', 'seller.district', 'request.furnitureType');
+        abort_unless(app(OrderStateMachine::class)->roles($order, $user) !== [], 404);
+    }
 
-        return Inertia::render('Orders/Show', [
-            'order' => [
-                'id' => $order->id,
-                'number' => $order->number,
-                'status' => $order->status,
-                'type' => $order->request->furnitureType->localizedName(),
-                'total' => $order->total_tiyin,
-                'deadline' => $order->deadline_at?->toDateString(),
-                'master' => $order->seller->summary(),
-                'stages' => $order->stages->map(fn (OrderStage $s) => [
-                    'code' => $s->code,
-                    'status' => $s->status,
-                    'amount' => $s->amount_tiyin,
-                ]),
-            ],
-        ]);
+    private function act(Request $request, Order $order, callable $fn, string $done): RedirectResponse
+    {
+        $this->authorizeView($request, $order);
+        try {
+            $fn();
+        } catch (OrderTransitionException $e) {
+            return back()->withErrors(['order' => __($e->key)]);
+        }
+
+        return to_route('orders.show', $order)->with('status', __($done));
     }
 }

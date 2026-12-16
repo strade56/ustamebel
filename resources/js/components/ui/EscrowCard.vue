@@ -9,6 +9,7 @@ const props = defineProps<{
     note?: string;
     breakdown?: { released: number; escrow: number; upcoming: number; total: number };
     helpHref?: string;
+    list?: boolean; // desktop kuzatuv: taqsimot qatorlar bilan (Kuzatuv-desktop)
 }>();
 
 const pct = (v: number) => (props.breakdown && props.breakdown.total > 0 ? (v / props.breakdown.total) * 100 : 0);
@@ -31,12 +32,18 @@ const pct = (v: number) => (props.breakdown && props.breakdown.total > 0 ? (v / 
                 <div class="rounded bg-white" :style="{ flex: pct(breakdown.escrow) }" />
                 <div class="rounded bg-white/20" :style="{ flex: pct(breakdown.upcoming) }" />
             </div>
-            <dl class="grid grid-cols-3 gap-2 text-xs text-accent-ondark">
+            <dl v-if="list" class="flex flex-col gap-2 text-sm text-accent-ondark">
+                <div class="flex justify-between"><dt>{{ trans('escrow.released') }}</dt><dd class="font-bold text-white"><MoneyText :tiyin="breakdown.released" bare /></dd></div>
+                <div class="flex justify-between"><dt>{{ trans('escrow.in_escrow') }}</dt><dd class="font-bold text-white"><MoneyText :tiyin="breakdown.escrow" bare /></dd></div>
+                <div class="flex justify-between"><dt>{{ trans('escrow.upcoming_long') }}</dt><dd class="font-bold text-white"><MoneyText :tiyin="breakdown.upcoming" bare /></dd></div>
+                <div class="flex justify-between border-t border-white/20 pt-2.5"><dt>{{ trans('escrow.total_short') }}</dt><dd class="font-bold text-white"><MoneyText :tiyin="breakdown.total" /></dd></div>
+            </dl>
+            <dl v-else class="grid grid-cols-3 gap-2 text-xs text-accent-ondark">
                 <div><dt>{{ trans('escrow.released') }}</dt><dd class="text-[13px] font-bold text-white"><MoneyText :tiyin="breakdown.released" bare /></dd></div>
                 <div><dt>{{ trans('escrow.in_escrow') }}</dt><dd class="text-[13px] font-bold text-white"><MoneyText :tiyin="breakdown.escrow" bare /></dd></div>
                 <div><dt>{{ trans('escrow.upcoming') }}</dt><dd class="text-[13px] font-bold text-white"><MoneyText :tiyin="breakdown.upcoming" bare /></dd></div>
             </dl>
-            <div class="flex justify-between border-t border-white/20 pt-3 text-[13px] text-accent-ondark">
+            <div v-if="!list" class="flex justify-between border-t border-white/20 pt-3 text-[13px] text-accent-ondark">
                 <span>{{ trans('escrow.total') }}</span><b class="text-white"><MoneyText :tiyin="breakdown.total" /></b>
             </div>
         </template>

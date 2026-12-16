@@ -20,6 +20,10 @@
     --color-success-tint: #F4FAF6;
     --color-draft: #F0ECE6;
     --color-warning-bar: #E6CF9E;   /* tekshiruv progressi: kutilayotgan bo‘lak */
+    --color-warning-tint: #FFFBF1;  /* kuzatuv: tasdiq kutayotgan karta foni */
+    --color-danger-line-2: #F0C9C4; /* nizo: muzlatilgan summa va tarix chizig‘i */
+    --color-success-tint-2: #F2FAF5; /* yopilgan buyurtma kartasi */
+    --color-sand-line: #E6D5BA;     /* kafolat kartasi chegarasi */
     --color-photo: #E8DCC8;         /* rasm o‘rni */
     --color-photo-2: #EDE3D3;
     --color-photo-3: #DCCDB6;
