@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Providers;
+
+use App\Services\Sms\EskizSmsSender;
+use App\Services\Sms\LogSmsSender;
+use App\Services\Sms\SmsSender;
+use App\Support\Phone;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(SmsSender::class, fn () => match (config('services.sms.driver')) {
+            'eskiz' => new EskizSmsSender(
+                (string) config('services.eskiz.email'),
+                (string) config('services.eskiz.password'),
+                (string) config('services.eskiz.from'),
+            ),
+            default => new LogSmsSender,
+        });
+    }
+
+    public function boot(): void
+    {
+        Model::preventLazyLoading(! $this->app->isProduction());
+
+        // SMS: bir raqamga soatiga 5 ta, bir IP dan soatiga 20 ta
+        RateLimiter::for('sms', fn (Request $r) => [
+            Limit::perHour(5)->by('sms:'.(Phone::normalize($r->input('phone')) ?? 'x')),
+            Limit::perHour(20)->by('sms-ip:'.$r->ip()),
+        ]);
+        RateLimiter::for('sms-verify', fn (Request $r) => [
+            Limit::perMinute(10)->by('smsv:'.$r->ip()),
+        ]);
+    }
+}

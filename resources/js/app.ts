@@ -1,0 +1,34 @@
+import '../css/app.css';
+import { createApp, h, type DefineComponent } from 'vue';
+import { createInertiaApp, router } from '@inertiajs/vue3';
+import { getActiveLanguage, i18nVue, loadLanguageAsync } from 'laravel-vue-i18n';
+
+createInertiaApp({
+    title: (title) => (title ? `${title} — UstaMebel` : 'UstaMebel'),
+    resolve: (name) => {
+        const pages = import.meta.glob<DefineComponent>('./pages/**/*.vue', { eager: true });
+        return pages[`./pages/${name}.vue`];
+    },
+    setup({ el, App, props, plugin }) {
+        const locale = (props.initialPage.props.locale as string) ?? 'uz';
+        createApp({ render: () => h(App, props) })
+            .use(plugin)
+            .use(i18nVue, {
+                lang: locale,
+                fallbackLang: 'uz',
+                resolve: async (lang: string) => {
+                    const langs = import.meta.glob<{ default: Record<string, string> }>('../../lang/*.json');
+                    return await langs[`../../lang/${lang}.json`]();
+                },
+            })
+            .mount(el);
+
+        // Til almashtirilganda (POST /til/{locale} -> back; bir xil URL bo‘lgani uchun navigate emas, success) tarjimalarni va <html lang> ni yangilash
+        router.on('success', (event) => {
+            const next = (event.detail.page.props.locale as string) ?? 'uz';
+            if (next !== getActiveLanguage()) loadLanguageAsync(next);
+            document.documentElement.lang = next.replace('_', '-');
+        });
+    },
+    progress: { color: '#9ED3B9' },
+});

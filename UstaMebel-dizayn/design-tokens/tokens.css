@@ -1,0 +1,15 @@
+/* UstaMebel dizayn tokenlari */
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Golos+Text:wght@400;500;600;700&display=swap');
+:root{
+  --um-accent:#1F5D4C; --um-accent-hover:#174A3C; --um-accent-50:#E3EFEA; --um-accent-on-dark:#CFE5DB; --um-accent-soft:#9ED3B9;
+  --um-oak:#A0714A; --um-walnut:#6B4A30; --um-wood-frame:#8E6440;
+  --um-bg:#F7F3EC; --um-sand-100:#FBF8F3; --um-sand-200:#F3E9D9; --um-sand-300:#EFE8DC; --um-surface:#FFFFFF;
+  --um-border:#E6DCCB; --um-border-strong:#D9CDB9; --um-divider:#F0E8DA; --um-track:#E3D6C2;
+  --um-ink:#1F1B16; --um-ink-2:#3D362F; --um-label:#5E554B; --um-muted:#6E6357;
+  --um-success:#2E7D4F; --um-success-bg:#E4F2E9;
+  --um-danger:#B3261E; --um-danger-bg:#FBE9E7; --um-danger-dark:#8C1D17;
+  --um-warning:#7A5000; --um-warning-bg:#FFF3D6;
+  --um-info:#245B8F; --um-info-bg:#E6EFF8;
+  --um-font-display:'Manrope',system-ui,sans-serif; --um-font-body:'Golos Text',system-ui,sans-serif;
+  --um-radius-card:16px; --um-radius-btn:12px; --um-radius-panel:12px;
+}

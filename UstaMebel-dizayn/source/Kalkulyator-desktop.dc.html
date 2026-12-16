@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Kalkulyator — shkaf-kupe, desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Golos Text',system-ui,sans-serif;color:#1F1B16;background:#F7F3EC}
+a{color:#1F5D4C}a:hover{color:#174A3C}
+h1,h2,h3,h4{font-family:'Manrope',sans-serif;margin:0;letter-spacing:-0.01em}
+p{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border-radius:12px;font:600 15px/1 'Golos Text',sans-serif;border:1px solid transparent;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn-p{background:#1F5D4C;color:#fff}
+.btn-s{background:#fff;color:#1F1B16;border-color:#D9CDB9}
+.btn-g{background:transparent;color:#1F5D4C}
+.btn-d{background:#fff;color:#B3261E;border-color:#E8B4AF}
+.btn-sm{height:36px;padding:0 14px;font-size:14px;border-radius:10px}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid #E6DCCB;background:#fff;display:inline-flex;align-items:center;justify-content:center;color:#1F1B16;cursor:pointer;padding:0;flex:none}
+.bdg{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font:600 12.5px/1 'Golos Text',sans-serif;white-space:nowrap}
+.bdg-v{background:#E3EFEA;color:#1F5D4C}
+.bdg-e{background:#1F5D4C;color:#fff}
+.bdg-w{background:#F3E9D9;color:#6B4A30}
+.bdg-r{background:#FBE9E7;color:#B3261E}
+.bdg-y{background:#FFF3D6;color:#7A5000}
+.bdg-b{background:#E6EFF8;color:#245B8F}
+.bdg-g{background:#E4F2E9;color:#2E7D4F}
+.card{background:#fff;border:1px solid #E6DCCB;border-radius:16px}
+.muted{color:#6E6357}
+.lbl{font:600 13px/1.3 'Golos Text',sans-serif;color:#5E554B}
+.inp{height:48px;border:1px solid #D9CDB9;border-radius:12px;background:#fff;padding:0 14px;font:500 16px 'Golos Text',sans-serif;color:#1F1B16;box-sizing:border-box;width:100%}
+.sec{font:700 12px/1 'Golos Text',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#A0714A}
+.ph{border-radius:10px;background:#E8DCC8;color:#6B4A30;font:600 11px/1.2 'Golos Text',sans-serif;display:flex;align-items:flex-end;padding:6px;box-sizing:border-box}
+.nav{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 11px 'Golos Text',sans-serif;color:#6E6357;text-decoration:none;flex:1;padding-top:10px}
+.av{border-radius:12px;background:#6B4A30;color:#F3E9D9;display:flex;align-items:center;justify-content:center;font-family:'Manrope',sans-serif;font-weight:800;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid #D9CDB9;background:#fff;font:600 14px 'Golos Text',sans-serif;color:#1F1B16;cursor:pointer;white-space:nowrap}
+.chip-on{background:#1F5D4C;border-color:#1F5D4C;color:#fff}
+.side a{display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:10px;color:#3D362F;text-decoration:none;font:500 15px 'Golos Text',sans-serif}
+.side a.on{background:#E3EFEA;color:#1F5D4C;font-weight:600}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th{font:600 12.5px 'Golos Text',sans-serif;color:#5E554B;text-align:left;padding:12px 16px;border-bottom:1px solid #E6DCCB;background:#FBF8F3}
+.t td{padding:14px 16px;border-bottom:1px solid #F0E8DA;vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:0}
+.sk{background:linear-gradient(90deg,#EFE7DA 0%,#F7F1E7 50%,#EFE7DA 100%);border-radius:8px}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1120px; background: #F7F3EC">
+<header style="background: #fff; border-bottom: 1px solid #E6DCCB"><div style="max-width: 1280px; margin: 0 auto; padding: 0 32px; height: 72px; display: flex; align-items: center; gap: 32px; flex-wrap: wrap"><span style="display: inline-flex; align-items: center; gap: 10px"><svg width="34" height="34" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="11" fill="#1F5D4C"></rect><rect x="11" y="10" width="22" height="25" rx="2" fill="none" stroke="#F3E9D9" stroke-width="2.5"></rect><path d="M22 10v25" stroke="#F3E9D9" stroke-width="2.5"></path><path d="M18.5 21v3M25.5 21v3" stroke="#D9A66B" stroke-width="2.5" stroke-linecap="round"></path></svg><span style="font: 800 21px/1 'Manrope', sans-serif; letter-spacing: -0.02em; color: #1F1B16">UstaMebel</span></span><nav style="display: flex; gap: 24px; flex: 1; font: 500 15px 'Golos Text', sans-serif"><a href="#" style="color: #3D362F; text-decoration: none">Mebel turlari</a><a href="#" style="color: #3D362F; text-decoration: none">Kalkulyator</a><a href="#" style="color: #3D362F; text-decoration: none">Ustalar</a><a href="#" style="color: #3D362F; text-decoration: none">Qanday ishlaydi</a></nav><div style="display: flex; gap: 2px; background: #F7F3EC; border-radius: 10px; padding: 3px"><button class="btn btn-sm" style="height: 30px; padding: 0 10px; background: #fff; color: #1F1B16; box-shadow: 0 1px 2px rgba(0,0,0,.08)">O‘z</button><button class="btn btn-sm" style="height: 30px; padding: 0 10px; background: transparent; color: #5E554B">Ўз</button><button class="btn btn-sm" style="height: 30px; padding: 0 10px; background: transparent; color: #5E554B">Ру</button></div><a href="#" class="btn btn-s btn-sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"></path><path d="M4 7l8 4 8-4M12 11v10"></path></svg>Buyurtmalarim</a><div class="av" style="width: 40px; height: 40px; border-radius: 50%; background: #F3E9D9; color: #6B4A30; font-size: 14px">NR</div></div></header>
+<main style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 64px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="sec">Kalkulyator · Shkaf-kupe</span><h1 style="font-size: 34px">O‘lchamingizni kiriting — narxni darhol ko‘ring</h1><p class="muted" style="font-size: 15px">Taxminiy narx 40+ tekshirilgan ustaning so‘nggi 3 oydagi takliflari asosida hisoblanadi.</p></div>
+<div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start">
+<div class="card" style="flex: 999 1 520px; min-width: 0; padding: 28px; display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; flex-direction: column; gap: 10px"><div style="display: flex; justify-content: space-between"><label class="lbl" for="kw">Kenglik</label><b style="font-size: 15px">{{ w }} mm</b></div><input id="kw" type="range" min="1000" max="4000" step="50" value="{{ w }}" onInput="{{ setW }}" style="width: 100%; accent-color: #1F5D4C"><div class="muted" style="display: flex; justify-content: space-between; font-size: 12px"><span>1000</span><span>4000</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><div style="display: flex; justify-content: space-between"><label class="lbl" for="kh">Balandlik</label><b style="font-size: 15px">{{ h }} mm</b></div><input id="kh" type="range" min="1800" max="3000" step="50" value="{{ h }}" onInput="{{ setH }}" style="width: 100%; accent-color: #1F5D4C"><div class="muted" style="display: flex; justify-content: space-between; font-size: 12px"><span>1800</span><span>3000</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span class="lbl">Chuqurlik</span><div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{ depths }}" as="o" hint-placeholder-count="3"><button class="{{ o.cls }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span class="lbl">Eshiklar soni</span><div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{ doorOpts }}" as="o" hint-placeholder-count="3"><button class="{{ o.cls }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span class="lbl">Material</span><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px"><sc-for list="{{ mats }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="{{ o.style }}"><b style="font: 700 16px 'Manrope'">{{ o.label }}</b><span class="muted" style="font-size: 12.5px">{{ o.note }}</span></button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span class="lbl">Fasad rangi · {{ colorName }}</span><div style="display: flex; gap: 10px; flex-wrap: wrap"><sc-for list="{{ colors }}" as="o" hint-placeholder-count="5"><button aria-label="{{ o.name }}" onClick="{{ o.pick }}" style="{{ o.style }}"></button></sc-for></div></div>
+</div>
+<aside style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div class="card" style="padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 15px">Sxematik eskiz</b><span class="muted" style="font-size: 13px">{{ w }} × {{ h }} × {{ d }}</span></div>
+<div style="height: 340px; background: #FBF8F3; border-radius: 12px; display: flex; align-items: flex-end; justify-content: center; padding: 20px; box-sizing: border-box; position: relative">
+<div style="position: absolute; top: 12px; left: 0; right: 0; text-align: center; font: 600 12px 'Golos Text'; color: #6E6357">{{ w }} mm</div>
+<div style="{{ boxStyle }}"><sc-for list="{{ doors }}" as="dr" hint-placeholder-count="3"><div style="{{ dr.style }}"></div></sc-for></div>
+</div>
+</div>
+<div class="card" style="padding: 24px; display: flex; flex-direction: column; gap: 14px; background: #1F5D4C; border-color: #1F5D4C; color: #fff">
+<span style="font-size: 13px; color: #CFE5DB">Taxminiy narx oralig‘i</span>
+<p style="font: 800 32px/1.1 'Manrope'">{{ lo }} – {{ hi }} mln so‘m</p>
+<p style="font-size: 13.5px; line-height: 1.45; color: #CFE5DB">Fasad maydoni {{ area }} m² · {{ doorsN }} eshik · {{ matName }}. Aniq narxni ustalar o‘lchashdan keyin beradi.</p>
+<button class="btn" style="background: #fff; color: #1F5D4C; height: 52px">So‘rov yuborish — 24 soatda 5 ta taklif</button>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #CFE5DB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>To‘lov escrow orqali, bosqichma-bosqich</span>
+</div>
+</aside>
+</div>
+</main>
+</div>
+
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+
+state = { w: 2400, h: 2600, d: 600, doors: 3, mat: 'LDSP', color: 0 };
+renderVals() {
+const s = this.state;
+const M = { LDSP: { p: 1250000, note: 'Laminatlangan · arzon' }, MDF: { p: 1650000, note: 'Bo‘yoqli · mustahkam' }, Akril: { p: 2100000, note: 'Yaltiroq · premium' } };
+const C = [ ['Oq Kraft eman', '#E9DCC6'], ['Sonoma eman', '#C9A47E'], ['Yong‘oq', '#7B5537'], ['Grafit', '#4A4B4D'], ['Oq glyanes', '#F4F2EE']];
+const area = s.w * s.h / 1e6;
+const base = area * M[s.mat].p * (s.d / 600) + s.doors * 250000;
+const fmt = (v) => (Math.round(v / 100000) / 10).toFixed(1).replace('.', ',');
+const chip = (on) => on ? 'chip chip-on' : 'chip';
+const sc = 300 / 4000;
+const bw = Math.round(s.w * sc), bh = Math.round(s.h * sc);
+const col = C[s.color][1];
+const doors = [];
+for (let i = 0; i < s.doors; i++) {
+const mirror = s.doors >= 3 && i === Math.floor(s.doors / 2);
+doors.push({ style: 'flex: 1; border: 2px solid #8E6440; margin-left: ' + (i ? '-2px' : '0') + '; background: ' + (mirror ? 'linear-gradient(135deg,#C9D7D2,#EEF3F1 55%,#C9D7D2)' : col) });
+}
+return {
+w: s.w, h: s.h, d: s.d, doorsN: s.doors, matName: s.mat, colorName: C[s.color][0],
+area: area.toFixed(2).replace('.', ','),
+lo: fmt(base * 0.92), hi: fmt(base * 1.1),
+setW: (e) => this.setState({ w: +e.target.value }),
+setH: (e) => this.setState({ h: +e.target.value }),
+depths: [450, 600, 650].map((v) => ({ label: v + ' mm', cls: chip(s.d === v), pick: () => this.setState({ d: v }) })),
+doorOpts: [2, 3, 4].map((v) => ({ label: v + ' ta eshik', cls: chip(s.doors === v), pick: () => this.setState({ doors: v }) })),
+mats: Object.keys(M).map((k) => ({ label: k, note: M[k].note, pick: () => this.setState({ mat: k }), style: 'display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: 12px; cursor: pointer; text-align: left; font-family: inherit; color: #1F1B16; background: ' + (s.mat === k ? '#E3EFEA' : '#fff') + '; border: ' + (s.mat === k ? '2px solid #1F5D4C' : '1px solid #D9CDB9') })),
+colors: C.map((c, i) => ({ name: c[0], pick: () => this.setState({ color: i }), style: 'width: 44px; height: 44px; border-radius: 50%; cursor: pointer; background: ' + c[1] + '; border: ' + (s.color === i ? '3px solid #1F5D4C; box-shadow: 0 0 0 3px #fff inset' : '1px solid #D9CDB9') })),
+boxStyle: 'display: flex; width: ' + bw + 'px; height: ' + bh + 'px; border: 4px solid #8E6440; border-top-width: 8px; background: #8E6440; box-sizing: border-box',
+doors
+};
+}
+
+}
+</script>
+</body>
+</html>

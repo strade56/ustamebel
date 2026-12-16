@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+@config '../../UstaMebel-dizayn/design-tokens/tailwind.preset.js';
+
+@source '../../storage/framework/views/*.php';
+
+/*
+ * tokens.json da yo‘q, lekin preview’larda ishlatilgan ranglar.
+ * Komponentlar ichida xom hex yozilmaydi — faqat shu o‘zgaruvchilar.
+ */
+@theme {
+    --color-wood-frame: #8E6440;
+    --color-logo-handle: #D9A66B;
+    --color-payme: #00A1E0;
+    --color-click: #0F4C81;
+    --color-danger-line: #E8B4AF;   /* danger tugma va nizo kartasi chegarasi */
+    --color-danger-tint: #FFF8F7;   /* nizo kartasi foni */
+    --color-danger-tint-2: #FFF6F5; /* xato kartasi foni */
+    --color-danger-text: #5E3A36;   /* qizil fondagi matn */
+    --color-success-line: #B9DCC6;
+    --color-success-tint: #F4FAF6;
+    --color-draft: #F0ECE6;
+    --color-photo: #E8DCC8;         /* rasm o‘rni */
+    --color-photo-2: #EDE3D3;
+    --color-photo-3: #DCCDB6;
+    --color-photo-4: #D2C2A8;
+    --color-sk-a: #EFE7DA;          /* skelet gradienti */
+    --color-sk-b: #F7F1E7;
+    --color-star: #B07800;          /* faqat yulduz ikonkasi uchun (matn emas) */
+    --color-accent-ink: #1F4A3E;    /* yashil-50 fondagi matn */
+}
+
+@layer base {
+    body {
+        @apply bg-sand font-sans text-ink antialiased;
+    }
+    a {
+        @apply text-accent hover:text-accent-hover;
+    }
+    h1, h2, h3, h4 {
+        @apply font-display tracking-[-0.01em];
+    }
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-accent;
+    }
+}
+
+/* Preview’dagi umumiy klasslar (.btn, .bdg, .card …) — 1:1 nusxa */
+@layer components {
+    .btn {
+        @apply inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-btn border border-transparent px-5 text-[15px] leading-none font-semibold whitespace-nowrap no-underline transition-colors;
+    }
+    .btn-p { @apply bg-accent text-white hover:bg-accent-hover hover:text-white; }
+    .btn-s { @apply border-line-strong bg-white text-ink hover:bg-sand-100 hover:text-ink; }
+    .btn-g { @apply bg-transparent text-accent hover:bg-accent-50; }
+    .btn-d { @apply border-danger-line bg-white text-danger hover:bg-danger-tint hover:text-danger; }
+    .btn-sm { @apply h-9 rounded-[10px] px-3.5 text-sm; }
+    /* Yuklanayotgan tugma to‘liq rangda qoladi (preview: “Yuborilmoqda…”) */
+    .btn:disabled:not([aria-busy]), .btn[aria-disabled='true'] { @apply cursor-not-allowed opacity-45; }
+    .btn[aria-busy] { @apply cursor-progress; }
+
+    .ib { @apply inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-btn border border-line bg-white p-0 text-ink; }
+
+    .bdg { @apply inline-flex h-[26px] items-center gap-1.5 rounded-full px-2.5 text-[12.5px] leading-none font-semibold whitespace-nowrap; }
+
+    .card { @apply rounded-card border border-line bg-white; }
+    .muted { @apply text-ink-muted; }
+    .lbl { @apply text-[13px] leading-[1.3] font-semibold text-ink-label; }
+    .inp { @apply box-border h-12 w-full rounded-btn border border-line-strong bg-white px-3.5 text-base font-medium text-ink outline-none focus:border-2 focus:border-accent; }
+    .sec { @apply text-xs leading-none font-bold tracking-[.08em] text-oak uppercase; }
+
+    .chip { @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-white px-3.5 text-sm font-semibold whitespace-nowrap text-ink; }
+    .chip-on { @apply border-accent bg-accent text-white; }
+
+    /* Ko‘rinishi 36 px, bosiladigan maydon ≥ 44 px (kirish imkoniyati talabi) */
+    .chip, .btn-sm { @apply relative after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']; }
+
+    .ph { @apply box-border flex items-end rounded-[10px] bg-photo p-1.5 text-[11px] leading-[1.2] font-semibold text-walnut; }
+    .av { @apply flex flex-none items-center justify-center rounded-btn bg-walnut font-display font-extrabold text-sand-200; }
+
+    .sk { @apply rounded-lg bg-linear-to-r from-sk-a via-sk-b to-sk-a bg-[length:200%_100%] motion-safe:animate-[sk_1.6s_ease-in-out_infinite]; }
+
+    .t { @apply w-full border-separate border-spacing-0 overflow-clip text-sm; }
+    .t th { @apply border-b border-line bg-sand-100 px-4 py-3 text-left text-[12.5px] font-semibold text-ink-label; }
+    .t td { @apply border-b border-line-soft px-4 py-3.5 align-middle; }
+    .t tbody tr:last-child td { @apply border-b-0; }
+}
+
+@keyframes sk {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+}

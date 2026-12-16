@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, HasRoles, Notifiable;
+
+    protected $fillable = ['name', 'phone', 'locale', 'phone_verified_at', 'telegram_chat_id'];
+
+    protected $hidden = ['remember_token'];
+
+    protected function casts(): array
+    {
+        return ['phone_verified_at' => 'datetime'];
+    }
+
+    /** @return HasOne<Seller, $this> */
+    public function seller(): HasOne
+    {
+        return $this->hasOne(Seller::class);
+    }
+
+    /** "Nodira Rahimova" -> "NR" */
+    public function initials(): string
+    {
+        return initials((string) $this->name);
+    }
+}

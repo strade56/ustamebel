@@ -1,0 +1,35 @@
+<script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
+import { computed } from 'vue';
+import Avatar from './Avatar.vue';
+import SideNav from './SideNav.vue';
+import type { NavItem } from './BottomNav.vue';
+
+const props = defineProps<{
+    user: { name: string; initials: string; role: string };
+    counts?: { verification?: number; disputes?: number };
+}>();
+
+const items = computed<NavItem[]>(() => [
+    { href: '/admin/tekshirish', label: trans('admin.nav.verification'), icon: 'verified', badge: props.counts?.verification, badgeTone: 'accent' },
+    { href: '/admin/nizolar', label: trans('admin.nav.disputes'), icon: 'scale', badge: props.counts?.disputes, badgeTone: 'danger' },
+    { href: '/admin/moliya', label: trans('admin.nav.finance'), icon: 'chart' },
+    { href: '/admin/buyurtmalar', label: trans('admin.nav.orders'), icon: 'box' },
+    { href: '/admin/ustalar', label: trans('admin.nav.sellers'), icon: 'user' },
+    { href: '/admin/sozlamalar', label: trans('admin.nav.settings'), icon: 'gear' },
+]);
+</script>
+
+<template>
+    <SideNav :items="items" :label="trans('admin.nav.label')" :section="trans('admin.nav.label')">
+        <template #footer>
+            <div class="mt-5 flex items-center gap-2.5 rounded-btn bg-sand px-3.5 py-3">
+                <Avatar :initials="user.initials" :size="34" round accent />
+                <div>
+                    <b class="text-[13.5px]">{{ user.name }}</b>
+                    <p class="muted text-xs">{{ user.role }}</p>
+                </div>
+            </div>
+        </template>
+    </SideNav>
+</template>
