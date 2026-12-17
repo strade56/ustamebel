@@ -1108,5 +1108,12 @@
     "day.4": "Pa",
     "day.5": "Ju",
     "day.6": "Sh",
-    "day.7": "Ya"
+    "day.7": "Ya",
+    "master.lead": "Yetkazib berish muddati",
+    "lead.days_one": ":n kun",
+    "lead.days_range": ":a–:b kun",
+    "lead.note": "Buyurtma tasdiqlangandan mebel tayyor bo‘lgunicha taxminiy muddat. Aniq sana smeta bilan kelishiladi.",
+    "lead.hint": "Profilingizda hammaga ko‘rinadi. Ikkala maydonni bo‘sh qoldirsangiz, bo‘lim yashiriladi.",
+    "lead.from": "Dan (kun)",
+    "lead.to": "Gacha (kun)"
 }

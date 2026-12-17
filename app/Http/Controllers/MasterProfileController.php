@@ -52,6 +52,7 @@ class MasterProfileController extends Controller
         return Inertia::render('Masters/Show', [
             'phone' => $phone,
             'prices' => $this->prices($seller),
+            'lead' => $seller->lead_days_min ? ['min' => $seller->lead_days_min, 'max' => $seller->lead_days_max] : null,
             'hours' => $seller->work_days ? ['days' => $seller->work_days, 'from' => $seller->work_from, 'to' => $seller->work_to] : null,
             'specialties' => $this->specialties($seller),
             'questions' => $seller->questions()->whereNotNull('answered_at')->latest('answered_at')->limit(20)->get()->map(fn (SellerQuestion $q) => [

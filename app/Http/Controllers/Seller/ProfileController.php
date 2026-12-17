@@ -56,6 +56,7 @@ class ProfileController extends Controller
                 'body' => $q->body,
                 'answer' => $q->answer,
             ]),
+            'lead' => ['min' => $seller->lead_days_min, 'max' => $seller->lead_days_max],
             'hours' => ['days' => $seller->work_days ?? [], 'from' => $seller->work_from, 'to' => $seller->work_to],
             'certificates' => $seller->certificates()->with('media')->latest('id')->get()->map(fn (SellerCertificate $c) => [
                 'id' => $c->id,
@@ -105,6 +106,20 @@ class ProfileController extends Controller
         sort($data['work_days']);
         $seller->update($data['work_days'] ? $data : ['work_days' => null, 'work_from' => null, 'work_to' => null]);
         AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => ['work_hours']]]);
+
+        return back()->with('status', __('profile.saved'));
+    }
+
+    /** Yetkazib berish muddati (kun, dan–gacha): ommaviy profilda ko‘rinadi. Bo‘sh qoldirilsa — yashiriladi. */
+    public function leadTime(Request $request): RedirectResponse
+    {
+        $seller = FeedController::seller($request);
+        $data = $request->validate([
+            'lead_days_min' => ['nullable', 'required_with:lead_days_max', 'integer', 'between:1,365'],
+            'lead_days_max' => ['nullable', 'required_with:lead_days_min', 'integer', 'between:1,365', 'gte:lead_days_min'],
+        ]);
+        $seller->update($data);
+        AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => ['lead_days']]]);
 
         return back()->with('status', __('profile.saved'));
     }

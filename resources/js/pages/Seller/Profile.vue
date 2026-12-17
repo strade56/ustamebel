@@ -23,6 +23,7 @@ const props = defineProps<{
     types: number[];
     allDistricts: Option[];
     allTypes: Option[];
+    lead: { min: number | null; max: number | null };
     hours: { days: number[]; from: string | null; to: string | null };
     questions: { id: number; body: string; answer: string | null }[];
     certificates: { id: number; title: string; issuer: string | null; year: number | null; status: 'pending' | 'approved' | 'rejected' }[];
@@ -92,6 +93,8 @@ function uploadPhoto(e: Event) {
 }
 const cert = useForm({ title: '', issuer: '', year: '' as string | number, file: null as File | null });
 const sendCert = () => cert.post('/usta/sertifikatlar', { forceFormData: true, preserveScroll: true, onSuccess: () => cert.reset() });
+const lead = useForm({ lead_days_min: props.lead.min ?? '' as number | string, lead_days_max: props.lead.max ?? '' as number | string });
+const saveLead = () => lead.put('/usta/profil/muddat', { preserveScroll: true });
 const hrs = useForm({ work_days: [...props.hours.days], work_from: props.hours.from ?? '09:00', work_to: props.hours.to ?? '18:00' });
 const saveHours = () => hrs.put('/usta/profil/soatlar', { preserveScroll: true });
 const replies = reactive<Record<number, string>>({});
@@ -208,6 +211,18 @@ function removePhoto(id: number) {
                     </div>
                 </section>
             </div>
+
+            <!-- Yetkazib berish muddati -->
+            <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">
+                <h2 class="text-[19px]">{{ trans('master.lead') }}</h2>
+                <p class="muted text-[13px]">{{ trans('lead.hint') }}</p>
+                <form class="flex flex-wrap items-end gap-3" @submit.prevent="saveLead">
+                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('lead.from') }}</span><input v-model="lead.lead_days_min" type="number" min="1" max="365" class="inp w-28" /></label>
+                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('lead.to') }}</span><input v-model="lead.lead_days_max" type="number" min="1" max="365" class="inp w-28" /></label>
+                    <button type="submit" class="btn btn-p h-11" :disabled="lead.processing">{{ trans('action.save') }}</button>
+                </form>
+                <p v-for="e in Object.values(lead.errors)" :key="e" class="text-[12.5px] text-danger" role="alert">{{ e }}</p>
+            </section>
 
             <!-- Ish soatlari -->
             <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">

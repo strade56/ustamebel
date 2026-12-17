@@ -16,6 +16,7 @@ const props = defineProps<{
     questions: { id: number; body: string; answer: string; date: string }[];
     specialties: { name: string; done: number; rating: number | null; photos: number }[];
     hours: { days: number[]; from: string; to: string } | null;
+    lead: { min: number; max: number } | null;
     prices: { type: string; min: number; max: number; count: number }[];
     certificates: { id: number; title: string; issuer: string | null; year: number | null; url: string }[];
     filters: { stars: number | null; photos: boolean };
@@ -115,6 +116,12 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <h2 class="text-[18px]">{{ trans('master.areas') }}</h2>
                 <div class="flex flex-wrap gap-2"><Badge v-for="a in master.areas" :key="a" kind="wood">{{ a }}</Badge></div>
             </div>
+        </section>
+
+        <section v-if="lead" class="flex flex-col gap-2.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.lead') }}</h2>
+            <p class="text-[16px]"><b>{{ lead.min === lead.max ? trans('lead.days_one', { n: String(lead.min) }) : trans('lead.days_range', { a: String(lead.min), b: String(lead.max) }) }}</b></p>
+            <p class="muted text-[13px]">{{ trans('lead.note') }}</p>
         </section>
 
         <section v-if="hours" class="flex flex-col gap-2.5">

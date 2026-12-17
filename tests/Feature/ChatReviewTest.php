@@ -242,3 +242,19 @@ it('lets the master set working hours and shows them publicly', function () {
     $this->put('/usta/profil/soatlar', ['work_days' => []])->assertSessionHasNoErrors();
     expect($hours())->toBeNull();
 });
+
+it('lets the master set a lead time and shows it publicly', function () {
+    $url = "/ustalar/{$this->seller->id}";
+    $lead = fn () => $this->get($url)->viewData('page')['props']['lead'];
+    expect($lead())->toBeNull();
+
+    $this->actingAs(User::find($this->seller->user_id));
+    $this->put('/usta/profil/muddat', ['lead_days_min' => 14, 'lead_days_max' => 30])->assertSessionHasNoErrors();
+    expect($lead())->toBe(['min' => 14, 'max' => 30]);
+
+    $this->put('/usta/profil/muddat', ['lead_days_min' => 30, 'lead_days_max' => 14])->assertSessionHasErrors('lead_days_max');
+    $this->put('/usta/profil/muddat', ['lead_days_min' => 14])->assertSessionHasErrors('lead_days_max');
+
+    $this->put('/usta/profil/muddat', ['lead_days_min' => null, 'lead_days_max' => null])->assertSessionHasNoErrors();
+    expect($lead())->toBeNull();
+});
