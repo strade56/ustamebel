@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 import AppFooter from '@/components/AppFooter.vue';
@@ -7,11 +7,13 @@ import AppHeader from '@/components/AppHeader.vue';
 import Avatar from '@/components/ui/Avatar.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Chip from '@/components/ui/Chip.vue';
+import { money, moneyRange, type Locale } from '@/lib/format';
 import Icon from '@/components/ui/Icon.vue';
 import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
 
 const props = defineProps<{
     reviewOrderId: number | null;
+    prices: { type: string; min: number; max: number; count: number }[];
     certificates: { id: number; title: string; issuer: string | null; year: number | null; url: string }[];
     filters: { stars: number | null; photos: boolean };
     phone: string | null;
@@ -38,6 +40,7 @@ const sendReport = () =>
             report.reset();
         },
     });
+const locale = computed(() => usePage().props.locale as Locale);
 const copied = ref(false);
 // Telefonda tizim ulashish oynasi, kompyuterda havolani nusxalash
 const share = async () => {
@@ -96,6 +99,18 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <h2 class="text-[18px]">{{ trans('master.areas') }}</h2>
                 <div class="flex flex-wrap gap-2"><Badge v-for="a in master.areas" :key="a" kind="wood">{{ a }}</Badge></div>
             </div>
+        </section>
+
+        <section v-if="prices.length" class="flex flex-col gap-3.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.prices') }}</h2>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div v-for="p in prices" :key="p.type" class="card flex flex-col gap-1 p-4">
+                    <b class="text-[15px]">{{ p.type }}</b>
+                    <span class="font-display text-[18px] font-extrabold">{{ p.min === p.max ? money(p.min, locale) : moneyRange(p.min, p.max, locale) }}</span>
+                    <span class="muted text-[13px]">{{ trans('trust.orders_n', { n: String(p.count) }) }}</span>
+                </div>
+            </div>
+            <p class="muted text-[13px]">{{ trans('master.prices_note') }}</p>
         </section>
 
         <section v-if="certificates.length" class="flex flex-col gap-3.5">

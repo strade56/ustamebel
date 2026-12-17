@@ -1069,5 +1069,7 @@
     "admin.certs.empty": "Нет сертификатов на проверку.",
     "admin.certs.open": "Открыть файл",
     "admin.certs.approve": "Подтвердить",
-    "admin.certs.reject": "Отклонить"
+    "admin.certs.reject": "Отклонить",
+    "master.prices": "Цены на услуги",
+    "master.prices_note": "Цены рассчитаны по реальным подтверждённым заказам этого мастера."
 }

@@ -11,6 +11,7 @@ use App\Models\Seller;
 use App\Models\SellerCertificate;
 use App\Support\Phone;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -49,6 +50,7 @@ class MasterProfileController extends Controller
 
         return Inertia::render('Masters/Show', [
             'phone' => $phone,
+            'prices' => $this->prices($seller),
             'certificates' => $seller->certificates()->where('status', 'approved')->latest('id')->get()->map(fn (SellerCertificate $c) => [
                 'id' => $c->id,
                 'title' => $c->title,
@@ -87,6 +89,30 @@ class MasterProfileController extends Controller
                     'date' => $r->created_at?->toDateString(),
                 ]),
         ]);
+    }
+
+    /**
+     * Haqiqiy narxlar: usta bilan tasdiqlangan (ishlab chiqarishga o‘tgan) buyurtmalar summasi, mebel turi bo‘yicha.
+     * Qo‘lda kiritilgan narxnoma yo‘q — soxta "dan" narxlar bo‘lmasligi uchun.
+     *
+     * @return list<array{type: string, min: int, max: int, count: int}>
+     */
+    private function prices(Seller $seller): array
+    {
+        $rows = DB::table('orders')->join('requests', 'requests.id', '=', 'orders.request_id')
+            ->where('orders.seller_id', $seller->id)
+            ->whereIn('orders.status', ['production', 'installation', 'acceptance', 'closed'])
+            ->groupBy('requests.furniture_type_id')
+            ->select('requests.furniture_type_id', DB::raw('min(orders.total_tiyin) as lo'), DB::raw('max(orders.total_tiyin) as hi'), DB::raw('count(*) as n'))
+            ->get();
+        $types = FurnitureType::whereIn('id', $rows->pluck('furniture_type_id'))->get()->keyBy('id');
+
+        return $rows->sortBy(fn ($r) => $types[$r->furniture_type_id]->sort)->map(fn ($r) => [
+            'type' => $types[$r->furniture_type_id]->localizedName(),
+            'min' => (int) $r->lo,
+            'max' => (int) $r->hi,
+            'count' => (int) $r->n,
+        ])->values()->all();
     }
 
     /** Sharh fotolari maxfiy diskda; faqat tasdiqlangan ustaning o‘z sharhi uchun ommaviy beriladi. */

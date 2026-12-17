@@ -1069,5 +1069,7 @@
     "admin.certs.empty": "Текшириладиган сертификат йўқ.",
     "admin.certs.open": "Файлни очиш",
     "admin.certs.approve": "Тасдиқлаш",
-    "admin.certs.reject": "Рад этиш"
+    "admin.certs.reject": "Рад этиш",
+    "master.prices": "Хизмат нархлари",
+    "master.prices_note": "Нархлар шу уста билан тасдиқланган ҳақиқий буюртмалар асосида ҳисобланган."
 }

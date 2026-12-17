@@ -1069,5 +1069,7 @@
     "admin.certs.empty": "Tekshiriladigan sertifikat yo‘q.",
     "admin.certs.open": "Faylni ochish",
     "admin.certs.approve": "Tasdiqlash",
-    "admin.certs.reject": "Rad etish"
+    "admin.certs.reject": "Rad etish",
+    "master.prices": "Xizmat narxlari",
+    "master.prices_note": "Narxlar shu usta bilan tasdiqlangan haqiqiy buyurtmalar asosida hisoblangan."
 }

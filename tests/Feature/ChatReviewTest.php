@@ -185,3 +185,13 @@ it('filters profile reviews by stars and by photo', function () {
     expect($count(''))->toBe(1)->and($count('?baho=4'))->toBe(1)->and($count('?baho=5'))->toBe(0)
         ->and($count('?foto=1'))->toBe(1)->and($count('?baho=4&foto=1'))->toBe(1)->and($count('?baho=9'))->toBe(1);
 });
+
+it('derives master prices from confirmed orders only', function () {
+    $prices = fn () => collect($this->get("/ustalar/{$this->seller->id}")->viewData('page')['props']['prices']);
+
+    expect($prices())->toHaveCount(0); // yangi buyurtma hali tasdiqlanmagan
+
+    DB::table('orders')->where('id', $this->order->id)->update(['status' => 'production']);
+    expect($prices())->toHaveCount(1)
+        ->and($prices()[0]['min'])->toBe($this->order->total_tiyin)->and($prices()[0]['max'])->toBe($this->order->total_tiyin)->and($prices()[0]['count'])->toBe(1);
+});
