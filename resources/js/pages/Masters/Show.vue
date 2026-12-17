@@ -21,6 +21,7 @@ const props = defineProps<{
     social: { kind: 'telegram' | 'instagram'; handle: string; url: string }[];
     favorite: boolean;
     response: { minutes: number; count: number } | null;
+    awards: string[];
     stats: { closed: number; repeat: number; smooth: number | null; since: string | null };
     prices: { type: string; min: number; max: number; count: number }[];
     certificates: { id: number; title: string; issuer: string | null; year: number | null; url: string }[];
@@ -155,6 +156,20 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <li v-for="s in social" :key="s.kind"><span class="muted">{{ trans(`contacts.${s.kind}`) }}:</span> <a :href="s.url" target="_blank" rel="noopener noreferrer" class="font-semibold underline">{{ s.handle }}</a></li>
             </ul>
             <p v-if="!phone" class="muted text-[13px]">{{ trans('contacts.locked') }}</p>
+        </section>
+
+        <section v-if="awards.length" class="flex flex-col gap-3.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.awards') }}</h2>
+            <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <li v-for="a in awards" :key="a" class="card flex items-start gap-3 p-5">
+                    <Icon name="shield" :size="26" class="mt-0.5 text-accent" />
+                    <span class="flex flex-col gap-0.5">
+                        <b class="text-[15px]">{{ trans(`award.${a}`) }}</b>
+                        <span class="muted text-[13px]">{{ trans(`award.${a}_hint`) }}</span>
+                    </span>
+                </li>
+            </ul>
+            <p class="muted text-[13px]">{{ trans('award.note') }}</p>
         </section>
 
         <section v-if="stats.closed || stats.repeat || stats.smooth !== null || stats.since" class="flex flex-col gap-3.5">

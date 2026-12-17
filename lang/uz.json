@@ -1176,5 +1176,21 @@
     "stats.closed": "platformada yopilgan buyurtmalar",
     "stats.repeat": "qayta murojaat qilgan mijozlar",
     "stats.smooth": "buyurtmalar nizosiz o‘tgan",
-    "stats.since": "platformada tasdiqlangan"
+    "stats.since": "platformada tasdiqlangan",
+    "master.awards": "Mukofotlar",
+    "award.note": "Mukofotlar avtomatik beriladi — platformadagi haqiqiy ko‘rsatkichlar chegaradan o‘tganda.",
+    "award.top_rated": "Yuqori baho",
+    "award.top_rated_hint": "Kamida 10 ta sharh, o‘rtacha baho 4,8 va undan yuqori",
+    "award.fast": "Tezkor javob",
+    "award.fast_hint": "Takliflarni odatda 1 soat ichida yuboradi",
+    "award.smooth": "Nizosiz ish",
+    "award.smooth_hint": "Kamida 5 ta buyurtma, birontasida nizo bo‘lmagan",
+    "award.loyal": "Doimiy mijozlar",
+    "award.loyal_hint": "Kamida 3 mijoz qayta buyurtma bergan",
+    "award.proven": "Sinalgan usta",
+    "award.proven_hint": "Platformada kamida 10 ta buyurtma yopilgan",
+    "award.veteran": "Tajribali usta",
+    "award.veteran_hint": "Kamida 5 yillik tajriba",
+    "award.certified": "Sertifikatlangan",
+    "award.certified_hint": "Moderator tasdiqlagan kamida 1 ta sertifikat"
 }

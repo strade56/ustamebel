@@ -381,3 +381,15 @@ it('derives master statistics from real orders and hides the smooth-rate under f
     $started = DB::table('orders')->where('seller_id', $this->seller->id)->whereIn('status', ['production', 'installation', 'acceptance', 'closed', 'disputed'])->count();
     expect($after['smooth'])->toBe($started >= 5 ? 100 : null);
 });
+
+it('awards master badges automatically from real thresholds', function () {
+    $awards = fn () => $this->get("/ustalar/{$this->seller->id}")->viewData('page')['props']['awards'];
+    $this->seller->update(['rating_count' => 3, 'rating_avg' => 4.9, 'experience_since' => now()->year - 1]);
+    expect($awards())->not->toContain('top_rated')->not->toContain('veteran');
+
+    $this->seller->update(['rating_count' => 10, 'rating_avg' => 4.7]);
+    expect($awards())->not->toContain('top_rated');
+
+    $this->seller->update(['rating_count' => 10, 'rating_avg' => 4.8, 'experience_since' => now()->year - 5]);
+    expect($awards())->toContain('top_rated')->toContain('veteran')->not->toContain('certified');
+});

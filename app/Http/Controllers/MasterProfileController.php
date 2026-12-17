@@ -50,11 +50,15 @@ class MasterProfileController extends Controller
             ->where('seller_id', $seller->id)->where('status', '!=', 'cancelled')->exists()
             ? Phone::format($seller->user->phone) : null;
 
+        $response = $this->responseTime($seller);
+        $stats = $this->stats($seller);
+
         return Inertia::render('Masters/Show', [
+            'awards' => $this->awards($seller, $stats, $response),
             'phone' => $phone,
             'favorite' => $request->user() && DB::table('seller_favorites')->where('user_id', $request->user()->id)->where('seller_id', $seller->id)->exists(),
-            'response' => $this->responseTime($seller),
-            'stats' => $this->stats($seller),
+            'response' => $response,
+            'stats' => $stats,
             'prices' => $this->prices($seller),
             'social' => $phone ? array_values(array_filter([
                 $seller->telegram_username ? ['kind' => 'telegram', 'handle' => '@'.$seller->telegram_username, 'url' => 'https://t.me/'.$seller->telegram_username] : null,
@@ -131,6 +135,26 @@ class MasterProfileController extends Controller
             'photos' => $seller->portfolio->where('furniture_type_id', $t->id)->count(),
             'from' => ($from[$t->id] ?? null) ? (int) $from[$t->id] : null,
         ])->values()->all();
+    }
+
+    /**
+     * Mukofotlar avtomatik: qo‘lda berilmaydi, faqat haqiqiy ko‘rsatkichlar chegaradan o‘tsa chiqadi.
+     *
+     * @param  array{closed: int, repeat: int, smooth: int|null, since: string|null}  $stats
+     * @param  array{minutes: int, count: int}|null  $response
+     * @return list<string>
+     */
+    private function awards(Seller $seller, array $stats, ?array $response): array
+    {
+        return array_keys(array_filter([
+            'top_rated' => $seller->rating_count >= 10 && $seller->rating_avg >= 4.8,
+            'fast' => $response !== null && $response['minutes'] <= 60,
+            'smooth' => $stats['smooth'] === 100,
+            'loyal' => $stats['repeat'] >= 3,
+            'proven' => $stats['closed'] >= 10,
+            'veteran' => $seller->experience_since !== null && now()->year - $seller->experience_since >= 5,
+            'certified' => $seller->certificates()->where('status', 'approved')->exists(),
+        ]));
     }
 
     /**
