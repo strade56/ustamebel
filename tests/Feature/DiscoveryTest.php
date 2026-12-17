@@ -76,6 +76,13 @@ it('renders the home page with types and top verified masters', function () {
         ->where('verifiedCount', Seller::where('status', 'verified')->count()));
 });
 
+it('lists all verified masters on /ustalar', function () {
+    $n = Seller::where('status', 'verified')->count();
+    $this->get('/ustalar')->assertOk()->assertInertia(fn ($p) => $p->component('Masters/Index')
+        ->has('masters', $n)
+        ->where('masters.0.verified', true));
+});
+
 describe('kalkulyator sahifasi', function () {
     it('shows the wardrobe calculator with the formula from settings', function () {
         $this->get('/kalkulyator?w=3000&h=9999')->assertOk()->assertInertia(fn ($p) => $p->component('Calculator')

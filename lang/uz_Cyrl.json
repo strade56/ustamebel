@@ -1003,5 +1003,7 @@
     "date.month_nom.9": "сен",
     "date.month_nom.10": "окт",
     "date.month_nom.11": "ной",
-    "date.month_nom.12": "дек"
+    "date.month_nom.12": "дек",
+    "masters.count": "Тасдиқланган усталар: :n",
+    "masters.empty": "Ҳозирча тасдиқланган усталар йўқ."
 }

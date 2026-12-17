@@ -1003,5 +1003,7 @@
     "date.month_nom.9": "sen",
     "date.month_nom.10": "okt",
     "date.month_nom.11": "noy",
-    "date.month_nom.12": "dek"
+    "date.month_nom.12": "dek",
+    "masters.count": "Tasdiqlangan ustalar: :n",
+    "masters.empty": "Hozircha tasdiqlangan ustalar yo‘q."
 }
