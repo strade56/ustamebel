@@ -393,3 +393,18 @@ it('awards master badges automatically from real thresholds', function () {
     $this->seller->update(['rating_count' => 10, 'rating_avg' => 4.8, 'experience_since' => now()->year - 5]);
     expect($awards())->toContain('top_rated')->toContain('veteran')->not->toContain('certified');
 });
+
+it('lists closed orders in the master work history without buyer, address or price', function () {
+    $hist = fn () => $this->get("/ustalar/{$this->seller->id}")->viewData('page')['props']['history'];
+    $before = count($hist());
+
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['rating' => 5]));
+    auth()->logout();
+
+    $h = collect($hist());
+    expect($h)->toHaveCount($before + 1)
+        ->and($h->firstWhere('id', $this->order->id))->toHaveKeys(['id', 'month', 'type', 'district', 'rating'])
+        ->and($h->firstWhere('id', $this->order->id)['rating'])->toBe(5)
+        ->and(json_encode($h))->not->toContain((string) $this->order->total_tiyin);
+});

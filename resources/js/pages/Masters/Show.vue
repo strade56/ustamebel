@@ -21,6 +21,7 @@ const props = defineProps<{
     social: { kind: 'telegram' | 'instagram'; handle: string; url: string }[];
     favorite: boolean;
     response: { minutes: number; count: number } | null;
+    history: { id: number; month: string; type: string; district: string; rating: number | null }[];
     awards: string[];
     stats: { closed: number; repeat: number; smooth: number | null; since: string | null };
     prices: { type: string; min: number; max: number; count: number }[];
@@ -156,6 +157,19 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <li v-for="s in social" :key="s.kind"><span class="muted">{{ trans(`contacts.${s.kind}`) }}:</span> <a :href="s.url" target="_blank" rel="noopener noreferrer" class="font-semibold underline">{{ s.handle }}</a></li>
             </ul>
             <p v-if="!phone" class="muted text-[13px]">{{ trans('contacts.locked') }}</p>
+        </section>
+
+        <section v-if="history.length" class="flex flex-col gap-3.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.history') }}</h2>
+            <ol class="flex flex-col">
+                <li v-for="h in history" :key="h.id" class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-sand-200 py-3 first:border-0">
+                    <span class="muted w-[72px] text-[14px]">{{ h.month }}</span>
+                    <b class="text-[15px]">{{ h.type }}</b>
+                    <span class="muted text-[14px]">{{ h.district }}</span>
+                    <Badge v-if="h.rating" kind="rating" :rating="h.rating" />
+                </li>
+            </ol>
+            <p class="muted text-[13px]">{{ trans('history.note') }}</p>
         </section>
 
         <section v-if="awards.length" class="flex flex-col gap-3.5">

@@ -54,6 +54,7 @@ class MasterProfileController extends Controller
         $stats = $this->stats($seller);
 
         return Inertia::render('Masters/Show', [
+            'history' => $this->history($seller),
             'awards' => $this->awards($seller, $stats, $response),
             'phone' => $phone,
             'favorite' => $request->user() && DB::table('seller_favorites')->where('user_id', $request->user()->id)->where('seller_id', $seller->id)->exists(),
@@ -135,6 +136,25 @@ class MasterProfileController extends Controller
             'photos' => $seller->portfolio->where('furniture_type_id', $t->id)->count(),
             'from' => ($from[$t->id] ?? null) ? (int) $from[$t->id] : null,
         ])->values()->all();
+    }
+
+    /**
+     * Ish tarixi: oxirgi 10 ta yopilgan buyurtma. Xaridor, manzil va summa ko‘rsatilmaydi — faqat oy, mebel turi, tuman va (bo‘lsa) baho.
+     *
+     * @return list<array{id: int, month: string, type: string, district: string, rating: int|null}>
+     */
+    private function history(Seller $seller): array
+    {
+        return Order::with('request.furnitureType', 'request.district', 'review')
+            ->where('seller_id', $seller->id)->where('status', 'closed')->whereNotNull('closed_at')
+            ->latest('closed_at')->limit(10)->get()
+            ->map(fn (Order $o) => [
+                'id' => $o->id,
+                'month' => $o->closed_at->format('m.Y'),
+                'type' => $o->request->furnitureType->localizedName(),
+                'district' => $o->request->district->localizedName(),
+                'rating' => $o->review?->rating,
+            ])->all();
     }
 
     /**
