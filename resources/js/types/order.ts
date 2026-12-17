@@ -49,6 +49,7 @@ export interface OrderView {
     daysLeft: number | null;
     isLate: boolean;
     total: number;
+    reviewRating: number | null;
     warrantyMonths: number | null;
     warrantyUntil: string | null;
     closedAt: string | null;

@@ -8,9 +8,11 @@ use App\Domain\Orders\OrderStateMachine;
 use App\Domain\Orders\OrderTransitionException;
 use App\Http\Presenters\OrderPage;
 use App\Models\DisputeEvent;
+use App\Models\Message;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\OrderStage;
+use App\Models\Review;
 use App\Models\StageEvidence;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -79,6 +81,8 @@ class OrderController extends Controller
         $owner = $media->model;
         $belongs = match (true) {
             $owner instanceof StageEvidence => OrderStage::whereKey($owner->order_stage_id)->where('order_id', $order->id)->exists(),
+            $owner instanceof Message => $owner->order_id === $order->id,
+            $owner instanceof Review => $owner->order_id === $order->id,
             $owner instanceof DisputeEvent => $order->disputes()->whereKey($owner->dispute_id)->exists(),
             default => false,
         };

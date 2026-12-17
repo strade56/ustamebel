@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\Auth\PhoneLoginController;
 use App\Http\Controllers\CalculatorController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DisputeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Measurer\TaskController as MeasurerTaskController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\Seller\FeedController;
 use App\Http\Controllers\Seller\FinanceController;
 use App\Http\Controllers\Seller\OfferController;
@@ -33,6 +35,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/buyurtmalarim', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/buyurtma/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::get('/buyurtma/{order}/fayl/{media}', [OrderController::class, 'file'])->name('orders.file');
+    Route::get('/buyurtma/{order}/chat', [ChatController::class, 'show'])->name('chat.show');
+    Route::get('/buyurtma/{order}/chat/xabarlar', [ChatController::class, 'poll'])->middleware('throttle:120,1')->name('chat.poll');
+    Route::post('/buyurtma/{order}/chat', [ChatController::class, 'store'])->middleware('throttle:30,1')->name('chat.store');
+    Route::get('/buyurtma/{order}/smeta.pdf', [ChatController::class, 'estimatePdf'])->name('orders.estimate.pdf');
+    Route::get('/buyurtma/{order}/sharh', [ReviewController::class, 'create'])->name('reviews.create');
+    Route::post('/buyurtma/{order}/sharh', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('reviews.store');
     Route::middleware('throttle:20,1')->group(function () {
         Route::post('/buyurtma/{order}/smeta/tasdiq', [OrderController::class, 'approveEstimate'])->name('orders.estimate.approve');
         Route::post('/buyurtma/{order}/smeta/rad', [OrderController::class, 'rejectEstimate'])->name('orders.estimate.reject');

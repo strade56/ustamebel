@@ -109,7 +109,7 @@ const nav = computed(() => [
                 <h1 class="text-lg">{{ trans('order.title', { number: order.number }) }}</h1>
                 <span class="muted text-[13px]">{{ order.type }} · {{ order.master.name }}</span>
             </div>
-            <button v-if="view !== 'closed'" type="button" class="ib" disabled :title="trans('track.soon')" :aria-label="trans('nav.chat')"><Icon name="chat" /></button>
+            <Link v-if="view !== 'closed'" :href="`/buyurtma/${order.id}/chat`" class="ib" :aria-label="trans('nav.chat')"><Icon name="chat" /></Link>
         </div>
 
         <main class="flex flex-col gap-3.5 px-4 pt-1 pb-[100px]">
@@ -156,7 +156,7 @@ const nav = computed(() => [
                         <Badge v-if="order.master.verified" kind="verified">{{ trans('trust.verified_short') }}</Badge>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
-                        <button type="button" class="btn btn-s h-11" disabled :title="trans('track.soon')"><Icon name="chat" :size="18" />{{ trans('track.write') }}</button>
+                        <Link :href="`/buyurtma/${order.id}/chat`" class="btn btn-s h-11 no-underline"><Icon name="chat" :size="18" />{{ trans('track.write') }}</Link>
                         <a :href="`tel:+${order.master.phone.replace(/\D/g, '')}`" class="btn btn-s h-11 no-underline"><Icon name="phone" :size="18" />{{ trans('track.call') }}</a>
                     </div>
                 </section>
@@ -191,7 +191,7 @@ const nav = computed(() => [
                 <p class="muted text-[15px]">{{ subline }}</p>
             </div>
             <div class="flex gap-2.5">
-                <button type="button" class="btn btn-s" disabled :title="trans('track.soon')"><Icon name="chat" :size="18" />{{ trans('track.chat') }}</button>
+                <Link :href="`/buyurtma/${order.id}/chat`" class="btn btn-s no-underline"><Icon name="chat" :size="18" />{{ trans('track.chat') }}</Link>
             </div>
         </div>
 

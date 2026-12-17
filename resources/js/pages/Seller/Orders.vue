@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Buyurtmalar-kanban: ustunlar, kartalar va tanlangan buyurtmada "Bosqichni yopish" (foto + dalolatnoma).
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import SellerLayout from '@/components/SellerLayout.vue';
@@ -163,6 +163,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
                         <span class="muted text-[12.5px] font-semibold">#{{ selected.number }} · {{ stageName }}</span>
                         <h2 class="mt-1 text-xl">{{ title(selected) }}</h2>
                         <p class="muted mt-1 text-[13.5px]">{{ selected.buyer }} · {{ selected.phone }}</p>
+                        <Link :href="`/buyurtma/${selected.id}/chat`" class="mt-2 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-accent no-underline"><Icon name="chat" :size="16" />{{ trans('chat.open') }}</Link>
                     </div>
                     <button type="button" class="ib" :aria-label="trans('seller.orders.close_panel')" @click="close"><Icon name="close" /></button>
                 </div>

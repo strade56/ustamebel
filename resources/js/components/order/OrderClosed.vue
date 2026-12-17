@@ -4,7 +4,6 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import Avatar from '@/components/ui/Avatar.vue';
-import Button from '@/components/ui/Button.vue';
 import Icon from '@/components/ui/Icon.vue';
 import StageTimeline, { type TimelineStage } from '@/components/ui/StageTimeline.vue';
 import { money, type Locale } from '@/lib/format';
@@ -54,10 +53,10 @@ const photos = computed(() => props.order.stages.flatMap((s) => s.photos));
             </div>
         </div>
         <div class="flex justify-center gap-2" aria-hidden="true">
-            <svg v-for="i in 5" :key="i" width="36" height="36" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" class="fill-line-track" /></svg>
+            <svg v-for="i in 5" :key="i" width="36" height="36" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" :class="i <= (order.reviewRating ?? 0) ? 'fill-star' : 'fill-line-track'" /></svg>
         </div>
-        <!-- shortcut: sharh formasi 8-bosqichda -->
-        <Button block disabled :title="trans('track.soon')">{{ trans('closed.review') }}</Button>
+        <p v-if="order.reviewRating" class="muted text-center text-[13px]">{{ trans('review.done', { n: String(order.reviewRating) }) }}</p>
+        <Link v-else :href="`/buyurtma/${order.id}/sharh`" class="btn btn-p w-full no-underline">{{ trans('closed.review') }}</Link>
     </section>
 
     <section class="card px-[18px] py-2">

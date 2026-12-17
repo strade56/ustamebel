@@ -1,0 +1,106 @@
+<?php
+
+use App\Domain\Orders\OrderService;
+use App\Domain\Reviews\ReviewService;
+use App\Models\Message;
+use App\Models\Offer;
+use App\Models\Order;
+use App\Models\Review;
+use App\Models\Seller;
+use App\Models\ServiceRequest;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    Storage::fake('local');
+    $this->seed(DatabaseSeeder::class);
+    $this->buyer = User::firstWhere('phone', '998934562108');
+    $this->seller = Seller::firstWhere('brand_name', 'Akmal Mebel');
+    $req = ServiceRequest::where('buyer_id', $this->buyer->id)->where('address', 'like', 'Chilonzor%')->where('status', 'open')->sole();
+    $this->order = app(OrderService::class)->select(Offer::where('request_id', $req->id)->where('seller_id', $this->seller->id)->sole(), $this->buyer);
+});
+
+function crClose(Order $o): void
+{
+    DB::table('orders')->where('id', $o->id)->update(['status' => 'closed', 'closed_at' => now()]);
+}
+
+function crReview(array $o = []): array
+{
+    return ['rating' => 5, 'quality' => 5, 'deadline' => 4, 'communication' => 5, 'cleanliness' => 4, 'tags' => ['polite'], 'body' => 'Zo‘r', ...$o];
+}
+
+it('lets buyer and seller chat, with read receipts and photo access', function () {
+    $this->actingAs($this->buyer)->postJson("/buyurtma/{$this->order->id}/chat", ['body' => 'Salom'])->assertCreated();
+    $photo = $this->actingAs($this->buyer)->postJson("/buyurtma/{$this->order->id}/chat", ['photo' => UploadedFile::fake()->image('a.jpg'), 'caption' => 'Korpus'])->assertCreated()->json('message.photo');
+    expect($photo)->not->toBeNull();
+
+    $sellerUser = User::find($this->seller->user_id);
+    $r = $this->actingAs($sellerUser)->getJson("/buyurtma/{$this->order->id}/chat/xabarlar?after=0")->assertOk();
+    expect($r->json('messages'))->toHaveCount(2)->and($r->json('messages.0.mine'))->toBeFalse();
+    $this->actingAs($sellerUser)->get($photo)->assertOk();
+
+    // Xaridor keyingi so‘rovda o‘z xabarlari o‘qilganini ko‘radi
+    $mine = $this->actingAs($this->buyer)->getJson("/buyurtma/{$this->order->id}/chat/xabarlar?after=0")->json('messages');
+    expect($mine[0]['read'])->toBeTrue();
+});
+
+it('hides the chat from strangers and validates input', function () {
+    $stranger = User::factory()->create();
+    $this->actingAs($stranger)->get("/buyurtma/{$this->order->id}/chat")->assertNotFound();
+    $this->actingAs($stranger)->postJson("/buyurtma/{$this->order->id}/chat", ['body' => 'x'])->assertNotFound();
+    $this->actingAs($this->buyer)->postJson("/buyurtma/{$this->order->id}/chat", [])->assertUnprocessable();
+    expect(Message::count())->toBe(0);
+});
+
+it('renders the chat page for the buyer', function () {
+    $this->actingAs($this->buyer)->get("/buyurtma/{$this->order->id}/chat")->assertOk()->assertInertia(fn ($p) => $p->component('Orders/Chat')->where('role', 'buyer')->where('estimate', null));
+});
+
+it('serves the estimate pdf once measuring is done', function () {
+    $this->actingAs($this->buyer)->get("/buyurtma/{$this->order->id}/smeta.pdf")->assertNotFound();
+    DB::table('orders')->where('id', $this->order->id)->update(['status' => 'estimate_approval']);
+    $res = $this->actingAs($this->buyer)->get("/buyurtma/{$this->order->id}/smeta.pdf")->assertOk();
+    expect($res->headers->get('Content-Type'))->toBe('application/pdf')->and(str_starts_with($res->getContent(), '%PDF'))->toBeTrue();
+});
+
+it('lets the buyer review a closed order once and recomputes the seller rating', function () {
+    $before = Review::where('seller_id', $this->seller->id)->count();
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview())->assertSessionHasErrors('review');
+
+    crClose($this->order);
+    $this->actingAs($this->buyer)->get("/buyurtma/{$this->order->id}/sharh")->assertOk();
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['rating' => 4, 'photos' => [UploadedFile::fake()->image('r.jpg')]]))->assertRedirect("/buyurtma/{$this->order->id}");
+
+    $seller = $this->seller->fresh();
+    expect($seller->rating_count)->toBe($before + 1)
+        ->and($seller->rating_avg)->toBe((float) round((float) Review::where('seller_id', $seller->id)->avg('rating'), 2))
+        ->and(Review::first()->getMedia('photos'))->toHaveCount(1);
+
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview())->assertSessionHasErrors('review');
+    expect(Review::count())->toBe($before + 1);
+});
+
+it('rejects out-of-range scores and other people’s reviews', function () {
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['quality' => 6]))->assertSessionHasErrors('quality');
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['tags' => ['nope']]))->assertSessionHasErrors('tags.0');
+    $this->actingAs(User::factory()->create())->post("/buyurtma/{$this->order->id}/sharh", crReview())->assertNotFound();
+});
+
+it('recomputes the seller rating from stored reviews, resetting to zero without any', function () {
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['rating' => 4]));
+    expect($this->seller->fresh()->rating_avg)->toBe(4.0);
+
+    Review::query()->update(['rating' => 5]);
+    app(ReviewService::class)->recalculate($this->seller->id);
+    expect($this->seller->fresh()->rating_avg)->toBe(5.0);
+
+    Review::query()->delete();
+    app(ReviewService::class)->recalculate($this->seller->id);
+    expect($this->seller->fresh()->rating_count)->toBe(0)->and($this->seller->fresh()->rating_avg)->toBe(0.0);
+});

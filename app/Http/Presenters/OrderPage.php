@@ -10,6 +10,7 @@ use App\Models\Dispute;
 use App\Models\DisputeEvent;
 use App\Models\Order;
 use App\Models\OrderStage;
+use App\Models\Review;
 use App\Models\User;
 use App\Support\Dates;
 use App\Support\Phone;
@@ -53,6 +54,7 @@ class OrderPage
             'daysLeft' => $order->deadline_at ? (int) max(0, now()->startOfDay()->diffInDays($order->deadline_at->copy()->startOfDay(), false)) : null,
             'isLate' => $order->is_late,
             'total' => $order->total_tiyin,
+            'reviewRating' => Review::where('order_id', $order->id)->value('rating'),
             'warrantyMonths' => $order->offer->warranty_months,
             'warrantyUntil' => $order->closed_at && $order->offer->warranty_months
                 ? $this->day($order->closed_at->copy()->addMonths($order->offer->warranty_months), year: true) : null,
