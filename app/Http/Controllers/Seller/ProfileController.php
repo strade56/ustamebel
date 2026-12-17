@@ -56,6 +56,7 @@ class ProfileController extends Controller
                 'body' => $q->body,
                 'answer' => $q->answer,
             ]),
+            'warrantyTerms' => $seller->warranty_terms,
             'lead' => ['min' => $seller->lead_days_min, 'max' => $seller->lead_days_max],
             'hours' => ['days' => $seller->work_days ?? [], 'from' => $seller->work_from, 'to' => $seller->work_to],
             'certificates' => $seller->certificates()->with('media')->latest('id')->get()->map(fn (SellerCertificate $c) => [
@@ -120,6 +121,17 @@ class ProfileController extends Controller
         ]);
         $seller->update($data);
         AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => ['lead_days']]]);
+
+        return back()->with('status', __('profile.saved'));
+    }
+
+    /** Kafolat shartlari (nimani qoplaydi, nimani qoplamaydi): ommaviy profilda ko‘rinadi. */
+    public function warrantyTerms(Request $request): RedirectResponse
+    {
+        $seller = FeedController::seller($request);
+        $data = $request->validate(['warranty_terms' => ['nullable', 'string', 'max:1000']]);
+        $seller->update($data);
+        AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => ['warranty_terms']]]);
 
         return back()->with('status', __('profile.saved'));
     }

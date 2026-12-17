@@ -23,6 +23,7 @@ const props = defineProps<{
     types: number[];
     allDistricts: Option[];
     allTypes: Option[];
+    warrantyTerms: string | null;
     lead: { min: number | null; max: number | null };
     hours: { days: number[]; from: string | null; to: string | null };
     questions: { id: number; body: string; answer: string | null }[];
@@ -93,6 +94,8 @@ function uploadPhoto(e: Event) {
 }
 const cert = useForm({ title: '', issuer: '', year: '' as string | number, file: null as File | null });
 const sendCert = () => cert.post('/usta/sertifikatlar', { forceFormData: true, preserveScroll: true, onSuccess: () => cert.reset() });
+const wt = useForm({ warranty_terms: props.warrantyTerms ?? '' });
+const saveWt = () => wt.put('/usta/profil/kafolat', { preserveScroll: true });
 const lead = useForm({ lead_days_min: props.lead.min ?? '' as number | string, lead_days_max: props.lead.max ?? '' as number | string });
 const saveLead = () => lead.put('/usta/profil/muddat', { preserveScroll: true });
 const hrs = useForm({ work_days: [...props.hours.days], work_from: props.hours.from ?? '09:00', work_to: props.hours.to ?? '18:00' });
@@ -211,6 +214,17 @@ function removePhoto(id: number) {
                     </div>
                 </section>
             </div>
+
+            <!-- Kafolat shartlari -->
+            <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">
+                <h2 class="text-[19px]">{{ trans('master.warranty_terms') }}</h2>
+                <p class="muted text-[13px]">{{ trans('warranty.hint') }}</p>
+                <form class="flex flex-col gap-3" @submit.prevent="saveWt">
+                    <textarea v-model="wt.warranty_terms" rows="4" maxlength="1000" class="inp h-auto py-3" :placeholder="trans('warranty.placeholder')" />
+                    <p v-if="wt.errors.warranty_terms" class="text-[12.5px] text-danger" role="alert">{{ wt.errors.warranty_terms }}</p>
+                    <button type="submit" class="btn btn-p h-11 self-start" :disabled="wt.processing">{{ trans('action.save') }}</button>
+                </form>
+            </section>
 
             <!-- Yetkazib berish muddati -->
             <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">

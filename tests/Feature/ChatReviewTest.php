@@ -258,3 +258,15 @@ it('lets the master set a lead time and shows it publicly', function () {
     $this->put('/usta/profil/muddat', ['lead_days_min' => null, 'lead_days_max' => null])->assertSessionHasNoErrors();
     expect($lead())->toBeNull();
 });
+
+it('lets the master write warranty terms and shows them publicly', function () {
+    $url = "/ustalar/{$this->seller->id}";
+    $terms = fn () => $this->get($url)->viewData('page')['props']['warrantyTerms'];
+    expect($terms())->toBeNull();
+
+    $this->actingAs(User::find($this->seller->user_id));
+    $this->put('/usta/profil/kafolat', ['warranty_terms' => 'Furnitura bepul tuzatiladi'])->assertSessionHasNoErrors();
+    expect($terms())->toBe('Furnitura bepul tuzatiladi');
+
+    $this->put('/usta/profil/kafolat', ['warranty_terms' => str_repeat('a', 1001)])->assertSessionHasErrors('warranty_terms');
+});

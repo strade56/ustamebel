@@ -1115,5 +1115,8 @@
     "lead.note": "Buyurtma tasdiqlangandan mebel tayyor bo‘lgunicha taxminiy muddat. Aniq sana smeta bilan kelishiladi.",
     "lead.hint": "Profilingizda hammaga ko‘rinadi. Ikkala maydonni bo‘sh qoldirsangiz, bo‘lim yashiriladi.",
     "lead.from": "Dan (kun)",
-    "lead.to": "Gacha (kun)"
+    "lead.to": "Gacha (kun)",
+    "master.warranty_terms": "Kafolat shartlari",
+    "warranty.hint": "Kafolat muddati yuqoridagi “Kafolat” maydonida. Bu yerda nimani qoplashi va nimani qoplamasligini yozing. Profilingizda hammaga ko‘rinadi.",
+    "warranty.placeholder": "Masalan: furnitura va yig‘ish nuqsonlari bepul tuzatiladi; noto‘g‘ri foydalanish va namlikdan zararlar qoplanmaydi."
 }
