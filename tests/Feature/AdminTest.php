@@ -15,6 +15,8 @@ use App\Models\SellerReport;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Telegram\LogTelegramNotifier;
+use App\Services\Telegram\TelegramNotifier;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -139,7 +141,13 @@ it('lets a logged-in user report a master once, and moderators review it', funct
     $mod = User::firstWhere('phone', '998901112233');
     $this->actingAs($mod)->get('/admin/shikoyatlar')->assertInertia(fn ($p) => $p->component('Admin/Reports')->has('rows', 1)->where('rows.0.open', true)->where('admin.counts.reports', 1));
     $report = SellerReport::sole();
+    $buyer->update(['telegram_chat_id' => 4242]);
+    $tg = new LogTelegramNotifier;
+    app()->instance(TelegramNotifier::class, $tg);
     $this->actingAs($mod)->post("/admin/shikoyatlar/{$report->id}/korildi")->assertRedirect();
+    expect($tg->sent)->toHaveCount(1)->and($tg->sent[0]['chat'])->toBe('4242')->and($tg->sent[0]['text'])->toContain('Akmal Mebel');
+    $this->post("/admin/shikoyatlar/{$report->id}/korildi"); // takroran bosilsa ikkinchi xabar ketmaydi
+    expect($tg->sent)->toHaveCount(1);
     expect($report->fresh()->status)->toBe('reviewed')->and(AuditLog::where('event', 'report.reviewed')->count())->toBe(1);
 
     // usta tarixni ko‘radi, lekin shikoyat qiluvchi va izohi ochilmaydi

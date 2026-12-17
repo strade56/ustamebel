@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Users\UserNotifier;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\SellerReport;
@@ -13,6 +14,8 @@ use Inertia\Response;
 /** Ustalarga shikoyatlar navbati. shortcut: faqat "ko‘rib chiqildi" belgisi; jazo (bloklash) keyin. */
 class ReportController extends Controller
 {
+    public function __construct(private UserNotifier $notifier) {}
+
     public function index(): Response
     {
         return Inertia::render('Admin/Reports', [
@@ -34,6 +37,7 @@ class ReportController extends Controller
         if ($report->status === 'open') {
             $report->update(['status' => 'reviewed', 'reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
             AuditLog::record('report.reviewed', $report);
+            $this->notifier->notify($report->reporter, 'report_reviewed', ['seller' => $report->seller->brand_name]);
         }
 
         return back();

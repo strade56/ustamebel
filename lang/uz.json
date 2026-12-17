@@ -1221,5 +1221,7 @@
     "review.reply_ph": "Javobingiz",
     "review.reply_send": "Javob berish",
     "review.reply_delete": "Javobni o‘chirish",
-    "review.reply_delete_confirm": "Javob o‘chirilsinmi?"
+    "review.reply_delete_confirm": "Javob o‘chirilsinmi?",
+    "usernotice.report_reviewed": "Sizning shikoyatingiz (:seller) moderator tomonidan ko‘rib chiqildi. Xabaringiz uchun rahmat.",
+    "usernotice.review_replied": ":seller sizning sharhingizga javob berdi: :url"
 }

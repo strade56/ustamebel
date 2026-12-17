@@ -11,6 +11,7 @@ use App\Models\Seller;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Telegram\LogTelegramNotifier;
 use App\Services\Telegram\TelegramNotifier;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
@@ -466,6 +467,9 @@ it('lets the master switch off telegram notification groups but keeps the cabine
 });
 
 it('lets the master reply publicly to their own review, and only theirs', function () {
+    $this->buyer->update(['telegram_chat_id' => 4343]);
+    $tg = new LogTelegramNotifier;
+    app()->instance(TelegramNotifier::class, $tg);
     crClose($this->order);
     $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['rating' => 4]));
     $review = Review::sole();
@@ -475,7 +479,9 @@ it('lets the master reply publicly to their own review, and only theirs', functi
     $this->actingAs($this->buyer)->put("/usta/sharhlar/{$review->id}/javob", ['reply' => 'Rahmat'])->assertForbidden();
     $this->actingAs($owner)->put("/usta/sharhlar/{$review->id}/javob", ['reply' => ''])->assertSessionHasErrors('reply');
     $this->put("/usta/sharhlar/{$review->id}/javob", ['reply' => 'Rahmat, yana kutamiz'])->assertRedirect();
-    expect($public())->toBe('Rahmat, yana kutamiz');
+    expect($public())->toBe('Rahmat, yana kutamiz')->and($tg->sent)->toHaveCount(1)->and($tg->sent[0]['chat'])->toBe('4343');
+    $this->put("/usta/sharhlar/{$review->id}/javob", ['reply' => 'Rahmat, yana kutamiz!']);
+    expect($tg->sent)->toHaveCount(1); // tahrirda takroriy xabar yo‘q
 
     $other = Seller::where('id', '!=', $this->seller->id)->where('status', 'verified')->first();
     $this->actingAs(User::find($other->user_id))->put("/usta/sharhlar/{$review->id}/javob", ['reply' => 'Begona'])->assertNotFound();

@@ -1221,5 +1221,7 @@
     "review.reply_ph": "Жавобингиз",
     "review.reply_send": "Жавоб бериш",
     "review.reply_delete": "Жавобни ўчириш",
-    "review.reply_delete_confirm": "Жавоб ўчирилсинми?"
+    "review.reply_delete_confirm": "Жавоб ўчирилсинми?",
+    "usernotice.report_reviewed": "Сизнинг шикоятингиз (:seller) модератор томонидан кўриб чиқилди. Хабарингиз учун раҳмат.",
+    "usernotice.review_replied": ":seller сизнинг шарҳингизга жавоб берди: :url"
 }

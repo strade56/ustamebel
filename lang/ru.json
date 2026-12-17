@@ -1221,5 +1221,7 @@
     "review.reply_ph": "Ваш ответ",
     "review.reply_send": "Ответить",
     "review.reply_delete": "Удалить ответ",
-    "review.reply_delete_confirm": "Удалить ответ?"
+    "review.reply_delete_confirm": "Удалить ответ?",
+    "usernotice.report_reviewed": "Ваша жалоба (:seller) рассмотрена модератором. Спасибо за обращение.",
+    "usernotice.review_replied": "Мастер :seller ответил на ваш отзыв: :url"
 }
