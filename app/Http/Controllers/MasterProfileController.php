@@ -118,6 +118,7 @@ class MasterProfileController extends Controller
                     'photos' => $r->getMedia('photos')->map(fn (Media $m) => route('masters.review-photo', [$seller, $m]))->all(),
                     'author' => $r->anonymous ? null : explode(' ', (string) $r->buyer?->name)[0],
                     'date' => $r->created_at?->toDateString(),
+                    'reply' => $r->reply,
                 ]),
         ]);
     }

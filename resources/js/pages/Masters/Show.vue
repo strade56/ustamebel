@@ -34,7 +34,7 @@ const props = defineProps<{
     distribution: { stars: number; count: number }[];
     master: MasterSummary & { since: number | null; warranty: number; areas: string[]; types: string[] };
     portfolio: { id: number; caption: string; typeId: number | null; type: string | null; url: string | null }[];
-    reviews: { id: number; rating: number; body: string | null; tags: string[]; author: string | null; date: string; photos: string[] }[];
+    reviews: { id: number; rating: number; body: string | null; tags: string[]; author: string | null; date: string; photos: string[]; reply: string | null }[];
 }>();
 const total = computed(() => props.distribution.reduce((a, d) => a + d.count, 0));
 // Sharh filtri: faqat sharhlar ro‘yxati qayta yuklanadi, sahifa joyida qoladi
@@ -338,6 +338,10 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 </div>
                 <div v-if="r.tags.length" class="flex flex-wrap gap-1.5">
                     <Badge v-for="t in r.tags" :key="t" kind="wood">{{ trans(`review.tag.${t}`) }}</Badge>
+                </div>
+                <div v-if="r.reply" class="rounded-[10px] bg-sand p-3.5">
+                    <b class="text-[13px]">{{ trans('review.reply_by', { name: master.name }) }}</b>
+                    <p class="mt-1 whitespace-pre-line text-[14px]">{{ r.reply }}</p>
                 </div>
             </article>
         </section>

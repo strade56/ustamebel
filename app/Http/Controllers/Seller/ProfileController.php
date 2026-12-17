@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\District;
 use App\Models\FurnitureType;
 use App\Models\PortfolioItem;
+use App\Models\Review;
 use App\Models\Seller;
 use App\Models\SellerCertificate;
 use App\Models\SellerDocument;
@@ -69,6 +70,13 @@ class ProfileController extends Controller
                 'reason' => $r->reason,
                 'date' => $r->created_at?->format('d.m.Y'),
                 'status' => $r->status,
+            ]),
+            'reviewsToAnswer' => Review::with('buyer')->where('seller_id', $seller->id)->latest('id')->limit(10)->get()->map(fn (Review $r) => [
+                'id' => $r->id,
+                'rating' => $r->rating,
+                'body' => $r->body,
+                'author' => $r->anonymous ? null : explode(' ', (string) $r->buyer?->name)[0],
+                'reply' => $r->reply,
             ]),
             'notifyOn' => array_values(array_filter(Seller::NOTIFY_GROUPS, fn (string $g) => $seller->wantsTelegram($g))),
             'notices' => $seller->notices()->latest('id')->limit(20)->get()->map(fn (SellerNotice $n) => [

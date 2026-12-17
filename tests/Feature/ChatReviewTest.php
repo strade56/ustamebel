@@ -464,3 +464,22 @@ it('lets the master switch off telegram notification groups but keeps the cabine
     $this->put('/usta/bildirishnomalar/sozlamalar', ['on' => ['requests', 'questions', 'certificates']]);
     expect($this->seller->fresh()->notify_off)->toBeNull();
 });
+
+it('lets the master reply publicly to their own review, and only theirs', function () {
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['rating' => 4]));
+    $review = Review::sole();
+    $owner = User::find($this->seller->user_id);
+    $public = fn () => $this->get("/ustalar/{$this->seller->id}")->viewData('page')['props']['reviews'][0]['reply'];
+
+    $this->actingAs($this->buyer)->put("/usta/sharhlar/{$review->id}/javob", ['reply' => 'Rahmat'])->assertForbidden();
+    $this->actingAs($owner)->put("/usta/sharhlar/{$review->id}/javob", ['reply' => ''])->assertSessionHasErrors('reply');
+    $this->put("/usta/sharhlar/{$review->id}/javob", ['reply' => 'Rahmat, yana kutamiz'])->assertRedirect();
+    expect($public())->toBe('Rahmat, yana kutamiz');
+
+    $other = Seller::where('id', '!=', $this->seller->id)->where('status', 'verified')->first();
+    $this->actingAs(User::find($other->user_id))->put("/usta/sharhlar/{$review->id}/javob", ['reply' => 'Begona'])->assertNotFound();
+
+    $this->actingAs($owner)->delete("/usta/sharhlar/{$review->id}/javob")->assertRedirect();
+    expect($public())->toBeNull();
+});

@@ -1214,5 +1214,12 @@
     "notices.settings_no_tg": "Telegram ulanmagan, shuning uchun xabarlar faqat kabinetda ko‘rinadi. Tanlovingiz Telegramni ulagandan keyin ishlaydi.",
     "notices.group.requests": "Lentadagi yangi so‘rovlar",
     "notices.group.questions": "Profilimdagi yangi savollar",
-    "notices.group.certificates": "Sertifikat qarori (tasdiqlandi / rad etildi)"
+    "notices.group.certificates": "Sertifikat qarori (tasdiqlandi / rad etildi)",
+    "review.reply_by": "Usta javobi — :name",
+    "review.reply_title": "Sharhlarga javob",
+    "review.reply_hint": "Javobingiz sharh ostida profilingizda hammaga ko‘rinadi. Xushmuomala va aniq yozing.",
+    "review.reply_ph": "Javobingiz",
+    "review.reply_send": "Javob berish",
+    "review.reply_delete": "Javobni o‘chirish",
+    "review.reply_delete_confirm": "Javob o‘chirilsinmi?"
 }

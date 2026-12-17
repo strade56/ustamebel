@@ -29,6 +29,7 @@ use App\Http\Controllers\Seller\OrderController as SellerOrderController;
 use App\Http\Controllers\Seller\ProfileController;
 use App\Http\Controllers\Seller\QuestionController as SellerQuestionController;
 use App\Http\Controllers\Seller\ReportController as SellerReportController;
+use App\Http\Controllers\Seller\ReviewReplyController as SellerReviewReplyController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\TelegramController;
 use App\Http\Controllers\Webhooks\ClickController;
@@ -108,6 +109,8 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::delete('/portfolio/{item}', [ProfileController::class, 'portfolioDestroy'])->middleware('throttle:30,1')->name('portfolio.destroy');
     Route::post('/sertifikatlar', [SellerCertificateController::class, 'store'])->middleware('throttle:20,1')->name('certificates.store');
     Route::delete('/sertifikatlar/{certificate}', [SellerCertificateController::class, 'destroy'])->middleware('throttle:30,1')->name('certificates.destroy');
+    Route::put('/sharhlar/{review}/javob', [SellerReviewReplyController::class, 'update'])->whereNumber('review')->middleware('throttle:60,1')->name('reviews.reply');
+    Route::delete('/sharhlar/{review}/javob', [SellerReviewReplyController::class, 'destroy'])->whereNumber('review')->middleware('throttle:60,1')->name('reviews.reply.destroy');
     Route::put('/savollar/{question}', [SellerQuestionController::class, 'answer'])->middleware('throttle:60,1')->name('questions.answer');
     Route::delete('/savollar/{question}', [SellerQuestionController::class, 'destroy'])->middleware('throttle:60,1')->name('questions.destroy');
     Route::get('/telegram/ulash', [TelegramController::class, 'connect'])->name('telegram');

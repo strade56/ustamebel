@@ -1214,5 +1214,12 @@
     "notices.settings_no_tg": "Telegram уланмаган, шунинг учун хабарлар фақат кабинетда кўринади. Танловингиз Телеграмни улагандан кейин ишлайди.",
     "notices.group.requests": "Лентадаги янги сўровлар",
     "notices.group.questions": "Профилимдаги янги саволлар",
-    "notices.group.certificates": "Сертификат қарори (тасдиқланди / рад этилди)"
+    "notices.group.certificates": "Сертификат қарори (тасдиқланди / рад этилди)",
+    "review.reply_by": "Уста жавоби — :name",
+    "review.reply_title": "Шарҳларга жавоб",
+    "review.reply_hint": "Жавобингиз шарҳ остида профилингизда ҳаммага кўринади. Хушмуомала ва аниқ ёзинг.",
+    "review.reply_ph": "Жавобингиз",
+    "review.reply_send": "Жавоб бериш",
+    "review.reply_delete": "Жавобни ўчириш",
+    "review.reply_delete_confirm": "Жавоб ўчирилсинми?"
 }

@@ -17,7 +17,7 @@ class Review extends Model implements HasMedia
 
     protected $guarded = [];
 
-    protected $casts = ['tags' => 'array', 'anonymous' => 'boolean'];
+    protected $casts = ['tags' => 'array', 'anonymous' => 'boolean', 'replied_at' => 'datetime'];
 
     public function registerMediaCollections(): void
     {

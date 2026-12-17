@@ -1214,5 +1214,12 @@
     "notices.settings_no_tg": "Telegram не подключён, поэтому уведомления видны только в кабинете. Выбор заработает после подключения Telegram.",
     "notices.group.requests": "Новые запросы в ленте",
     "notices.group.questions": "Новые вопросы в профиле",
-    "notices.group.certificates": "Решение по сертификату (подтверждён / отклонён)"
+    "notices.group.certificates": "Решение по сертификату (подтверждён / отклонён)",
+    "review.reply_by": "Ответ мастера — :name",
+    "review.reply_title": "Ответы на отзывы",
+    "review.reply_hint": "Ваш ответ виден всем под отзывом в профиле. Пишите вежливо и по делу.",
+    "review.reply_ph": "Ваш ответ",
+    "review.reply_send": "Ответить",
+    "review.reply_delete": "Удалить ответ",
+    "review.reply_delete_confirm": "Удалить ответ?"
 }

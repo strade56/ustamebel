@@ -24,6 +24,7 @@ const props = defineProps<{
     allDistricts: Option[];
     allTypes: Option[];
     reports: { id: number; reason: string; date: string; status: 'open' | 'reviewed' }[];
+    reviewsToAnswer: { id: number; rating: number; body: string | null; author: string | null; reply: string | null }[];
     notifyOn: string[];
     notices: { id: number; text: string; date: string; unread: boolean }[];
     typePrices: { id: number; name: string; som: number | null }[];
@@ -99,6 +100,9 @@ function uploadPhoto(e: Event) {
 }
 const cert = useForm({ title: '', issuer: '', year: '' as string | number, file: null as File | null });
 const sendCert = () => cert.post('/usta/sertifikatlar', { forceFormData: true, preserveScroll: true, onSuccess: () => cert.reset() });
+const replyText = reactive<Record<number, string>>({});
+const sendReply = (id: number) => router.put(`/usta/sharhlar/${id}/javob`, { reply: replyText[id] }, { preserveScroll: true, onSuccess: () => delete replyText[id] });
+const removeReply = (id: number) => confirm(trans('review.reply_delete_confirm')) && router.delete(`/usta/sharhlar/${id}/javob`, { preserveScroll: true });
 const NOTIFY = ['requests', 'questions', 'certificates'];
 const notify = useForm({ on: [...props.notifyOn] });
 const saveNotify = () => notify.put('/usta/bildirishnomalar/sozlamalar', { preserveScroll: true });
@@ -254,6 +258,24 @@ function removePhoto(id: number) {
                         <Badge :kind="r.status === 'reviewed' ? 'success' : 'warning'">{{ trans(`reports_history.status.${r.status}`) }}</Badge>
                     </li>
                 </ul>
+            </section>
+
+            <!-- Sharhlarga javob -->
+            <section v-if="reviewsToAnswer.length" class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">
+                <h2 class="text-[19px]">{{ trans('review.reply_title') }}</h2>
+                <p class="muted text-[13px]">{{ trans('review.reply_hint') }}</p>
+                <div v-for="r in reviewsToAnswer" :key="r.id" class="flex flex-col gap-2 border-t border-sand-200 pt-3 first:border-0 first:pt-0">
+                    <div class="flex flex-wrap items-center gap-2"><Badge kind="rating" :rating="r.rating" /><b class="text-[14px]">{{ r.author ?? trans('master.client') }}</b></div>
+                    <p v-if="r.body" class="text-[14px]">{{ r.body }}</p>
+                    <div v-if="r.reply" class="flex items-start justify-between gap-2 rounded-[10px] bg-sand p-3">
+                        <p class="text-[14px]">{{ r.reply }}</p>
+                        <button type="button" class="ib size-8 shrink-0" :aria-label="trans('review.reply_delete')" @click="removeReply(r.id)"><Icon name="trash" :size="16" /></button>
+                    </div>
+                    <form v-else class="flex flex-col gap-2 sm:flex-row" @submit.prevent="sendReply(r.id)">
+                        <input v-model="replyText[r.id]" class="inp flex-1" maxlength="1000" required :placeholder="trans('review.reply_ph')" />
+                        <button type="submit" class="btn btn-p h-11">{{ trans('review.reply_send') }}</button>
+                    </form>
+                </div>
             </section>
 
             <!-- Bildirishnoma sozlamalari -->
