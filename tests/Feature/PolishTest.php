@@ -1,0 +1,83 @@
+<?php
+
+use App\Models\AuditLog;
+use Database\Seeders\DatabaseSeeder;
+
+function ptLang(string $l): array
+{
+    return json_decode(file_get_contents(base_path("lang/$l.json")), true, 512, JSON_THROW_ON_ERROR);
+}
+
+/** @return list<string> statik tarjima kalitlari: JS dagi trans('…') va PHP dagi __('…') */
+function ptUsedKeys(): array
+{
+    $keys = [];
+    $scan = function (string $dir, string $ext, string $re) use (&$keys) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($dir), FilesystemIterator::SKIP_DOTS)) as $f) {
+            if ($f->getExtension() === $ext || ($ext === 'php' && str_ends_with($f->getFilename(), '.blade.php'))) {
+                preg_match_all($re, file_get_contents($f->getPathname()), $m);
+                array_push($keys, ...$m[1]);
+            }
+        }
+    };
+    $scan('resources/js', 'vue', "/\\btrans\\(\\s*'([a-z0-9_.]+)'/");
+    $scan('resources/js', 'ts', "/\\btrans\\(\\s*'([a-z0-9_.]+)'/");
+    $scan('app', 'php', "/\\b__\\(\\s*'([a-z0-9_]+\\.[a-z0-9_.]+)'/");
+
+    return array_values(array_unique($keys));
+}
+
+it('keeps uz, ru and uz_Cyrl translations in sync', function () {
+    $uz = array_keys(ptLang('uz'));
+    foreach (['ru', 'uz_Cyrl'] as $l) {
+        $other = array_keys(ptLang($l));
+        expect(array_values(array_diff($uz, $other)))->toBe([], "$l da yetishmaydi")
+            ->and(array_values(array_diff($other, $uz)))->toBe([], "$l da ortiqcha");
+    }
+});
+
+it('has a uz translation for every statically used key', function () {
+    $missing = array_values(array_filter(ptUsedKeys(), fn ($k) => ! str_ends_with($k, '.') && ! array_key_exists($k, ptLang('uz'))));
+    expect($missing)->toBe([]);
+});
+
+it('keeps placeholders identical across languages', function () {
+    $uz = ptLang('uz');
+    foreach (['ru', 'uz_Cyrl'] as $l) {
+        foreach (ptLang($l) as $k => $v) {
+            preg_match_all('/:[a-z_]+/', $uz[$k] ?? '', $a);
+            preg_match_all('/:[a-z_]+/', $v, $b);
+            expect(collect($b[0])->sort()->values()->all())->toBe(collect($a[0])->sort()->values()->all(), "$l: $k");
+        }
+    }
+});
+
+it('throttles every mutating web route except an explicit allowlist', function () {
+    $allowed = ['chiqish', 'storage/{path}'];
+    $bare = collect(app('router')->getRoutes()->getRoutes())
+        ->filter(fn ($r) => array_diff($r->methods(), ['GET', 'HEAD']) !== [])
+        ->reject(fn ($r) => in_array($r->uri(), $allowed, true))
+        ->reject(fn ($r) => collect($r->gatherMiddleware())->contains(fn ($m) => is_string($m) && str_contains($m, 'throttle')))
+        ->map(fn ($r) => $r->uri())->values()->all();
+    expect($bare)->toBe([]);
+});
+
+it('limits every uploaded file rule with a max size', function () {
+    $bad = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(app_path('Http/Controllers'), FilesystemIterator::SKIP_DOTS)) as $f) {
+        foreach (file($f->getPathname()) as $i => $line) {
+            if (preg_match("/[\[,]\s*'(image|file)'\s*[,\]]/", $line) && ! str_contains($line, "'max:")) {
+                $bad[] = $f->getFilename().':'.($i + 1);
+            }
+        }
+    }
+    expect($bad)->toBe([]);
+});
+
+it('renders friendly error pages and keeps audit_log append-only', function () {
+    $this->get('/yoq-sahifa')->assertNotFound()->assertInertia(fn ($p) => $p->component('Error')->where('status', 404));
+    $this->seed(DatabaseSeeder::class);
+    $log = AuditLog::record('test.event');
+    expect(fn () => $log->update(['event' => 'x']))->toThrow(LogicException::class)
+        ->and(fn () => $log->delete())->toThrow(LogicException::class);
+});

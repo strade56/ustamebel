@@ -979,5 +979,17 @@
     "admin.settings.unlimited": "Cheklovsiz",
     "admin.settings.lead_price": "Lid narxi, so‘m",
     "admin.settings.save": "Saqlash",
-    "admin.settings.saved": "Sozlamalar saqlandi."
+    "admin.settings.saved": "Sozlamalar saqlandi.",
+    "error.home": "Bosh sahifa",
+    "error.403.title": "Ruxsat yo‘q",
+    "error.403.text": "Bu sahifani ko‘rishga huquqingiz yo‘q.",
+    "error.404.title": "Sahifa topilmadi",
+    "error.404.text": "Manzil noto‘g‘ri yoki sahifa o‘chirilgan. Pullaringiz va buyurtmalaringiz xavfsiz.",
+    "error.419.text": "Sessiya muddati tugadi. Amalni qayta bajaring.",
+    "error.429.title": "Juda ko‘p urinish",
+    "error.429.text": "Biroz kutib, qayta urinib ko‘ring.",
+    "error.500.title": "Xatolik yuz berdi",
+    "error.500.text": "Biz bilamiz va tuzatyapmiz. Pul harakati yarim holda qolmaydi — buyurtma holatini “Buyurtmalarim” da ko‘ring.",
+    "error.503.title": "Texnik ishlar",
+    "error.503.text": "Tez orada qaytamiz. Buyurtmalaringiz va pullaringiz saqlanadi."
 }

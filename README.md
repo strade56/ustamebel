@@ -1,58 +1,82 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# UstaMebel
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Mebel marketpleysi MVP: xaridor so‘rov qoldiradi, ustalar taklif beradi, to‘lov escrow orqali himoyalanadi, o‘lchovchi va moderator jarayonni to‘ldiradi.
+Reja: `PLAN.md`. Dizayn manbasi: `UstaMebel-dizayn/preview/`. Qoidalar: `CLAUDE.md`.
 
-## About Laravel
+Stek: Laravel 13 / PHP 8.4, Inertia + Vue 3 + TypeScript, Tailwind. Baza: SQLite (lokal), PostgreSQL (prod, `docker-compose.yml`).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Ishga tushirish (lokal)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Talab: PHP 8.4 (`pdo_sqlite`, `gd`, `intl`), Composer, Node 22+.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```powershell
+composer setup
+php artisan migrate:fresh --seed
+npx vite build
+php -d extension=pdo_sqlite -S 127.0.0.1:8000 -t public scripts/dev-router.php
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+`composer setup` `.env` yaratadi, kalit generatsiya qiladi, migratsiya va build qiladi. Lokal uchun `.env` da `DB_CONNECTION=sqlite` qiling.
+Postgres kerak bo‘lsa: `docker compose up -d` (pgsql + redis), `.env.example` dagi `DB_*` qiymatlari mos.
 
-## Contributing
+Rejalashtirilgan vazifalar (taymerlar, kunlik yechish) uchun scheduler ishlashi kerak: `php artisan schedule:work`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Demo hisoblar (seed)
 
-## Code of Conduct
+Kirish — telefon + SMS kodi. `SMS_DRIVER=log` da kod `storage/logs/laravel.log` ga yoziladi.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Rol | Telefon |
+|---|---|
+| Xaridor (Nodira) | 998934562108 |
+| Usta (Akmal Mebel) | 998901234567 |
+| O‘lchovchi (Jasur) | 998935550011 |
+| Moderator | 998901112233 |
+| Admin | 998901112200 |
 
-## Security Vulnerabilities
+Kabinetlar: usta `/usta`, o‘lchovchi `/olchovchi` (PWA), moderator/admin `/admin`, komponentlar galereyasi `/ui`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## `.env` kalitlari
 
-## License
+Hamma tashqi kalitlar faqat `.env` da; `.env.example` da bo‘sh nomlar bor. Kalit bo‘lmasa tizim fake adapterlarda ishlaydi.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Guruh | Kalitlar | Izoh |
+|---|---|---|
+| SMS | `SMS_DRIVER` (`log`/`eskiz`), `ESKIZ_*` | `log` — kod logga yoziladi |
+| Telegram | `TELEGRAM_DRIVER`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` | webhook: `POST /webhooks/telegram` |
+| To‘lov | `PAYMENTS_SANDBOX`, `PAYME_*`, `CLICK_*` | webhooklar: `/webhooks/payme`, `/webhooks/click/prepare`, `/webhooks/click/complete` |
+| Fayllar | `FILESYSTEM_DISK`, `AWS_*` | shaxsiy hujjatlar va dalillar maxfiy `local` diskda |
+
+### Sandbox
+
+`PAYMENTS_SANDBOX` ko‘rsatilmasa production bo‘lmagan muhitda sandbox yoqiq (production da o‘chiq). Yoqiq bo‘lsa provayder o‘rniga sandbox sahifa ochiladi (`/tolov/sinov/{payment}`): to‘lovni "muvaffaqiyatli" qilib yakunlash mumkin. Payme/Click rasmiy sandbox kalitlari olinganda `PAYME_*` / `CLICK_*` to‘ldiriladi; protokollar rasmiy hujjat bilan tekshirilishi kerak (PLAN ochiq savollari 11, 15).
+
+## Tekshiruvlar
+
+```powershell
+php artisan test
+npm run test:js
+vendor/bin/pint --test
+php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress
+npx eslint .
+npx vue-tsc --noEmit
+npx vite build
+```
+
+`PolishTest` himoya testlari: 3 tilning kalitlari mos, ishlatilgan har kalit tarjimada bor, har o‘zgartiruvchi marshrutda rate limit, har fayl qoidasida o‘lcham cheklovi, `audit_log` faqat qo‘shiladi.
+
+## Tarjima
+
+`lang/uz.json` va `lang/ru.json` qo‘lda; `lang/uz_Cyrl.json` — `npm run lang:cyrl` bilan generatsiya (kirill matnini tekshirtirish kerak). Apostrof: ‘ (U+2018), ’ (U+2019).
+
+## Arxitektura qisqacha
+
+- Pul — butun tiyin; ikki yozuvli `Ledger` (escrow, komissiya, to‘lovlar, qaytarishlar).
+- Buyurtma holati faqat `OrderStateMachine` orqali o‘zgaradi; pul harakati `EscrowService` da.
+- Integratsiyalar: interfeys + adapter + fake (SMS, Telegram, to‘lov, yechish, ICan eksport).
+- `audit_log` faqat qo‘shiladi (model update/delete ni rad etadi).
+
+## Ma’lum cheklovlar
+
+- Chat real vaqtda emas, 5 soniyalik polling (Reverb ulanmagan).
+- Click protokoli, Payme test hosti, bo‘lib to‘lash (faqat sandbox) va yechish provayderi hali tasdiqlanmagan (`PLAN.md`, ochiq savollar).
+- Kalkulyator formulasi sozlamalarda tahrirlanmaydi; faqat shkaf-kupe.

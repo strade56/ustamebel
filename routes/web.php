@@ -72,11 +72,11 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::post('/moliya/yechish', [FinanceController::class, 'withdraw'])->middleware('throttle:10,1')->name('finance.withdraw');
     Route::put('/moliya/tarif', [FinanceController::class, 'plan'])->middleware('throttle:10,1')->name('finance.plan');
     Route::get('/profil', [ProfileController::class, 'show'])->name('profile');
-    Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
-    Route::put('/profil/hududlar', [ProfileController::class, 'areas'])->name('profile.areas');
+    Route::put('/profil', [ProfileController::class, 'update'])->middleware('throttle:30,1')->name('profile.update');
+    Route::put('/profil/hududlar', [ProfileController::class, 'areas'])->middleware('throttle:30,1')->name('profile.areas');
     Route::post('/profil/hujjatlar/{type}', [ProfileController::class, 'document'])->middleware('throttle:20,1')->name('profile.document');
     Route::post('/portfolio', [ProfileController::class, 'portfolioStore'])->middleware('throttle:30,1')->name('portfolio.store');
-    Route::delete('/portfolio/{item}', [ProfileController::class, 'portfolioDestroy'])->name('portfolio.destroy');
+    Route::delete('/portfolio/{item}', [ProfileController::class, 'portfolioDestroy'])->middleware('throttle:30,1')->name('portfolio.destroy');
     Route::get('/telegram/ulash', [TelegramController::class, 'connect'])->name('telegram');
 });
 
@@ -102,7 +102,7 @@ Route::post('/til/{locale}', function (Request $request, string $locale) {
     $request->user()?->update(['locale' => $locale]);
 
     return back();
-})->name('locale');
+})->middleware('throttle:30,1')->name('locale');
 
 Route::middleware('guest')->group(function () {
     Route::get('/kirish', [PhoneLoginController::class, 'create'])->name('login');

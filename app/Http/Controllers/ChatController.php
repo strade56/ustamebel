@@ -52,7 +52,7 @@ class ChatController extends Controller
         abort_if(in_array($order->status, ['cancelled'], true), 403);
         $data = $request->validate([
             'body' => ['nullable', 'string', 'max:2000', 'required_without:photo'],
-            'photo' => ['nullable', 'image', 'max:8192'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,heic', 'max:8192'],
             'caption' => ['nullable', 'string', 'max:60'],
         ]);
         $user = $request->user();
