@@ -2,6 +2,7 @@
 
 use App\Domain\Orders\OrderService;
 use App\Domain\Reviews\ReviewService;
+use App\Models\FurnitureType;
 use App\Models\Message;
 use App\Models\Offer;
 use App\Models\Order;
@@ -320,4 +321,20 @@ it('derives response speed from real offers and hides it with fewer than three',
     $retime();
 
     expect($resp())->toBe(['minutes' => 120, 'count' => 3]);
+});
+
+it('lets the master publish a starting price per specialty', function () {
+    $url = "/ustalar/{$this->seller->id}";
+    $spec = fn () => collect($this->get($url)->viewData('page')['props']['specialties']);
+    $typeId = $this->seller->furnitureTypes()->first()->id;
+    $foreign = FurnitureType::whereNotIn('id', $this->seller->furnitureTypes()->pluck('furniture_types.id'))->first();
+
+    expect($spec()->pluck('from')->filter())->toBeEmpty();
+    $this->actingAs(User::find($this->seller->user_id));
+    $this->put('/usta/profil/narxlar', ['prices' => [$typeId => 3500000, ($foreign?->id ?? 9999) => 1000000]])->assertSessionHasNoErrors();
+    expect($spec()->pluck('from')->filter()->values()->all())->toBe([350000000]); // so‘m → tiyin, begona tur e‘tiborga olinmaydi
+
+    $this->put('/usta/profil/narxlar', ['prices' => [$typeId => 5]])->assertSessionHasErrors('prices.'.$typeId);
+    $this->put('/usta/profil/narxlar', ['prices' => [$typeId => null]])->assertSessionHasNoErrors();
+    expect($spec()->pluck('from')->filter())->toBeEmpty();
 });

@@ -111,7 +111,7 @@ class MasterProfileController extends Controller
         ]);
     }
 
-    /** @return list<array{name: string, done: int, rating: float|null, photos: int}> */
+    /** @return list<array{name: string, done: int, rating: float|null, photos: int, from: int|null}> */
     private function specialties(Seller $seller): array
     {
         $done = DB::table('orders')->join('requests', 'requests.id', '=', 'orders.request_id')
@@ -121,11 +121,14 @@ class MasterProfileController extends Controller
             ->where('reviews.seller_id', $seller->id)->groupBy('requests.furniture_type_id')
             ->selectRaw('requests.furniture_type_id as t, avg(reviews.rating) as r')->pluck('r', 't');
 
+        $from = DB::table('seller_furniture_types')->where('seller_id', $seller->id)->pluck('from_price_tiyin', 'furniture_type_id');
+
         return $seller->furnitureTypes->sortBy('sort')->map(fn (FurnitureType $t) => [
             'name' => $t->localizedName(),
             'done' => (int) ($done[$t->id] ?? 0),
             'rating' => isset($rating[$t->id]) ? round((float) $rating[$t->id], 1) : null,
             'photos' => $seller->portfolio->where('furniture_type_id', $t->id)->count(),
+            'from' => ($from[$t->id] ?? null) ? (int) $from[$t->id] : null,
         ])->values()->all();
     }
 

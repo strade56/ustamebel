@@ -1146,5 +1146,10 @@
     "response.three": "Odatda 3 soat ichida taklif yuboradi",
     "response.day": "Odatda bir kun ichida taklif yuboradi",
     "response.later": "Odatda bir kundan keyin taklif yuboradi",
-    "response.note": "So‘rov tushganidan taklifgacha o‘tgan vaqt (oxirgi :n ta taklif bo‘yicha)."
+    "response.note": "So‘rov tushganidan taklifgacha o‘tgan vaqt (oxirgi :n ta taklif bo‘yicha).",
+    "master.from_price": "dan :price",
+    "master.from_price_note": "“dan” narxni usta o‘zi ko‘rsatgan; yakuniy narx smetada kelishiladi. Haqiqiy buyurtma narxlari “Xizmat narxlari” bo‘limida.",
+    "typeprice.title": "Mutaxassislik bo‘yicha narx",
+    "typeprice.hint": "Har bir yo‘nalish uchun boshlang‘ich narxni so‘mda yozing — profilingizda “dan …” ko‘rinishida chiqadi. Bo‘sh qoldirsangiz, ko‘rsatilmaydi.",
+    "typeprice.placeholder": "so‘m"
 }

@@ -23,6 +23,7 @@ const props = defineProps<{
     types: number[];
     allDistricts: Option[];
     allTypes: Option[];
+    typePrices: { id: number; name: string; som: number | null }[];
     social: { telegram: string | null; instagram: string | null };
     warrantyTerms: string | null;
     lead: { min: number | null; max: number | null };
@@ -95,6 +96,8 @@ function uploadPhoto(e: Event) {
 }
 const cert = useForm({ title: '', issuer: '', year: '' as string | number, file: null as File | null });
 const sendCert = () => cert.post('/usta/sertifikatlar', { forceFormData: true, preserveScroll: true, onSuccess: () => cert.reset() });
+const tp = useForm({ prices: Object.fromEntries(props.typePrices.map((t) => [t.id, t.som ?? ''])) as Record<number, number | string | null> });
+const saveTp = () => tp.transform((d) => ({ prices: Object.fromEntries(Object.entries(d.prices).map(([k, v]) => [k, v === '' ? null : v])) })).put('/usta/profil/narxlar', { preserveScroll: true });
 const soc = useForm({ telegram_username: props.social.telegram ?? '', instagram_username: props.social.instagram ?? '' });
 const saveSoc = () => soc.put('/usta/profil/tarmoqlar', { preserveScroll: true });
 const wt = useForm({ warranty_terms: props.warrantyTerms ?? '' });
@@ -217,6 +220,22 @@ function removePhoto(id: number) {
                     </div>
                 </section>
             </div>
+
+            <!-- Mutaxassislik bo‘yicha narx -->
+            <section v-if="typePrices.length" class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">
+                <h2 class="text-[19px]">{{ trans('typeprice.title') }}</h2>
+                <p class="muted text-[13px]">{{ trans('typeprice.hint') }}</p>
+                <form class="flex flex-col gap-3" @submit.prevent="saveTp">
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label v-for="t in typePrices" :key="t.id" class="flex flex-col gap-1.5">
+                            <span class="lbl">{{ t.name }}</span>
+                            <input v-model="tp.prices[t.id]" type="number" min="10000" max="1000000000" step="1000" class="inp" :placeholder="trans('typeprice.placeholder')" />
+                        </label>
+                    </div>
+                    <p v-for="e in Object.values(tp.errors)" :key="e" class="text-[12.5px] text-danger" role="alert">{{ e }}</p>
+                    <button type="submit" class="btn btn-p h-11 self-start" :disabled="tp.processing">{{ trans('action.save') }}</button>
+                </form>
+            </section>
 
             <!-- Aloqa usullari -->
             <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">

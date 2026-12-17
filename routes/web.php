@@ -96,6 +96,7 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::put('/profil/muddat', [ProfileController::class, 'leadTime'])->middleware('throttle:30,1')->name('profile.lead');
     Route::put('/profil/kafolat', [ProfileController::class, 'warrantyTerms'])->middleware('throttle:30,1')->name('profile.warranty');
     Route::put('/profil/tarmoqlar', [ProfileController::class, 'social'])->middleware('throttle:30,1')->name('profile.social');
+    Route::put('/profil/narxlar', [ProfileController::class, 'typePrices'])->middleware('throttle:30,1')->name('profile.prices');
     Route::put('/profil/hududlar', [ProfileController::class, 'areas'])->middleware('throttle:30,1')->name('profile.areas');
     Route::post('/profil/hujjatlar/{type}', [ProfileController::class, 'document'])->middleware('throttle:20,1')->name('profile.document');
     Route::post('/portfolio', [ProfileController::class, 'portfolioStore'])->middleware('throttle:30,1')->name('portfolio.store');

@@ -14,6 +14,7 @@ use App\Models\SellerQuestion;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -26,6 +27,7 @@ class ProfileController extends Controller
         $seller = FeedController::seller($request);
         $seller->load('user', 'district', 'documents', 'portfolio.media', 'portfolio.furnitureType', 'portfolio.district');
         $docs = $seller->documents->keyBy('type');
+        $from = DB::table('seller_furniture_types')->where('seller_id', $seller->id)->pluck('from_price_tiyin', 'furniture_type_id');
 
         return Inertia::render('Seller/Profile', [
             'profile' => [
@@ -58,6 +60,7 @@ class ProfileController extends Controller
             ]),
             'warrantyTerms' => $seller->warranty_terms,
             'social' => ['telegram' => $seller->telegram_username, 'instagram' => $seller->instagram_username],
+            'typePrices' => $seller->furnitureTypes->sortBy('sort')->map(fn (FurnitureType $t) => ['id' => $t->id, 'name' => $t->localizedName(), 'som' => ($from[$t->id] ?? null) ? intdiv((int) $from[$t->id], 100) : null])->values(),
             'lead' => ['min' => $seller->lead_days_min, 'max' => $seller->lead_days_max],
             'hours' => ['days' => $seller->work_days ?? [], 'from' => $seller->work_from, 'to' => $seller->work_to],
             'certificates' => $seller->certificates()->with('media')->latest('id')->get()->map(fn (SellerCertificate $c) => [
@@ -147,6 +150,25 @@ class ProfileController extends Controller
         ]);
         $seller->update(array_map(fn ($v) => $v ? ltrim($v, '@') : null, $data));
         AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => ['social']]]);
+
+        return back()->with('status', __('profile.saved'));
+    }
+
+    /** Mutaxassislik bo‘yicha boshlang‘ich narx (so‘mda kiritiladi, tiyinda saqlanadi). Bo‘sh — ko‘rsatilmaydi. */
+    public function typePrices(Request $request): RedirectResponse
+    {
+        $seller = FeedController::seller($request);
+        $own = $seller->furnitureTypes->pluck('id')->all();
+        $data = $request->validate([
+            'prices' => ['present', 'array'],
+            'prices.*' => ['nullable', 'integer', 'between:10000,1000000000'],
+        ]);
+        foreach ($data['prices'] as $typeId => $som) {
+            if (in_array((int) $typeId, $own, true)) {
+                $seller->furnitureTypes()->updateExistingPivot((int) $typeId, ['from_price_tiyin' => $som ? $som * 100 : null]);
+            }
+        }
+        AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => ['type_prices']]]);
 
         return back()->with('status', __('profile.saved'));
     }

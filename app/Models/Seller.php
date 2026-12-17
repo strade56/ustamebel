@@ -47,7 +47,7 @@ class Seller extends Model
     /** @return BelongsToMany<FurnitureType, $this> */
     public function furnitureTypes(): BelongsToMany
     {
-        return $this->belongsToMany(FurnitureType::class, 'seller_furniture_types');
+        return $this->belongsToMany(FurnitureType::class, 'seller_furniture_types')->withPivot('from_price_tiyin');
     }
 
     /** @return HasMany<SellerQuestion, $this> */

@@ -14,7 +14,7 @@ import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
 const props = defineProps<{
     reviewOrderId: number | null;
     questions: { id: number; body: string; answer: string; date: string }[];
-    specialties: { name: string; done: number; rating: number | null; photos: number }[];
+    specialties: { name: string; done: number; rating: number | null; photos: number; from: number | null }[];
     hours: { days: number[]; from: string; to: string } | null;
     lead: { min: number; max: number } | null;
     warrantyTerms: string | null;
@@ -132,9 +132,11 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                     <span class="muted text-[13px]">
                         {{ [s.done ? trans('master.specialty_done', { n: String(s.done) }) : null, s.photos ? trans('master.specialty_photos', { n: String(s.photos) }) : null].filter(Boolean).join(' · ') || trans('master.specialty_none') }}
                     </span>
+                    <span v-if="s.from" class="text-[14px] font-semibold">{{ trans('master.from_price', { price: money(s.from, locale) }) }}</span>
                     <Badge v-if="s.rating" kind="rating" :rating="s.rating" />
                 </div>
             </div>
+            <p v-if="specialties.some((s) => s.from)" class="muted text-[13px]">{{ trans('master.from_price_note') }}</p>
         </section>
 
         <section v-if="master.areas.length" class="grid gap-5 lg:grid-cols-2">
