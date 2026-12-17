@@ -41,6 +41,9 @@ const workTypes = computed(() => [...new Map(props.portfolio.filter((p) => p.typ
 const works = computed(() => props.portfolio.filter((p) => workType.value === null || p.typeId === workType.value));
 const zoom = ref<{ url: string; caption: string } | null>(null);
 const toggleFavorite = () => (usePage().props.auth?.user ? router.post(`/ustalar/${props.master.id}/saralash`, {}, { preserveScroll: true }) : router.visit('/kirish'));
+// Qidiruv tizimlari va ulashish oldindan ko‘rinishi uchun qisqa tavsif
+const description = computed(() =>
+    [props.master.district, props.master.types.join(', '), props.master.reviews ? `★ ${String(props.master.rating).replace('.', ',')} (${props.master.reviews})` : null].filter(Boolean).join(' · '));
 const ask = useForm({ body: '' });
 const asked = ref(false);
 const sendQuestion = () => ask.post(`/ustalar/${props.master.id}/savol`, { preserveScroll: true, onSuccess: () => { asked.value = true; ask.reset(); } });
@@ -78,7 +81,12 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
 </script>
 
 <template>
-    <Head :title="master.name" />
+    <Head :title="master.name">
+        <meta head-key="description" name="description" :content="description" />
+        <meta head-key="og:title" property="og:title" :content="master.name" />
+        <meta head-key="og:description" property="og:description" :content="description" />
+        <meta head-key="og:type" property="og:type" content="profile" />
+    </Head>
     <AppHeader />
     <main class="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 lg:gap-10 lg:px-10 lg:py-12">
         <Link href="/ustalar" class="muted text-[13px]">← {{ trans('nav.masters') }}</Link>
