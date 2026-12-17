@@ -175,3 +175,13 @@ it('publishes a seller certificate only after moderator approval', function () {
     $this->actingAs($owner)->delete("/usta/sertifikatlar/{$cert->id}")->assertRedirect();
     expect(SellerCertificate::count())->toBe(0);
 });
+
+it('filters the masters list to those with an approved certificate', function () {
+    $akmal = Seller::firstWhere('brand_name', 'Akmal Mebel');
+    $akmal->certificates()->create(['title' => 'Egger', 'status' => 'approved']);
+    $akmal->certificates()->create(['title' => 'Kutilmoqda', 'status' => 'pending']);
+    Seller::firstWhere('brand_name', 'DreamHouse Mebel')->certificates()->create(['title' => 'Rad', 'status' => 'rejected']);
+
+    $ids = fn (string $q) => collect($this->get('/ustalar'.$q)->viewData('page')['props']['masters'])->pluck('id');
+    expect($ids('')->count())->toBeGreaterThan(1)->and($ids('?sertifikat=1')->all())->toBe([$akmal->id]);
+});
