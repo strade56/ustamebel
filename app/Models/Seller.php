@@ -17,6 +17,7 @@ class Seller extends Model
         'submitted_at' => 'datetime',
         'payout_enabled_at' => 'datetime',
         'rating_avg' => 'float',
+        'work_days' => 'array',
     ];
 
     /** @return BelongsTo<User, $this> */

@@ -87,6 +87,7 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::put('/moliya/tarif', [FinanceController::class, 'plan'])->middleware('throttle:10,1')->name('finance.plan');
     Route::get('/profil', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profil', [ProfileController::class, 'update'])->middleware('throttle:30,1')->name('profile.update');
+    Route::put('/profil/soatlar', [ProfileController::class, 'hours'])->middleware('throttle:30,1')->name('profile.hours');
     Route::put('/profil/hududlar', [ProfileController::class, 'areas'])->middleware('throttle:30,1')->name('profile.areas');
     Route::post('/profil/hujjatlar/{type}', [ProfileController::class, 'document'])->middleware('throttle:20,1')->name('profile.document');
     Route::post('/portfolio', [ProfileController::class, 'portfolioStore'])->middleware('throttle:30,1')->name('portfolio.store');

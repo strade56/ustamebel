@@ -226,3 +226,19 @@ it('lists specialties with completed orders and rating per furniture type', func
     $row = $spec()->firstWhere('name', $this->order->request->furnitureType->localizedName());
     expect($spec()->sum('done'))->toBe($before + 1)->and($row['done'])->toBeGreaterThanOrEqual(1)->and($row['rating'])->toBe(4.0);
 });
+
+it('lets the master set working hours and shows them publicly', function () {
+    $url = "/ustalar/{$this->seller->id}";
+    $hours = fn () => $this->get($url)->viewData('page')['props']['hours'];
+    expect($hours())->toBeNull();
+
+    $seller = User::find($this->seller->user_id);
+    $this->actingAs($seller)->put('/usta/profil/soatlar', ['work_days' => [3, 1, 2], 'work_from' => '09:00', 'work_to' => '18:00'])->assertSessionHasNoErrors();
+    expect($hours())->toBe(['days' => [1, 2, 3], 'from' => '09:00', 'to' => '18:00']);
+
+    $this->put('/usta/profil/soatlar', ['work_days' => [1], 'work_from' => '18:00', 'work_to' => '09:00'])->assertSessionHasErrors('work_to');
+    $this->put('/usta/profil/soatlar', ['work_days' => [8], 'work_from' => '09:00', 'work_to' => '18:00'])->assertSessionHasErrors('work_days.0');
+
+    $this->put('/usta/profil/soatlar', ['work_days' => []])->assertSessionHasNoErrors();
+    expect($hours())->toBeNull();
+});

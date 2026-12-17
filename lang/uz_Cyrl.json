@@ -1097,5 +1097,16 @@
     "master.process_production": "Мебел устахонада тайёрланади, босқич расмлари юборилади.",
     "master.process_installation": "Уста мебелни манзилда ўрнатади.",
     "master.process_acceptance": "Сиз якуний қабул қиласиз ва буюртма ёпилади.",
-    "master.process_warranty": "Кафолат: :n ой."
+    "master.process_warranty": "Кафолат: :n ой.",
+    "master.hours": "Иш соатлари",
+    "hours.hint": "Профилингизда ҳаммага кўринади. Ҳеч қайси кун танланмаса, бўлим яширилади.",
+    "hours.from": "Бошланиши",
+    "hours.to": "Тугаши",
+    "day.1": "Ду",
+    "day.2": "Се",
+    "day.3": "Ч",
+    "day.4": "Па",
+    "day.5": "Жу",
+    "day.6": "Ш",
+    "day.7": "Я"
 }

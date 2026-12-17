@@ -1097,5 +1097,16 @@
     "master.process_production": "Mebel ustaxonada tayyorlanadi, bosqich rasmlari yuboriladi.",
     "master.process_installation": "Usta mebelni manzilda o‘rnatadi.",
     "master.process_acceptance": "Siz yakuniy qabul qilasiz va buyurtma yopiladi.",
-    "master.process_warranty": "Kafolat: :n oy."
+    "master.process_warranty": "Kafolat: :n oy.",
+    "master.hours": "Ish soatlari",
+    "hours.hint": "Profilingizda hammaga ko‘rinadi. Hech qaysi kun tanlanmasa, bo‘lim yashiriladi.",
+    "hours.from": "Boshlanishi",
+    "hours.to": "Tugashi",
+    "day.1": "Du",
+    "day.2": "Se",
+    "day.3": "Ch",
+    "day.4": "Pa",
+    "day.5": "Ju",
+    "day.6": "Sh",
+    "day.7": "Ya"
 }

@@ -56,6 +56,7 @@ class ProfileController extends Controller
                 'body' => $q->body,
                 'answer' => $q->answer,
             ]),
+            'hours' => ['days' => $seller->work_days ?? [], 'from' => $seller->work_from, 'to' => $seller->work_to],
             'certificates' => $seller->certificates()->with('media')->latest('id')->get()->map(fn (SellerCertificate $c) => [
                 'id' => $c->id,
                 'title' => $c->title,
@@ -87,6 +88,23 @@ class ProfileController extends Controller
             'monthly_capacity' => ['nullable', 'string', 'max:32'],
         ]));
         AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => array_keys($seller->getChanges())]]);
+
+        return back()->with('status', __('profile.saved'));
+    }
+
+    /** Ish soatlari: ommaviy profilda ko‘rinadi. Kunlar bo‘sh bo‘lsa — ko‘rsatilmaydi. */
+    public function hours(Request $request): RedirectResponse
+    {
+        $seller = FeedController::seller($request);
+        $data = $request->validate([
+            'work_days' => ['present', 'array'],
+            'work_days.*' => ['integer', 'between:1,7', 'distinct'],
+            'work_from' => ['nullable', 'required_with:work_days.0', 'date_format:H:i'],
+            'work_to' => ['nullable', 'required_with:work_days.0', 'date_format:H:i', 'after:work_from'],
+        ]);
+        sort($data['work_days']);
+        $seller->update($data['work_days'] ? $data : ['work_days' => null, 'work_from' => null, 'work_to' => null]);
+        AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => ['work_hours']]]);
 
         return back()->with('status', __('profile.saved'));
     }

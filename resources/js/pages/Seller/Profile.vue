@@ -23,6 +23,7 @@ const props = defineProps<{
     types: number[];
     allDistricts: Option[];
     allTypes: Option[];
+    hours: { days: number[]; from: string | null; to: string | null };
     questions: { id: number; body: string; answer: string | null }[];
     certificates: { id: number; title: string; issuer: string | null; year: number | null; status: 'pending' | 'approved' | 'rejected' }[];
     portfolio: { id: number; caption: string; typeId: number | null; url: string | null }[];
@@ -91,6 +92,8 @@ function uploadPhoto(e: Event) {
 }
 const cert = useForm({ title: '', issuer: '', year: '' as string | number, file: null as File | null });
 const sendCert = () => cert.post('/usta/sertifikatlar', { forceFormData: true, preserveScroll: true, onSuccess: () => cert.reset() });
+const hrs = useForm({ work_days: [...props.hours.days], work_from: props.hours.from ?? '09:00', work_to: props.hours.to ?? '18:00' });
+const saveHours = () => hrs.put('/usta/profil/soatlar', { preserveScroll: true });
 const replies = reactive<Record<number, string>>({});
 const reply = (id: number) => router.put(`/usta/savollar/${id}`, { answer: replies[id] }, { preserveScroll: true, onSuccess: () => delete replies[id] });
 const removeQuestion = (id: number) => confirm(trans('question.delete_confirm')) && router.delete(`/usta/savollar/${id}`, { preserveScroll: true });
@@ -205,6 +208,23 @@ function removePhoto(id: number) {
                     </div>
                 </section>
             </div>
+
+            <!-- Ish soatlari -->
+            <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">
+                <h2 class="text-[19px]">{{ trans('master.hours') }}</h2>
+                <p class="muted text-[13px]">{{ trans('hours.hint') }}</p>
+                <form class="flex flex-col gap-3" @submit.prevent="saveHours">
+                    <div class="flex flex-wrap gap-2" role="group" :aria-label="trans('master.hours')">
+                        <Chip v-for="d in 7" :key="d" :active="hrs.work_days.includes(d)" @click="hrs.work_days = hrs.work_days.includes(d) ? hrs.work_days.filter((x) => x !== d) : [...hrs.work_days, d]">{{ trans(`day.${d}`) }}</Chip>
+                    </div>
+                    <div class="flex flex-wrap items-end gap-3">
+                        <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('hours.from') }}</span><input v-model="hrs.work_from" type="time" class="inp" /></label>
+                        <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('hours.to') }}</span><input v-model="hrs.work_to" type="time" class="inp" /></label>
+                        <button type="submit" class="btn btn-p h-11" :disabled="hrs.processing">{{ trans('action.save') }}</button>
+                    </div>
+                    <p v-for="e in Object.values(hrs.errors)" :key="e" class="text-[12.5px] text-danger" role="alert">{{ e }}</p>
+                </form>
+            </section>
 
             <!-- Savol-javob -->
             <section v-if="questions.length" class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">
