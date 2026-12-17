@@ -1154,5 +1154,10 @@
     "typeprice.placeholder": "сўм",
     "certificate.reason": "Рад этилиш сабаби: :reason",
     "admin.certs.reason": "Рад этиш сабаби (рад этишда мажбурий)",
-    "admin.certs.reason_ph": "Масалан: расм хира, ҳужжат ўқилмаяпти"
+    "admin.certs.reason_ph": "Масалан: расм хира, ҳужжат ўқилмаяпти",
+    "notices.title": "Билдиришномалар",
+    "notices.mark_read": "Ҳаммасини ўқилди деб белгилаш",
+    "sellernotice.question": "Профилингизда янги савол: “:text”. Жавоб беринг — жавоб профилда ҳаммага кўринади.",
+    "sellernotice.certificate_approved": "Сертификатингиз тасдиқланди: :title. Энди профилингизда кўринади.",
+    "sellernotice.certificate_rejected": "Сертификатингиз рад этилди: :title. Сабаб: :reason"
 }

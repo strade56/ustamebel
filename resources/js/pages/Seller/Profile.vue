@@ -23,6 +23,7 @@ const props = defineProps<{
     types: number[];
     allDistricts: Option[];
     allTypes: Option[];
+    notices: { id: number; text: string; date: string; unread: boolean }[];
     typePrices: { id: number; name: string; som: number | null }[];
     social: { telegram: string | null; instagram: string | null };
     warrantyTerms: string | null;
@@ -96,6 +97,8 @@ function uploadPhoto(e: Event) {
 }
 const cert = useForm({ title: '', issuer: '', year: '' as string | number, file: null as File | null });
 const sendCert = () => cert.post('/usta/sertifikatlar', { forceFormData: true, preserveScroll: true, onSuccess: () => cert.reset() });
+const unread = computed(() => props.notices.filter((n) => n.unread).length);
+const markRead = () => router.post('/usta/bildirishnomalar/oqildi', {}, { preserveScroll: true });
 const tp = useForm({ prices: Object.fromEntries(props.typePrices.map((t) => [t.id, t.som ?? ''])) as Record<number, number | string | null> });
 const saveTp = () => tp.transform((d) => ({ prices: Object.fromEntries(Object.entries(d.prices).map(([k, v]) => [k, v === '' ? null : v])) })).put('/usta/profil/narxlar', { preserveScroll: true });
 const soc = useForm({ telegram_username: props.social.telegram ?? '', instagram_username: props.social.instagram ?? '' });
@@ -220,6 +223,20 @@ function removePhoto(id: number) {
                     </div>
                 </section>
             </div>
+
+            <!-- Bildirishnomalar -->
+            <section v-if="notices.length" class="card flex flex-col gap-3 px-6 py-[22px] max-lg:px-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-[19px]">{{ trans('notices.title') }} <Badge v-if="unread" kind="warning">{{ unread }}</Badge></h2>
+                    <button v-if="unread" type="button" class="btn btn-s h-10" @click="markRead">{{ trans('notices.mark_read') }}</button>
+                </div>
+                <ul class="flex flex-col gap-2">
+                    <li v-for="n in notices" :key="n.id" class="flex flex-col gap-0.5 border-t border-sand-200 pt-2 first:border-0 first:pt-0">
+                        <span :class="n.unread ? 'font-semibold' : 'muted'" class="text-[14px]">{{ n.text }}</span>
+                        <span class="muted text-[12px]">{{ n.date }}</span>
+                    </li>
+                </ul>
+            </section>
 
             <!-- Mutaxassislik bo‘yicha narx -->
             <section v-if="typePrices.length" class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">

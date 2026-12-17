@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Sellers\SellerNotifier;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\SellerCertificate;
@@ -13,6 +14,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CertificateController extends Controller
 {
+    public function __construct(private SellerNotifier $notifier) {}
+
     public function index(): Response
     {
         return Inertia::render('Admin/Certificates', [
@@ -50,6 +53,7 @@ class CertificateController extends Controller
             'reviewed_at' => now(),
         ]);
         AuditLog::record('seller.certificate_'.$data['decision'], $certificate);
+        $this->notifier->notify($certificate->seller, $approve ? 'certificate_approved' : 'certificate_rejected', ['title' => $certificate->title, 'reason' => (string) $certificate->reject_reason]);
 
         return back();
     }

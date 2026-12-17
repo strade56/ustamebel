@@ -1154,5 +1154,10 @@
     "typeprice.placeholder": "сум",
     "certificate.reason": "Причина отказа: :reason",
     "admin.certs.reason": "Причина отказа (обязательна при отказе)",
-    "admin.certs.reason_ph": "Например: фото нечёткое, документ не читается"
+    "admin.certs.reason_ph": "Например: фото нечёткое, документ не читается",
+    "notices.title": "Уведомления",
+    "notices.mark_read": "Отметить все прочитанными",
+    "sellernotice.question": "Новый вопрос в вашем профиле: «:text». Ответьте — ответ увидят все.",
+    "sellernotice.certificate_approved": "Ваш сертификат подтверждён: :title. Теперь он виден в профиле.",
+    "sellernotice.certificate_rejected": "Ваш сертификат отклонён: :title. Причина: :reason"
 }

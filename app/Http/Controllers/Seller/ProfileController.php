@@ -10,6 +10,7 @@ use App\Models\PortfolioItem;
 use App\Models\Seller;
 use App\Models\SellerCertificate;
 use App\Models\SellerDocument;
+use App\Models\SellerNotice;
 use App\Models\SellerQuestion;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
@@ -60,6 +61,12 @@ class ProfileController extends Controller
             ]),
             'warrantyTerms' => $seller->warranty_terms,
             'social' => ['telegram' => $seller->telegram_username, 'instagram' => $seller->instagram_username],
+            'notices' => $seller->notices()->latest('id')->limit(20)->get()->map(fn (SellerNotice $n) => [
+                'id' => $n->id,
+                'text' => __("sellernotice.$n->kind", $n->params ?? []),
+                'date' => $n->created_at->format('d.m.Y H:i'),
+                'unread' => $n->read_at === null,
+            ]),
             'typePrices' => $seller->furnitureTypes->sortBy('sort')->map(fn (FurnitureType $t) => ['id' => $t->id, 'name' => $t->localizedName(), 'som' => ($from[$t->id] ?? null) ? intdiv((int) $from[$t->id], 100) : null])->values(),
             'lead' => ['min' => $seller->lead_days_min, 'max' => $seller->lead_days_max],
             'hours' => ['days' => $seller->work_days ?? [], 'from' => $seller->work_from, 'to' => $seller->work_to],
@@ -172,6 +179,14 @@ class ProfileController extends Controller
         AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => ['type_prices']]]);
 
         return back()->with('status', __('profile.saved'));
+    }
+
+    /** Barcha bildirishnomalarni o‘qilgan deb belgilaydi. */
+    public function noticesRead(Request $request): RedirectResponse
+    {
+        FeedController::seller($request)->notices()->whereNull('read_at')->update(['read_at' => now()]);
+
+        return back();
     }
 
     /** Xizmat hududlari va mebel turlari (lenta va Telegram xabarlari shunga qarab). */

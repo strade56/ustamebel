@@ -338,3 +338,13 @@ it('lets the master publish a starting price per specialty', function () {
     $this->put('/usta/profil/narxlar', ['prices' => [$typeId => null]])->assertSessionHasNoErrors();
     expect($spec()->pluck('from')->filter())->toBeEmpty();
 });
+
+it('notifies the master in the cabinet about questions and lets them mark all as read', function () {
+    $this->actingAs($this->buyer)->post("/ustalar/{$this->seller->id}/savol", ['body' => 'Kafolat necha oy?']);
+    $owner = User::find($this->seller->user_id);
+    $notices = fn () => collect($this->actingAs($owner)->get('/usta/profil')->viewData('page')['props']['notices']);
+
+    expect($notices())->toHaveCount(1)->and($notices()[0]['unread'])->toBeTrue()->and($notices()[0]['text'])->toContain('Kafolat necha oy?');
+    $this->post('/usta/bildirishnomalar/oqildi')->assertRedirect();
+    expect($notices()[0]['unread'])->toBeFalse();
+});

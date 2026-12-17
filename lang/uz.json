@@ -1154,5 +1154,10 @@
     "typeprice.placeholder": "so‘m",
     "certificate.reason": "Rad etilish sababi: :reason",
     "admin.certs.reason": "Rad etish sababi (rad etishda majburiy)",
-    "admin.certs.reason_ph": "Masalan: rasm xira, hujjat o‘qilmayapti"
+    "admin.certs.reason_ph": "Masalan: rasm xira, hujjat o‘qilmayapti",
+    "notices.title": "Bildirishnomalar",
+    "notices.mark_read": "Hammasini o‘qildi deb belgilash",
+    "sellernotice.question": "Profilingizda yangi savol: “:text”. Javob bering — javob profilda hammaga ko‘rinadi.",
+    "sellernotice.certificate_approved": "Sertifikatingiz tasdiqlandi: :title. Endi profilingizda ko‘rinadi.",
+    "sellernotice.certificate_rejected": "Sertifikatingiz rad etildi: :title. Sabab: :reason"
 }

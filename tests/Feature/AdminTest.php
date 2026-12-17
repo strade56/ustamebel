@@ -164,6 +164,7 @@ it('publishes a seller certificate only after moderator approval', function () {
     expect($reasonFor())->toBe('Rasm xira');
     $this->actingAs($this->mod)->post("/admin/sertifikatlar/{$cert->id}", ['decision' => 'approve'])->assertRedirect();
     expect($cert->fresh()->reject_reason)->toBeNull();
+    expect(collect($this->actingAs($owner)->get('/usta/profil')->viewData('page')['props']['notices'])->pluck('text')->join(' '))->toContain('Rasm xira')->toContain('tasdiqlandi');
     auth()->logout();
 
     expect($public())->toHaveCount(1)->and($public()[0]['title'])->toBe('Egger hamkori');
