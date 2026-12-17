@@ -12,6 +12,7 @@ use App\Models\SellerCertificate;
 use App\Models\SellerDocument;
 use App\Models\SellerNotice;
 use App\Models\SellerQuestion;
+use App\Models\SellerReport;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,6 +62,13 @@ class ProfileController extends Controller
             ]),
             'warrantyTerms' => $seller->warranty_terms,
             'social' => ['telegram' => $seller->telegram_username, 'instagram' => $seller->instagram_username],
+            // Shikoyat qiluvchi shaxsi va izohi ustaga ko‘rsatilmaydi: faqat sabab, sana va holat
+            'reports' => $seller->reports()->latest('id')->limit(20)->get()->map(fn (SellerReport $r) => [
+                'id' => $r->id,
+                'reason' => $r->reason,
+                'date' => $r->created_at?->format('d.m.Y'),
+                'status' => $r->status,
+            ]),
             'notices' => $seller->notices()->latest('id')->limit(20)->get()->map(fn (SellerNotice $n) => [
                 'id' => $n->id,
                 'text' => __("sellernotice.$n->kind", $n->params ?? []),

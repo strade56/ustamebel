@@ -1198,5 +1198,9 @@
     "masters.certified_only": "Faqat sertifikatlangan ustalar",
     "master.recommend": "Mijozlar tavsiyasi",
     "recommend.percent": ":p% mijoz ustani tavsiya qiladi",
-    "recommend.of": "jami :n ta sharh bo‘yicha; 4–5 baho tavsiya hisoblanadi"
+    "recommend.of": "jami :n ta sharh bo‘yicha; 4–5 baho tavsiya hisoblanadi",
+    "reports_history.title": "Shikoyatlar tarixi",
+    "reports_history.hint": "Profilingiz bo‘yicha tushgan shikoyatlar. Shikoyat qiluvchi va uning izohi ko‘rsatilmaydi; bu ro‘yxat faqat sizga ko‘rinadi.",
+    "reports_history.status.open": "Ko‘rib chiqilmoqda",
+    "reports_history.status.reviewed": "Ko‘rib chiqildi"
 }

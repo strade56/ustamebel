@@ -1198,5 +1198,9 @@
     "masters.certified_only": "Только мастера с сертификатами",
     "master.recommend": "Рекомендации клиентов",
     "recommend.percent": ":p% клиентов рекомендуют мастера",
-    "recommend.of": "по :n отзывам; оценки 4–5 считаются рекомендацией"
+    "recommend.of": "по :n отзывам; оценки 4–5 считаются рекомендацией",
+    "reports_history.title": "История жалоб",
+    "reports_history.hint": "Жалобы на ваш профиль. Автор и его комментарий не показываются; список виден только вам.",
+    "reports_history.status.open": "На рассмотрении",
+    "reports_history.status.reviewed": "Рассмотрена"
 }

@@ -23,6 +23,7 @@ const props = defineProps<{
     types: number[];
     allDistricts: Option[];
     allTypes: Option[];
+    reports: { id: number; reason: string; date: string; status: 'open' | 'reviewed' }[];
     notices: { id: number; text: string; date: string; unread: boolean }[];
     typePrices: { id: number; name: string; som: number | null }[];
     social: { telegram: string | null; instagram: string | null };
@@ -234,6 +235,19 @@ function removePhoto(id: number) {
                     <li v-for="n in notices" :key="n.id" class="flex flex-col gap-0.5 border-t border-sand-200 pt-2 first:border-0 first:pt-0">
                         <span :class="n.unread ? 'font-semibold' : 'muted'" class="text-[14px]">{{ n.text }}</span>
                         <span class="muted text-[12px]">{{ n.date }}</span>
+                    </li>
+                </ul>
+            </section>
+
+            <!-- Shikoyatlar tarixi -->
+            <section v-if="reports.length" class="card flex flex-col gap-3 px-6 py-[22px] max-lg:px-4">
+                <h2 class="text-[19px]">{{ trans('reports_history.title') }}</h2>
+                <p class="muted text-[13px]">{{ trans('reports_history.hint') }}</p>
+                <ul class="flex flex-col gap-2">
+                    <li v-for="r in reports" :key="r.id" class="flex flex-wrap items-center gap-2 border-t border-sand-200 pt-2 first:border-0 first:pt-0">
+                        <b class="text-[14px]">{{ trans(`report.reason.${r.reason}`) }}</b>
+                        <span class="muted text-[13px]">{{ r.date }}</span>
+                        <Badge :kind="r.status === 'reviewed' ? 'success' : 'warning'">{{ trans(`reports_history.status.${r.status}`) }}</Badge>
                     </li>
                 </ul>
             </section>

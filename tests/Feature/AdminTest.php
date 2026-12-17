@@ -141,6 +141,11 @@ it('lets a logged-in user report a master once, and moderators review it', funct
     $report = SellerReport::sole();
     $this->actingAs($mod)->post("/admin/shikoyatlar/{$report->id}/korildi")->assertRedirect();
     expect($report->fresh()->status)->toBe('reviewed')->and(AuditLog::where('event', 'report.reviewed')->count())->toBe(1);
+
+    // usta tarixni ko‘radi, lekin shikoyat qiluvchi va izohi ochilmaydi
+    $mine = $this->actingAs(User::find($seller->user_id))->get('/usta/profil')->viewData('page')['props']['reports'];
+    expect($mine)->toHaveCount(1)->and($mine[0])->toHaveKeys(['reason', 'date', 'status'])->and($mine[0]['status'])->toBe('reviewed')
+        ->and(json_encode($mine))->not->toContain('Avansni')->not->toContain('reporter');
 });
 
 it('publishes a seller certificate only after moderator approval', function () {
