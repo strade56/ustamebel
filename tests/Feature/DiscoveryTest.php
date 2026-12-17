@@ -88,7 +88,8 @@ it('filters masters by name and district', function () {
     $this->get('/ustalar?q='.urlencode(substr($s->brand_name, 0, 5)))->assertInertia(fn ($p) => $p
         ->where('masters', fn ($m) => collect($m)->contains('id', $s->id)));
     $this->get('/ustalar?district='.$s->district_id)->assertInertia(fn ($p) => $p
-        ->where('masters', fn ($m) => collect($m)->isNotEmpty() && collect($m)->every(fn ($x) => $x['district'] === $s->district->localizedName())));
+        ->where('masters', fn ($m) => collect($m)->contains('id', $s->id)
+            && collect($m)->every(fn ($x) => ($sel = Seller::with('serviceAreas')->find($x['id'])) && ($sel->district_id === $s->district_id || $sel->serviceAreas->contains('id', $s->district_id)))));
     $this->get('/ustalar?q=zzzz%25')->assertInertia(fn ($p) => $p->has('masters', 0));
 });
 
@@ -281,4 +282,22 @@ it('compares two to three verified masters side by side', function () {
     $this->get("/ustalar/solishtirish?id[]={$ids[0]}")->assertNotFound();
     $this->get('/ustalar/solishtirish')->assertNotFound();
     $this->get('/ustalar/solishtirish?id[]=abc&id[]=999999')->assertNotFound();
+});
+
+it('filters masters by furniture type and minimum rating', function () {
+    $s = Seller::where('status', 'verified')->with('furnitureTypes')->first();
+    $type = $s->furnitureTypes->first();
+    $other = FurnitureType::whereNotIn('id', $s->furnitureTypes->pluck('id'))->first();
+
+    $this->get('/ustalar?yonalish='.$type->id)->assertInertia(fn ($p) => $p->where('masters', fn ($m) => collect($m)->contains('id', $s->id)
+        && collect($m)->every(fn ($x) => Seller::find($x['id'])->furnitureTypes()->whereKey($type->id)->exists())));
+    if ($other) {
+        $this->get('/ustalar?yonalish='.$other->id)->assertInertia(fn ($p) => $p->where('masters', fn ($m) => ! collect($m)->contains('id', $s->id)));
+    }
+
+    $s->update(['rating_avg' => 4.6, 'rating_count' => 12]);
+    $this->get('/ustalar?reyting=4.5')->assertInertia(fn ($p) => $p->where('masters', fn ($m) => collect($m)->contains('id', $s->id) && collect($m)->every(fn ($x) => $x['rating'] >= 4.5)));
+    $s->update(['rating_avg' => 4.2]);
+    $this->get('/ustalar?reyting=4.5')->assertInertia(fn ($p) => $p->where('masters', fn ($m) => ! collect($m)->contains('id', $s->id)));
+    $this->get('/ustalar?reyting=abc')->assertOk();
 });

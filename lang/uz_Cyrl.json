@@ -1223,5 +1223,9 @@
     "review.reply_delete": "Жавобни ўчириш",
     "review.reply_delete_confirm": "Жавоб ўчирилсинми?",
     "usernotice.report_reviewed": "Сизнинг шикоятингиз (:seller) модератор томонидан кўриб чиқилди. Хабарингиз учун раҳмат.",
-    "usernotice.review_replied": ":seller сизнинг шарҳингизга жавоб берди: :url"
+    "usernotice.review_replied": ":seller сизнинг шарҳингизга жавоб берди: :url",
+    "masters.type": "Йўналиш",
+    "masters.all_types": "Барча йўналишлар",
+    "masters.rating": "Рейтинг",
+    "masters.any_rating": "Исталган"
 }

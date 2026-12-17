@@ -1223,5 +1223,9 @@
     "review.reply_delete": "Javobni o‘chirish",
     "review.reply_delete_confirm": "Javob o‘chirilsinmi?",
     "usernotice.report_reviewed": "Sizning shikoyatingiz (:seller) moderator tomonidan ko‘rib chiqildi. Xabaringiz uchun rahmat.",
-    "usernotice.review_replied": ":seller sizning sharhingizga javob berdi: :url"
+    "usernotice.review_replied": ":seller sizning sharhingizga javob berdi: :url",
+    "masters.type": "Yo‘nalish",
+    "masters.all_types": "Barcha yo‘nalishlar",
+    "masters.rating": "Reyting",
+    "masters.any_rating": "Istalgan"
 }

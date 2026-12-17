@@ -1223,5 +1223,9 @@
     "review.reply_delete": "Удалить ответ",
     "review.reply_delete_confirm": "Удалить ответ?",
     "usernotice.report_reviewed": "Ваша жалоба (:seller) рассмотрена модератором. Спасибо за обращение.",
-    "usernotice.review_replied": "Мастер :seller ответил на ваш отзыв: :url"
+    "usernotice.review_replied": "Мастер :seller ответил на ваш отзыв: :url",
+    "masters.type": "Направление",
+    "masters.all_types": "Все направления",
+    "masters.rating": "Рейтинг",
+    "masters.any_rating": "Любой"
 }

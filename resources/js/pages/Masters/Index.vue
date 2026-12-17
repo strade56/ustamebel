@@ -10,10 +10,13 @@ import Select from '@/components/ui/Select.vue';
 const props = defineProps<{
     masters: MasterSummary[];
     districts: { value: number; label: string }[];
-    filters: { q: string; district: number | ''; sort: string; certified: boolean };
+    types: { value: number; label: string }[];
+    filters: { q: string; district: number | ''; type: number | ''; rating: string; sort: string; certified: boolean };
 }>();
 
-const form = reactive({ q: props.filters.q, district: props.filters.district as number | string, sort: props.filters.sort, certified: props.filters.certified });
+const form = reactive({ q: props.filters.q, district: props.filters.district as number | string, sort: props.filters.sort, certified: props.filters.certified, type: props.filters.type as number | string, rating: props.filters.rating });
+const typeOptions = computed(() => [{ value: '', label: trans('masters.all_types') }, ...props.types]);
+const ratingOptions = computed(() => [{ value: '', label: trans('masters.any_rating') }, { value: '4', label: '★ 4+' }, { value: '4.5', label: '★ 4,5+' }]);
 const sorts = computed(() => ['rating', 'reviews', 'orders'].map((k) => ({ value: k, label: trans(`masters.sort.${k}`) })));
 const options = computed(() => [{ value: '', label: trans('masters.all_districts') }, ...props.districts]);
 
@@ -22,10 +25,10 @@ const picked = ref<number[]>([]);
 const toggle = (id: number) => (picked.value = picked.value.includes(id) ? picked.value.filter((x) => x !== id) : picked.value.length < 3 ? [...picked.value, id] : picked.value);
 const compareUrl = computed(() => `/ustalar/solishtirish?${picked.value.map((id) => `id[]=${id}`).join('&')}`);
 const go = () =>
-    router.get('/ustalar', { q: form.q || undefined, district: form.district || undefined, sort: form.sort === 'rating' ? undefined : form.sort, sertifikat: form.certified ? 1 : undefined }, { preserveState: true, preserveScroll: true, replace: true });
+    router.get('/ustalar', { q: form.q || undefined, district: form.district || undefined, sort: form.sort === 'rating' ? undefined : form.sort, sertifikat: form.certified ? 1 : undefined, yonalish: form.type || undefined, reyting: form.rating || undefined }, { preserveState: true, preserveScroll: true, replace: true });
 let timer: ReturnType<typeof setTimeout>;
 watch(() => form.q, () => { clearTimeout(timer); timer = setTimeout(go, 300); });
-watch(() => [form.district, form.sort, form.certified], go);
+watch(() => [form.district, form.sort, form.certified, form.type, form.rating], go);
 </script>
 
 <template>
@@ -43,6 +46,8 @@ watch(() => [form.district, form.sort, form.certified], go);
                 <input v-model="form.q" type="search" maxlength="60" class="inp" :placeholder="trans('masters.search_ph')" />
             </label>
             <Select v-model="form.district" :label="trans('request.district')" :options="options" />
+            <Select v-model="form.type" :label="trans('masters.type')" :options="typeOptions" />
+            <Select v-model="form.rating" :label="trans('masters.rating')" :options="ratingOptions" />
             <Select v-model="form.sort" :label="trans('masters.sort_by')" :options="sorts" />
             <label class="flex min-h-11 items-center gap-2 text-[14px] sm:col-span-3">
                 <input v-model="form.certified" type="checkbox" class="size-5" />
