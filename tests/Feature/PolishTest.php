@@ -81,3 +81,12 @@ it('renders friendly error pages and keeps audit_log append-only', function () {
     expect(fn () => $log->update(['event' => 'x']))->toThrow(LogicException::class)
         ->and(fn () => $log->delete())->toThrow(LogicException::class);
 });
+
+it('keeps the generated Cyrillic file clean: no stray apostrophes or mixed-script words', function () {
+    foreach (ptLang('uz_Cyrl') as $k => $v) {
+        expect($v)->not->toMatch('/(?<!ICan)[‘’]/u', $k);
+        foreach (preg_split('/[^\p{L}\p{N}]+/u', preg_replace('/:[a-z_]+/', '', $v)) as $w) {
+            expect(preg_match('/[A-Za-z]/', $w) && preg_match('/\p{Cyrillic}/u', $w))->toBeFalse("$k: $w");
+        }
+    }
+});

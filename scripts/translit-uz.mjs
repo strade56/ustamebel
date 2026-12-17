@@ -3,9 +3,10 @@
 // :placeholder va brend nomlari o‘zgarmaydi. Natijani ona tili egasi tekshirishi kerak (PLAN.md, ochiq savol 17).
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const KEEP = ['UstaMebel', 'Payme', 'Click', 'Telegram', 'Pro', 'SMS', 'PDF', 'STIR', 'LDSP', 'MDF', 'Egger', 'Blum', 'Humo', 'Uzcard', 'Visa', 'Up', 'Sandbox', 'MB'];
+const KEEP = ['UstaMebel', 'Payme', 'Click', 'Telegram', 'Pro', 'SMS', 'PDF', 'STIR', 'LDSP', 'MDF', 'Egger', 'Blum', 'Humo', 'Uzcard', 'Visa', 'Up', 'Sandbox', 'JPG', 'PNG', 'XLSX', 'ID', 'stub'];
 const PAIRS = [
     ['O‘', 'Ў'], ['o‘', 'ў'], ['G‘', 'Ғ'], ['g‘', 'ғ'],
+    ['Yo‘', 'Йў'], ['yo‘', 'йў'], ['Yu‘', 'Йў'], ['yu‘', 'йў'],
     ['Sh', 'Ш'], ['sh', 'ш'], ['Ch', 'Ч'], ['ch', 'ч'],
     ['Yo', 'Ё'], ['yo', 'ё'], ['Yu', 'Ю'], ['yu', 'ю'], ['Ya', 'Я'], ['ya', 'я'], ['Ye', 'Е'], ['ye', 'е'],
     ['’', 'ъ'],
@@ -16,7 +17,7 @@ const SINGLE = {
 };
 
 // Lotin imlosi bilan to‘g‘ri chiqmaydigan o‘zlashma so‘zlar (qo‘shimchasi bilan ham ishlaydi)
-const STEMS = [['escrow', 'эскроу'], ['Escrow', 'Эскроу'], ['smeta', 'смета'], ['Smeta', 'Смета']];
+const STEMS = [['escrow', 'эскроу'], ['Escrow', 'Эскроу'], ['smeta', 'смета'], ['Smeta', 'Смета'], ['navigatsiya', 'навигация'], ['Navigatsiya', 'Навигация'], ['ICan’ga', 'ICan’га']];
 
 function word(w) {
     if (KEEP.includes(w)) return w;
