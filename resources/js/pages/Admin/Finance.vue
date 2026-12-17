@@ -73,7 +73,7 @@ const num = (n: number) => String(n).replace('.', ',');
                 <div v-for="m in months" :key="m.label" class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
                     <span class="muted text-xs">{{ group(m.amount) }}</span>
                     <div class="w-full max-w-14 rounded-t-[6px] bg-accent" :style="{ height: `${Math.max(2, (m.amount / max) * 80)}%` }" />
-                    <span class="text-[13px] font-semibold">{{ trans(`date.month_short.${m.label}`) }}</span>
+                    <span class="text-[13px] font-semibold">{{ trans(`date.month_nom.${m.label}`) }}</span>
                 </div>
             </div>
         </section>

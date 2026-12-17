@@ -991,5 +991,17 @@
     "error.500.title": "Xatolik yuz berdi",
     "error.500.text": "Biz bilamiz va tuzatyapmiz. Pul harakati yarim holda qolmaydi — buyurtma holatini “Buyurtmalarim” da ko‘ring.",
     "error.503.title": "Texnik ishlar",
-    "error.503.text": "Tez orada qaytamiz. Buyurtmalaringiz va pullaringiz saqlanadi."
+    "error.503.text": "Tez orada qaytamiz. Buyurtmalaringiz va pullaringiz saqlanadi.",
+    "date.month_nom.1": "yan",
+    "date.month_nom.2": "fev",
+    "date.month_nom.3": "mar",
+    "date.month_nom.4": "apr",
+    "date.month_nom.5": "may",
+    "date.month_nom.6": "iyun",
+    "date.month_nom.7": "iyul",
+    "date.month_nom.8": "avg",
+    "date.month_nom.9": "sen",
+    "date.month_nom.10": "okt",
+    "date.month_nom.11": "noy",
+    "date.month_nom.12": "dek"
 }
