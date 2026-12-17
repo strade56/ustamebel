@@ -327,6 +327,19 @@ describe('telegram and timer', function () {
             ->and(collect($this->telegram->sent)->firstWhere('chat', '111')['text'])->not->toContain('alohida murojaat');
     });
 
+    it('skips the general feed telegram when the seller switched it off, but still sends a direct invitation', function () {
+        $this->akmal->user->update(['telegram_chat_id' => '111']);
+        $this->akmal->update(['notify_off' => ['requests']]);
+        $req = openRequest();
+
+        NotifySellersOfRequest::dispatchSync($req->id);
+        expect($this->telegram->sent)->toHaveCount(0);
+
+        $req->update(['invited_seller_id' => $this->akmal->id]);
+        NotifySellersOfRequest::dispatchSync($req->id);
+        expect($this->telegram->sent)->toHaveCount(1)->and($this->telegram->sent[0]['text'])->toContain('alohida murojaat');
+    });
+
     it('shows the invited flag in the seller card', function () {
         $req = openRequest();
         $req->update(['invited_seller_id' => $this->akmal->id]);

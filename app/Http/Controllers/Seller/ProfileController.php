@@ -48,6 +48,7 @@ class ProfileController extends Controller
                 'capacity' => $seller->monthly_capacity,
                 'warranty' => $seller->warranty_months,
                 'payoutEnabled' => $seller->canWithdraw(),
+                'telegram' => (bool) $seller->user->telegram_chat_id,
             ],
             'documents' => array_map(fn (string $type) => [
                 'type' => $type,
@@ -69,6 +70,7 @@ class ProfileController extends Controller
                 'date' => $r->created_at?->format('d.m.Y'),
                 'status' => $r->status,
             ]),
+            'notifyOn' => array_values(array_filter(Seller::NOTIFY_GROUPS, fn (string $g) => $seller->wantsTelegram($g))),
             'notices' => $seller->notices()->latest('id')->limit(20)->get()->map(fn (SellerNotice $n) => [
                 'id' => $n->id,
                 'text' => __("sellernotice.$n->kind", $n->params ?? []),
@@ -185,6 +187,16 @@ class ProfileController extends Controller
             }
         }
         AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => ['type_prices']]]);
+
+        return back()->with('status', __('profile.saved'));
+    }
+
+    /** Telegram bildirishnomalari: qaysi guruhlar yoqilgan (kabinetdagi ro‘yxat doim yoziladi). */
+    public function notifySettings(Request $request): RedirectResponse
+    {
+        $seller = FeedController::seller($request);
+        $data = $request->validate(['on' => ['present', 'array'], 'on.*' => ['string', Rule::in(Seller::NOTIFY_GROUPS)]]);
+        $seller->update(['notify_off' => array_values(array_diff(Seller::NOTIFY_GROUPS, $data['on'])) ?: null]);
 
         return back()->with('status', __('profile.saved'));
     }

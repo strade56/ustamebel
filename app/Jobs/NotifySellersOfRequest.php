@@ -36,6 +36,10 @@ class NotifySellersOfRequest implements ShouldQueue
             ->get();
 
         foreach ($sellers as $seller) {
+            // o‘chirib qo‘ygan usta umumiy lentadan xabar olmaydi; unga yuborilgan shaxsiy murojaat esa doim boradi
+            if ($seller->id !== $request->invited_seller_id && ! $seller->wantsTelegram('requests')) {
+                continue;
+            }
             $locale = $seller->user->locale;
             $budget = $request->budget_low_tiyin && $request->budget_high_tiyin
                 ? Money::range($request->budget_low_tiyin, $request->budget_high_tiyin, $locale)

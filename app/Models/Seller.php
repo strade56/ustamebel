@@ -18,6 +18,7 @@ class Seller extends Model
         'payout_enabled_at' => 'datetime',
         'rating_avg' => 'float',
         'work_days' => 'array',
+        'notify_off' => 'array',
     ];
 
     /** @return BelongsTo<User, $this> */
@@ -48,6 +49,14 @@ class Seller extends Model
     public function furnitureTypes(): BelongsToMany
     {
         return $this->belongsToMany(FurnitureType::class, 'seller_furniture_types')->withPivot('from_price_tiyin');
+    }
+
+    /** Telegram bildirishnoma guruhlari; kabinetdagi ro‘yxatga yozish doim ishlaydi. */
+    public const NOTIFY_GROUPS = ['requests', 'questions', 'certificates'];
+
+    public function wantsTelegram(string $group): bool
+    {
+        return ! in_array($group, $this->notify_off ?? [], true);
     }
 
     /** @return HasMany<SellerReport, $this> */

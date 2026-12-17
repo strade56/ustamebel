@@ -16,7 +16,7 @@ const props = defineProps<{
     profile: {
         name: string; initials: string; color: string | null; verified: boolean; status: string;
         rating: number; reviews: number; orders: number; since: number | null;
-        owner: string | null; phone: string; address: string | null; capacity: string | null; warranty: number; payoutEnabled: boolean;
+        owner: string | null; phone: string; address: string | null; capacity: string | null; warranty: number; payoutEnabled: boolean; telegram: boolean;
     };
     documents: { type: string; status: DocStatus; detail: string | null; note: string | null }[];
     areas: number[];
@@ -24,6 +24,7 @@ const props = defineProps<{
     allDistricts: Option[];
     allTypes: Option[];
     reports: { id: number; reason: string; date: string; status: 'open' | 'reviewed' }[];
+    notifyOn: string[];
     notices: { id: number; text: string; date: string; unread: boolean }[];
     typePrices: { id: number; name: string; som: number | null }[];
     social: { telegram: string | null; instagram: string | null };
@@ -98,6 +99,9 @@ function uploadPhoto(e: Event) {
 }
 const cert = useForm({ title: '', issuer: '', year: '' as string | number, file: null as File | null });
 const sendCert = () => cert.post('/usta/sertifikatlar', { forceFormData: true, preserveScroll: true, onSuccess: () => cert.reset() });
+const NOTIFY = ['requests', 'questions', 'certificates'];
+const notify = useForm({ on: [...props.notifyOn] });
+const saveNotify = () => notify.put('/usta/bildirishnomalar/sozlamalar', { preserveScroll: true });
 const unread = computed(() => props.notices.filter((n) => n.unread).length);
 const markRead = () => router.post('/usta/bildirishnomalar/oqildi', {}, { preserveScroll: true });
 const tp = useForm({ prices: Object.fromEntries(props.typePrices.map((t) => [t.id, t.som ?? ''])) as Record<number, number | string | null> });
@@ -250,6 +254,19 @@ function removePhoto(id: number) {
                         <Badge :kind="r.status === 'reviewed' ? 'success' : 'warning'">{{ trans(`reports_history.status.${r.status}`) }}</Badge>
                     </li>
                 </ul>
+            </section>
+
+            <!-- Bildirishnoma sozlamalari -->
+            <section class="card flex flex-col gap-3 px-6 py-[22px] max-lg:px-4">
+                <h2 class="text-[19px]">{{ trans('notices.settings') }}</h2>
+                <p class="muted text-[13px]">{{ trans(profile.telegram ? 'notices.settings_hint' : 'notices.settings_no_tg') }}</p>
+                <form class="flex flex-col gap-2" @submit.prevent="saveNotify">
+                    <label v-for="g in NOTIFY" :key="g" class="flex min-h-11 items-center gap-2 text-[14px]">
+                        <input v-model="notify.on" type="checkbox" :value="g" class="size-5" />
+                        {{ trans(`notices.group.${g}`) }}
+                    </label>
+                    <button type="submit" class="btn btn-p h-11 self-start" :disabled="notify.processing">{{ trans('action.save') }}</button>
+                </form>
             </section>
 
             <!-- Mutaxassislik bo‘yicha narx -->

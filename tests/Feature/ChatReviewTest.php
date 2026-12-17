@@ -11,6 +11,7 @@ use App\Models\Seller;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Telegram\TelegramNotifier;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -434,4 +435,32 @@ it('shows the real escrow split on the master pay-guarantee section', function (
 
     Setting::put('escrow_split_bps', [2000, 6000, 2000]);
     expect($shares())->toBe([20, 60, 20]);
+});
+
+it('lets the master switch off telegram notification groups but keeps the cabinet list', function () {
+    $owner = User::find($this->seller->user_id);
+    $owner->update(['telegram_chat_id' => 555111]);
+    $sent = [];
+    app()->instance(TelegramNotifier::class, new class($sent) implements TelegramNotifier
+    {
+        public function __construct(public array &$log) {}
+
+        public function send(string $chatId, string $text): void
+        {
+            $this->log[] = $text;
+        }
+    });
+    $ask = fn (string $t) => $this->actingAs($this->buyer)->post("/ustalar/{$this->seller->id}/savol", ['body' => $t]);
+
+    $ask('Birinchi savol matni');
+    expect($sent)->toHaveCount(1);
+
+    $this->actingAs($owner)->put('/usta/bildirishnomalar/sozlamalar', ['on' => ['requests']])->assertSessionHasNoErrors();
+    expect($this->seller->fresh()->notify_off)->toBe(['questions', 'certificates']);
+    $ask('Ikkinchi savol matni');
+    expect($sent)->toHaveCount(1)->and($this->seller->notices()->count())->toBe(2); // Telegram jim, kabinetda yozilgan
+
+    $this->actingAs($owner)->put('/usta/bildirishnomalar/sozlamalar', ['on' => ['xato']])->assertSessionHasErrors('on.0');
+    $this->put('/usta/bildirishnomalar/sozlamalar', ['on' => ['requests', 'questions', 'certificates']]);
+    expect($this->seller->fresh()->notify_off)->toBeNull();
 });
