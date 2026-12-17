@@ -1071,5 +1071,19 @@
     "admin.certs.approve": "Tasdiqlash",
     "admin.certs.reject": "Rad etish",
     "master.prices": "Xizmat narxlari",
-    "master.prices_note": "Narxlar shu usta bilan tasdiqlangan haqiqiy buyurtmalar asosida hisoblangan."
+    "master.prices_note": "Narxlar shu usta bilan tasdiqlangan haqiqiy buyurtmalar asosida hisoblangan.",
+    "question.title": "Savol-javob",
+    "question.empty": "Hozircha javob berilgan savollar yo‘q.",
+    "question.label": "Ustaga savolingiz",
+    "question.submit": "Savol yuborish",
+    "question.login": "Savol berish uchun kiring",
+    "question.sent": "Savol yuborildi. Usta javob bergach, shu yerda ko‘rinadi.",
+    "question.own": "O‘zingizning profilingizga savol bera olmaysiz.",
+    "question.limit": "Javobsiz savollaringiz ko‘p. Usta javob berishini kuting.",
+    "question.cabinet": "Xaridorlar savollari",
+    "question.cabinet_hint": "Javob bergan savolingiz profilingizda hammaga ko‘rinadi.",
+    "question.answer": "Javob berish",
+    "question.answer_ph": "Javobingiz",
+    "question.delete": "Savolni o‘chirish",
+    "question.delete_confirm": "Savol o‘chirilsinmi?"
 }

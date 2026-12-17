@@ -195,3 +195,22 @@ it('derives master prices from confirmed orders only', function () {
     expect($prices())->toHaveCount(1)
         ->and($prices()[0]['min'])->toBe($this->order->total_tiyin)->and($prices()[0]['max'])->toBe($this->order->total_tiyin)->and($prices()[0]['count'])->toBe(1);
 });
+
+it('shows a question publicly only after the master answers it', function () {
+    $url = "/ustalar/{$this->seller->id}";
+    $public = fn () => collect($this->get($url)->viewData('page')['props']['questions']);
+
+    $this->actingAs($this->buyer)->post("$url/savol", ['body' => 'Kafolat necha oy?'])->assertSessionHasNoErrors();
+    expect($public())->toHaveCount(0);
+    $this->post("$url/savol", ['body' => 'x'])->assertSessionHasErrors('body');
+
+    $q = $this->seller->questions()->first();
+    $this->put("/usta/savollar/{$q->id}", ['answer' => '24 oy'])->assertForbidden(); // xaridor javob bera olmaydi
+
+    $this->actingAs(User::find($this->seller->user_id))->put("/usta/savollar/{$q->id}", ['answer' => '24 oy'])->assertRedirect();
+    expect($public())->toHaveCount(1)->and($public()[0]['answer'])->toBe('24 oy');
+
+    $this->actingAs(User::find($this->seller->user_id))->post("$url/savol", ['body' => 'O‘zimga savol'])->assertSessionHasErrors('body');
+    auth()->logout();
+    $this->post("$url/savol", ['body' => 'Mehmon savoli'])->assertRedirect('/kirish');
+});

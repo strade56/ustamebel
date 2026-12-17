@@ -13,6 +13,7 @@ import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
 
 const props = defineProps<{
     reviewOrderId: number | null;
+    questions: { id: number; body: string; answer: string; date: string }[];
     prices: { type: string; min: number; max: number; count: number }[];
     certificates: { id: number; title: string; issuer: string | null; year: number | null; url: string }[];
     filters: { stars: number | null; photos: boolean };
@@ -27,6 +28,9 @@ const total = computed(() => props.distribution.reduce((a, d) => a + d.count, 0)
 // Sharh filtri: faqat sharhlar ro‘yxati qayta yuklanadi, sahifa joyida qoladi
 const filter = (stars: number | null, photos: boolean) =>
     router.get(window.location.pathname, { baho: stars ?? undefined, foto: photos ? 1 : undefined }, { only: ['reviews', 'filters'], preserveState: true, preserveScroll: true, replace: true });
+const ask = useForm({ body: '' });
+const asked = ref(false);
+const sendQuestion = () => ask.post(`/ustalar/${props.master.id}/savol`, { preserveScroll: true, onSuccess: () => { asked.value = true; ask.reset(); } });
 const REASONS = ['fraud', 'off_platform', 'quality', 'fake_reviews', 'other'];
 const reporting = ref(false);
 const sent = ref(false);
@@ -173,6 +177,26 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                     <Badge v-for="t in r.tags" :key="t" kind="wood">{{ trans(`review.tag.${t}`) }}</Badge>
                 </div>
             </article>
+        </section>
+
+        <section class="flex flex-col gap-3.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('question.title') }}</h2>
+            <article v-for="q in questions" :key="q.id" class="card flex flex-col gap-2 p-5">
+                <b>{{ q.body }}</b>
+                <p>{{ q.answer }}</p>
+                <span class="muted text-[13px]">{{ q.date }}</span>
+            </article>
+            <p v-if="!questions.length" class="muted">{{ trans('question.empty') }}</p>
+            <p v-if="asked" class="text-[14px] text-success" role="status">{{ trans('question.sent') }}</p>
+            <form v-else-if="$page.props.auth?.user" class="flex flex-col gap-2 lg:max-w-[560px]" @submit.prevent="sendQuestion">
+                <label class="flex flex-col gap-1.5">
+                    <span class="lbl">{{ trans('question.label') }}</span>
+                    <textarea v-model="ask.body" rows="2" maxlength="500" required class="inp h-auto py-3" />
+                </label>
+                <p v-if="ask.errors.body" class="text-[13px] text-danger" role="alert">{{ ask.errors.body }}</p>
+                <button type="submit" class="btn btn-s h-11 self-start" :disabled="ask.processing">{{ trans('question.submit') }}</button>
+            </form>
+            <Link v-else href="/kirish" class="btn btn-s h-11 self-start">{{ trans('question.login') }}</Link>
         </section>
 
         <section v-if="similar.length" class="flex flex-col gap-3.5">

@@ -10,6 +10,7 @@ use App\Models\PortfolioItem;
 use App\Models\Seller;
 use App\Models\SellerCertificate;
 use App\Models\SellerDocument;
+use App\Models\SellerQuestion;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,6 +51,11 @@ class ProfileController extends Controller
                 'detail' => $this->detail($seller, $type, $docs[$type] ?? null),
                 'note' => $docs[$type]->note ?? null,
             ], SellerDocument::TYPES),
+            'questions' => $seller->questions()->orderByRaw('answered_at is not null')->latest('id')->limit(50)->get()->map(fn (SellerQuestion $q) => [
+                'id' => $q->id,
+                'body' => $q->body,
+                'answer' => $q->answer,
+            ]),
             'certificates' => $seller->certificates()->with('media')->latest('id')->get()->map(fn (SellerCertificate $c) => [
                 'id' => $c->id,
                 'title' => $c->title,

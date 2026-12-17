@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import SellerLayout from '@/components/SellerLayout.vue';
 import Avatar from '@/components/ui/Avatar.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -23,6 +23,7 @@ const props = defineProps<{
     types: number[];
     allDistricts: Option[];
     allTypes: Option[];
+    questions: { id: number; body: string; answer: string | null }[];
     certificates: { id: number; title: string; issuer: string | null; year: number | null; status: 'pending' | 'approved' | 'rejected' }[];
     portfolio: { id: number; caption: string; typeId: number | null; url: string | null }[];
 }>();
@@ -90,6 +91,9 @@ function uploadPhoto(e: Event) {
 }
 const cert = useForm({ title: '', issuer: '', year: '' as string | number, file: null as File | null });
 const sendCert = () => cert.post('/usta/sertifikatlar', { forceFormData: true, preserveScroll: true, onSuccess: () => cert.reset() });
+const replies = reactive<Record<number, string>>({});
+const reply = (id: number) => router.put(`/usta/savollar/${id}`, { answer: replies[id] }, { preserveScroll: true, onSuccess: () => delete replies[id] });
+const removeQuestion = (id: number) => confirm(trans('question.delete_confirm')) && router.delete(`/usta/savollar/${id}`, { preserveScroll: true });
 const removeCert = (id: number) => confirm(trans('certificate.delete_confirm')) && router.delete(`/usta/sertifikatlar/${id}`, { preserveScroll: true });
 function removePhoto(id: number) {
     if (confirm(trans('profile.portfolio_delete_confirm'))) router.delete(`/usta/portfolio/${id}`, { preserveScroll: true });
@@ -201,6 +205,23 @@ function removePhoto(id: number) {
                     </div>
                 </section>
             </div>
+
+            <!-- Savol-javob -->
+            <section v-if="questions.length" class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">
+                <h2 class="text-[19px]">{{ trans('question.cabinet') }}</h2>
+                <p class="muted text-[13px]">{{ trans('question.cabinet_hint') }}</p>
+                <div v-for="q in questions" :key="q.id" class="flex flex-col gap-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <b class="text-[14px]">{{ q.body }}</b>
+                        <button type="button" class="ib size-8 shrink-0" :aria-label="trans('question.delete')" @click="removeQuestion(q.id)"><Icon name="trash" :size="16" /></button>
+                    </div>
+                    <p v-if="q.answer" class="muted text-[14px]">{{ q.answer }}</p>
+                    <form v-else class="flex flex-col gap-2 sm:flex-row" @submit.prevent="reply(q.id)">
+                        <input v-model="replies[q.id]" class="inp flex-1" maxlength="1000" required :placeholder="trans('question.answer_ph')" />
+                        <button type="submit" class="btn btn-p h-11">{{ trans('question.answer') }}</button>
+                    </form>
+                </div>
+            </section>
 
             <!-- Sertifikatlar -->
             <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">

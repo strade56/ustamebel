@@ -13,6 +13,7 @@ use App\Http\Controllers\DisputeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\MasterProfileController;
+use App\Http\Controllers\MasterQuestionController;
 use App\Http\Controllers\MasterReportController;
 use App\Http\Controllers\Measurer\TaskController as MeasurerTaskController;
 use App\Http\Controllers\OrderController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Seller\FinanceController;
 use App\Http\Controllers\Seller\OfferController;
 use App\Http\Controllers\Seller\OrderController as SellerOrderController;
 use App\Http\Controllers\Seller\ProfileController;
+use App\Http\Controllers\Seller\QuestionController as SellerQuestionController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\TelegramController;
 use App\Http\Controllers\Webhooks\ClickController;
@@ -37,6 +39,7 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/ustalar', MasterController::class)->name('masters.index');
 Route::get('/ustalar/{seller}', MasterProfileController::class)->whereNumber('seller')->name('masters.show');
 Route::post('/ustalar/{seller}/shikoyat', MasterReportController::class)->whereNumber('seller')->middleware(['auth', 'throttle:5,1'])->name('masters.report');
+Route::post('/ustalar/{seller}/savol', MasterQuestionController::class)->whereNumber('seller')->middleware(['auth', 'throttle:10,1'])->name('masters.question');
 Route::get('/ustalar/{seller}/sertifikat/{certificate}', [MasterProfileController::class, 'certificateFile'])->whereNumber(['seller', 'certificate'])->middleware('throttle:120,1')->name('masters.certificate');
 Route::get('/ustalar/{seller}/sharh-rasm/{media}', [MasterProfileController::class, 'reviewPhoto'])->whereNumber(['seller', 'media'])->middleware('throttle:120,1')->name('masters.review-photo');
 
@@ -90,6 +93,8 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::delete('/portfolio/{item}', [ProfileController::class, 'portfolioDestroy'])->middleware('throttle:30,1')->name('portfolio.destroy');
     Route::post('/sertifikatlar', [SellerCertificateController::class, 'store'])->middleware('throttle:20,1')->name('certificates.store');
     Route::delete('/sertifikatlar/{certificate}', [SellerCertificateController::class, 'destroy'])->middleware('throttle:30,1')->name('certificates.destroy');
+    Route::put('/savollar/{question}', [SellerQuestionController::class, 'answer'])->middleware('throttle:60,1')->name('questions.answer');
+    Route::delete('/savollar/{question}', [SellerQuestionController::class, 'destroy'])->middleware('throttle:60,1')->name('questions.destroy');
     Route::get('/telegram/ulash', [TelegramController::class, 'connect'])->name('telegram');
 });
 

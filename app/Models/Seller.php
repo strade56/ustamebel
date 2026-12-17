@@ -49,6 +49,12 @@ class Seller extends Model
         return $this->belongsToMany(FurnitureType::class, 'seller_furniture_types');
     }
 
+    /** @return HasMany<SellerQuestion, $this> */
+    public function questions(): HasMany
+    {
+        return $this->hasMany(SellerQuestion::class);
+    }
+
     /** @return HasMany<SellerCertificate, $this> */
     public function certificates(): HasMany
     {

@@ -9,6 +9,7 @@ use App\Models\PortfolioItem;
 use App\Models\Review;
 use App\Models\Seller;
 use App\Models\SellerCertificate;
+use App\Models\SellerQuestion;
 use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +52,12 @@ class MasterProfileController extends Controller
         return Inertia::render('Masters/Show', [
             'phone' => $phone,
             'prices' => $this->prices($seller),
+            'questions' => $seller->questions()->whereNotNull('answered_at')->latest('answered_at')->limit(20)->get()->map(fn (SellerQuestion $q) => [
+                'id' => $q->id,
+                'body' => $q->body,
+                'answer' => $q->answer,
+                'date' => $q->answered_at?->translatedFormat('j F Y'),
+            ]),
             'certificates' => $seller->certificates()->where('status', 'approved')->latest('id')->get()->map(fn (SellerCertificate $c) => [
                 'id' => $c->id,
                 'title' => $c->title,
