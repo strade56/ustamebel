@@ -1005,5 +1005,8 @@
     "date.month_nom.11": "ноя",
     "date.month_nom.12": "дек",
     "masters.count": "Проверенных мастеров: :n",
-    "masters.empty": "Пока нет проверенных мастеров."
+    "masters.empty": "Мастера не найдены.",
+    "masters.search": "Поиск",
+    "masters.search_ph": "Имя мастера или мастерской",
+    "masters.all_districts": "Все районы"
 }

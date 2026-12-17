@@ -1005,5 +1005,8 @@
     "date.month_nom.11": "ной",
     "date.month_nom.12": "дек",
     "masters.count": "Тасдиқланган усталар: :n",
-    "masters.empty": "Ҳозирча тасдиқланган усталар йўқ."
+    "masters.empty": "Усталар топилмади.",
+    "masters.search": "Қидирув",
+    "masters.search_ph": "Уста ёки устахона номи",
+    "masters.all_districts": "Барча туманлар"
 }

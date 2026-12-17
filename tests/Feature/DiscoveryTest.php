@@ -83,6 +83,15 @@ it('lists all verified masters on /ustalar', function () {
         ->where('masters.0.verified', true));
 });
 
+it('filters masters by name and district', function () {
+    $s = Seller::where('status', 'verified')->with('district')->first();
+    $this->get('/ustalar?q='.urlencode(substr($s->brand_name, 0, 5)))->assertInertia(fn ($p) => $p
+        ->where('masters', fn ($m) => collect($m)->contains('id', $s->id)));
+    $this->get('/ustalar?district='.$s->district_id)->assertInertia(fn ($p) => $p
+        ->where('masters', fn ($m) => collect($m)->isNotEmpty() && collect($m)->every(fn ($x) => $x['district'] === $s->district->localizedName())));
+    $this->get('/ustalar?q=zzzz%25')->assertInertia(fn ($p) => $p->has('masters', 0));
+});
+
 describe('kalkulyator sahifasi', function () {
     it('shows the wardrobe calculator with the formula from settings', function () {
         $this->get('/kalkulyator?w=3000&h=9999')->assertOk()->assertInertia(fn ($p) => $p->component('Calculator')
