@@ -10,12 +10,12 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
-/** "Muammo bor": nizo ochish, dalil qo‘shish, kelishib yopish. Moderator qarori — 9-bosqich. */
+/** "Muammo bor": nizo ochish, dalil qo‘shish, kelishib yopish va moderator qarori. */
 class DisputeService
 {
     public const SLA_HOURS = 48;
 
-    public function __construct(private OrderStateMachine $machine, private Ledger $ledger, private OrderNotifier $notifier) {}
+    public function __construct(private OrderStateMachine $machine, private Ledger $ledger, private OrderNotifier $notifier, private EscrowService $escrow) {}
 
     /**
      * @param  list<string>  $reasons
@@ -52,6 +52,61 @@ class DisputeService
             throw new OrderTransitionException($role ? 'order.error.transition' : 'order.error.role', $order->status, 'dispute.evidence');
         }
         $this->event($dispute, $user, $role, $body, $files);
+    }
+
+    /**
+     * Moderator qarori: full_refund (bekor), release (ustaga, buyurtma davom etadi) yoki partial (xaridorga $buyerTiyin, qolgani ustaga).
+     * Muzlatilgan escrow qoldig‘i to‘liq taqsimlanadi; asoslash ikki tomonga yuboriladi.
+     */
+    public function resolve(Dispute $dispute, User $moderator, string $decision, ?int $buyerTiyin, string $justification): void
+    {
+        DB::transaction(function () use ($dispute, $moderator, $decision, $buyerTiyin, $justification) {
+            $dispute = Dispute::whereKey($dispute->id)->lockForUpdate()->firstOrFail();
+            $order = $dispute->order()->firstOrFail();
+            if ($dispute->status === 'resolved' || $order->status !== 'disputed') {
+                throw new OrderTransitionException('order.error.transition', $order->status, 'dispute.resolve');
+            }
+            $escrow = $this->ledger->balance(Ledger::escrow($order->id));
+            $refund = match ($decision) {
+                'full_refund' => $escrow,
+                'release' => 0,
+                'partial' => (int) $buyerTiyin,
+                default => throw new OrderTransitionException('order.error.transition', $order->status, 'dispute.resolve'),
+            };
+            if ($decision === 'partial' && ($refund <= 0 || $refund >= $escrow)) {
+                throw new OrderTransitionException('dispute.error.split', $order->status, 'dispute.resolve');
+            }
+            $release = $escrow - $refund;
+
+            // Avval holat (escrow muzlatilishi shu yerda ochiladi), keyin pul
+            $to = $decision === 'full_refund' ? 'cancelled' : $this->machine->resumeStatus($order);
+            $this->machine->transition($order, $to, $moderator, 'dispute_resolved');
+            if ($refund > 0) {
+                $this->ledger->transfer("dispute:{$dispute->id}:refund", 'dispute.refund', Ledger::escrow($order->id), Ledger::REFUNDS, $refund, $order);
+            }
+            if ($release > 0) {
+                $this->escrow->payoutSeller($order, $release, "dispute:{$dispute->id}:release", 'dispute.release', $order, ['dispute' => $dispute->id]);
+            }
+            $dispute->update([
+                'status' => 'resolved', 'resolution' => $decision, 'refund_tiyin' => $refund, 'release_tiyin' => $release,
+                'justification' => $justification, 'resolved_by' => $moderator->id, 'resolved_at' => now(),
+            ]);
+            $this->event($dispute, $moderator, 'resolved', $justification, []);
+            AuditLog::record('dispute.resolved', $dispute, ['actor_id' => $moderator->id, 'meta' => ['order_id' => $order->id, 'decision' => $decision, 'refund' => $refund, 'release' => $release]]);
+            foreach ([$order->buyer, $order->seller->user] as $party) {
+                $this->notifier->send($party, $order, 'dispute_resolved', ['dispute' => (string) $dispute->number], sms: true);
+            }
+        });
+    }
+
+    /** Qaror muddatini 24 soatga uzaytirish. */
+    public function extend(Dispute $dispute, User $moderator): void
+    {
+        if ($dispute->status === 'resolved') {
+            throw new OrderTransitionException('order.error.transition', 'disputed', 'dispute.extend');
+        }
+        $dispute->update(['deadline_at' => $dispute->deadline_at->copy()->addHours(24), 'escalated_at' => $dispute->escalated_at ?? now()]);
+        AuditLog::record('dispute.extended', $dispute, ['actor_id' => $moderator->id]);
     }
 
     /** Xaridor: "Usta bilan kelishdik" — buyurtma nizodan oldingi holatga qaytadi, escrow ochiladi. */

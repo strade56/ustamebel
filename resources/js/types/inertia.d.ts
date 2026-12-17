@@ -21,6 +21,7 @@ export interface SharedProps {
     auth: { user: AuthUser | null };
     flash: { status?: string | null; error?: string | null };
     seller: SellerShared | null;
+    admin: { counts: { verification: number; disputes: number } } | null;
     [key: string]: unknown;
 }
 

@@ -1,0 +1,113 @@
+<script setup lang="ts">
+// Admin — nizolar: ochiq nizolar ro‘yxati, dalillar, qaror (to‘liq / qisman / chiqarish), uzaytirish.
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import { computed } from 'vue';
+import AdminLayout from '@/components/AdminLayout.vue';
+import { money, type Locale } from '@/lib/format';
+
+interface Row { id: number; number: string; status: string; hours: number; late: boolean; order: string; type: string; seller: string; frozen: number }
+interface FileRef { name: string; url: string; image: boolean }
+interface Detail {
+    id: number; number: string; stage: string; order: { number: string; type: string; total: number }; buyer: string; seller: string; openedAt: string;
+    frozen: number; hours: number; extended: boolean; reasons: string[]; description: string; buyerFiles: FileRef[]; sellerReply: string | null; sellerFiles: FileRef[];
+    chat: { mine: boolean; name: string; day: string; text: string | null }[]; chatCount: number;
+}
+const props = defineProps<{ rows: Row[]; frozenTotal: number; selected: Detail | null }>();
+const locale = computed(() => usePage().props.locale as Locale);
+
+const form = useForm({ decision: 'full_refund', buyer_som: '' as string | number, justification: '' });
+const frozenSom = computed(() => Math.floor((props.selected?.frozen ?? 0) / 100));
+const buyerSom = computed(() => Math.min(Number(form.buyer_som) || 0, frozenSom.value));
+const sellerSom = computed(() => frozenSom.value - buyerSom.value);
+const errors = computed(() => Object.values(form.errors));
+const hoursText = (h: number, late: boolean) => (late ? trans('verify.sla_late') : trans('dispute.admin.hours', { n: String(h) }));
+const go = (id: number) => router.get('/admin/nizolar', { nizo: id }, { preserveScroll: true, preserveState: false });
+const submit = () => props.selected && form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
+const extend = () => props.selected && router.post(`/admin/nizolar/${props.selected.id}/uzaytirish`, {}, { preserveScroll: true });
+const DECISIONS = ['full_refund', 'partial', 'release'] as const;
+</script>
+
+<template>
+    <Head :title="trans('dispute.admin.title')" />
+    <AdminLayout>
+        <div class="flex flex-col gap-1">
+            <h1 class="text-[34px] max-lg:text-[28px]">{{ trans('dispute.admin.title') }}</h1>
+            <p class="muted text-[15px]">{{ trans('dispute.admin.subtitle', { n: String(rows.length), sum: money(frozenTotal, locale) }) }}</p>
+        </div>
+
+        <div class="flex flex-wrap items-start gap-5">
+            <section class="flex min-w-0 max-w-[360px] flex-[1_1_280px] flex-col gap-2.5 max-lg:max-w-none">
+                <button v-for="r in rows" :key="r.id" type="button" class="card flex cursor-pointer flex-col gap-1.5 p-3.5 text-left" :class="selected?.id === r.id && '!border-accent bg-accent-50'" @click="go(r.id)">
+                    <div class="flex items-center justify-between gap-2">
+                        <b class="text-sm">{{ r.number }}</b>
+                        <span class="bdg" :class="r.late ? 'bg-danger-bg text-danger' : r.hours <= 12 ? 'bg-warning-tint text-walnut' : 'bg-sand-200 text-walnut'">{{ hoursText(r.hours, r.late) }}</span>
+                    </div>
+                    <span class="text-[13.5px]">{{ r.order }} · {{ r.type }}</span>
+                    <span class="muted text-[13px]">{{ r.seller }} · {{ money(r.frozen, locale) }}</span>
+                </button>
+                <p v-if="!rows.length" class="muted card p-5 text-center text-sm">{{ trans('dispute.admin.empty') }}</p>
+            </section>
+
+            <section v-if="selected" class="flex min-w-0 flex-[2_1_480px] flex-col gap-4">
+                <div class="card flex flex-col gap-3 p-[22px]">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl">{{ trans('dispute.admin.heading', { number: selected.number, stage: trans(`order.stage.${selected.stage}`) }) }}</h2>
+                            <p class="muted mt-1 text-[13.5px]">{{ selected.order.type }} #{{ selected.order.number }} · {{ money(selected.order.total, locale) }}</p>
+                            <p class="muted text-[13.5px]">{{ trans('dispute.admin.parties', { buyer: selected.buyer, seller: selected.seller, at: selected.openedAt }) }}</p>
+                        </div>
+                        <div class="rounded-btn bg-sand p-3 text-right">
+                            <span class="muted text-xs">{{ trans('dispute.admin.frozen') }}</span>
+                            <b class="block text-lg">{{ money(selected.frozen, locale) }}</b>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid gap-4 md:grid-cols-2">
+                    <div class="card flex flex-col gap-2.5 p-[18px]">
+                        <span class="sec">{{ trans('dispute.admin.buyer_side') }}</span>
+                        <p class="text-sm leading-normal">{{ selected.description }}</p>
+                        <div class="flex flex-wrap gap-1.5"><span v-for="r in selected.reasons" :key="r" class="bdg bg-sand-200 text-walnut">{{ trans(`dispute.reason.${r}`) }}</span></div>
+                        <div class="flex flex-wrap gap-2"><a v-for="f in selected.buyerFiles" :key="f.url" :href="f.url" target="_blank" class="text-[13px] font-semibold">{{ f.name }}</a></div>
+                    </div>
+                    <div class="card flex flex-col gap-2.5 p-[18px]">
+                        <span class="sec">{{ trans('dispute.admin.seller_side') }}</span>
+                        <p v-if="selected.sellerReply" class="text-sm leading-normal">{{ selected.sellerReply }}</p>
+                        <p v-else class="muted text-sm">{{ trans('dispute.admin.no_reply') }}</p>
+                        <div class="flex flex-wrap gap-2"><a v-for="f in selected.sellerFiles" :key="f.url" :href="f.url" target="_blank" class="text-[13px] font-semibold">{{ f.name }}</a></div>
+                    </div>
+                </div>
+
+                <div v-if="selected.chat.length" class="card flex flex-col gap-2 p-[18px]">
+                    <span class="sec">{{ trans('dispute.admin.chat', { n: String(selected.chat.length), total: String(selected.chatCount) }) }}</span>
+                    <p v-for="(m, i) in selected.chat" :key="i" class="text-sm leading-normal"><b>{{ m.name }}</b> <span class="muted">· {{ m.day }}</span> — {{ m.text }}</p>
+                </div>
+
+                <form class="card flex flex-col gap-3.5 p-[22px]" @submit.prevent="submit">
+                    <span class="sec">{{ trans('dispute.admin.decision') }}</span>
+                    <label v-for="d in DECISIONS" :key="d" class="flex cursor-pointer items-start gap-3 rounded-btn border p-3.5" :class="form.decision === d ? 'border-accent bg-accent-50' : 'border-line'">
+                        <input v-model="form.decision" type="radio" name="decision" :value="d" class="mt-1 size-[18px] accent-accent" />
+                        <span class="flex flex-1 flex-col gap-1">
+                            <b class="text-[15px]">{{ trans(`dispute.admin.d.${d}`) }}</b>
+                            <span class="muted text-[13px]">{{ trans(`dispute.admin.d.${d}_sub`, { sum: money(selected.frozen, locale) }) }}</span>
+                            <span v-if="d === 'partial' && form.decision === 'partial'" class="mt-1.5 grid grid-cols-2 gap-2">
+                                <span class="flex flex-col gap-1"><span class="lbl">{{ trans('dispute.admin.to_buyer') }}</span><input v-model="form.buyer_som" type="number" min="1" :max="frozenSom - 1" class="inp" /></span>
+                                <span class="flex flex-col gap-1"><span class="lbl">{{ trans('dispute.admin.to_seller') }}</span><input :value="sellerSom" readonly class="inp bg-sand" tabindex="-1" /></span>
+                            </span>
+                        </span>
+                    </label>
+                    <div class="flex flex-col gap-2">
+                        <label for="just" class="lbl">{{ trans('dispute.admin.justification') }}</label>
+                        <textarea id="just" v-model="form.justification" rows="4" maxlength="2000" class="inp h-auto py-3" />
+                    </div>
+                    <p v-for="e in errors" :key="e" role="alert" class="text-[13px] text-danger">{{ e }}</p>
+                    <div class="flex flex-wrap gap-2.5">
+                        <button type="submit" class="btn btn-p" :disabled="form.processing">{{ trans('dispute.admin.submit') }}</button>
+                        <button type="button" class="btn btn-s" :disabled="selected.extended" @click="extend">{{ trans('dispute.admin.extend') }}</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </AdminLayout>
+</template>

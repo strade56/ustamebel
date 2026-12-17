@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
+use App\Http\Controllers\Admin\FinanceController as AdminFinanceController;
+use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
+use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
 use App\Http\Controllers\Auth\PhoneLoginController;
 use App\Http\Controllers\CalculatorController;
 use App\Http\Controllers\ChatController;
@@ -111,3 +115,20 @@ Route::post('/chiqish', [PhoneLoginController::class, 'destroy'])->middleware('a
 if (! app()->isProduction()) {
     Route::get('/ui', fn () => Inertia::render('Ui'))->name('ui');
 }
+
+// Admin (moderator / admin)
+Route::middleware(['auth', 'role:moderator|admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', fn () => to_route('admin.verification'))->name('home');
+    Route::get('/tekshirish', [AdminVerificationController::class, 'index'])->name('verification');
+    Route::post('/tekshirish/{seller}/tasdiq', [AdminVerificationController::class, 'approve'])->middleware('throttle:30,1')->name('verification.approve');
+    Route::post('/tekshirish/{seller}/qoshimcha', [AdminVerificationController::class, 'info'])->middleware('throttle:30,1')->name('verification.info');
+    Route::post('/tekshirish/{seller}/rad', [AdminVerificationController::class, 'reject'])->middleware('throttle:30,1')->name('verification.reject');
+    Route::get('/hujjat/{media}', [AdminVerificationController::class, 'file'])->name('verification.file');
+    Route::get('/nizolar', [AdminDisputeController::class, 'index'])->name('disputes');
+    Route::post('/nizolar/{dispute}/qaror', [AdminDisputeController::class, 'resolve'])->middleware('throttle:30,1')->name('disputes.resolve');
+    Route::post('/nizolar/{dispute}/uzaytirish', [AdminDisputeController::class, 'extend'])->middleware('throttle:30,1')->name('disputes.extend');
+    Route::get('/moliya', [AdminFinanceController::class, 'index'])->name('finance');
+    Route::get('/moliya/eksport.xlsx', [AdminFinanceController::class, 'export'])->middleware('throttle:10,1')->name('finance.export');
+    Route::get('/sozlamalar', [AdminSettingsController::class, 'index'])->name('settings');
+    Route::post('/sozlamalar', [AdminSettingsController::class, 'update'])->middleware('throttle:30,1')->name('settings.update');
+});

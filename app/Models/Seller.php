@@ -14,6 +14,7 @@ class Seller extends Model
 
     protected $casts = [
         'verified_at' => 'datetime',
+        'submitted_at' => 'datetime',
         'payout_enabled_at' => 'datetime',
         'rating_avg' => 'float',
     ];

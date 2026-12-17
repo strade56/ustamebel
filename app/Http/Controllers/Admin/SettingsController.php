@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Plan;
+use App\Models\Setting;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Platforma sozlamalari: escrow ulushlari, tarif komissiyalari, lid narxlari. shortcut: kalkulyator formulasi tahriri keyin. */
+class SettingsController extends Controller
+{
+    public function index(): Response
+    {
+        return Inertia::render('Admin/Settings', [
+            'split' => array_map(fn ($v) => $v / 100, Setting::get('escrow_split_bps', [3000, 5000, 2000])),
+            'plans' => Plan::orderBy('price_tiyin')->get()->map(fn (Plan $p) => ['id' => $p->id, 'code' => $p->code, 'commission' => $p->commission_bps / 100]),
+            'leads' => Setting::get('lead_price_matrix', []),
+        ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'split' => ['required', 'array', 'size:3'],
+            'split.*' => ['required', 'numeric', 'min:0', 'max:100'],
+            'plans' => ['required', 'array'],
+            'plans.*.id' => ['required', 'integer', 'exists:plans,id'],
+            'plans.*.commission' => ['required', 'numeric', 'min:0', 'max:30'],
+            'leads' => ['required', 'array', 'min:1'],
+            'leads.*.max_budget' => ['nullable', 'integer', 'min:1'],
+            'leads.*.price' => ['required', 'integer', 'min:0', 'max:1000000'],
+        ]);
+        $bps = array_map(fn ($v) => (int) round($v * 100), $data['split']);
+        if (array_sum($bps) !== 10_000) {
+            return back()->withErrors(['split' => __('admin.settings.split_sum')]);
+        }
+        DB::transaction(function () use ($data, $bps) {
+            Setting::put('escrow_split_bps', $bps);
+            Setting::put('lead_price_matrix', array_map(fn ($r) => ['max_budget' => $r['max_budget'] ?? null, 'price' => (int) $r['price']], array_values($data['leads'])));
+            foreach ($data['plans'] as $p) {
+                Plan::whereKey($p['id'])->update(['commission_bps' => (int) round($p['commission'] * 100)]);
+            }
+            AuditLog::record('settings.plans_updated', null, ['actor_id' => request()->user()?->id]);
+        });
+
+        return back()->with('status', __('admin.settings.saved'));
+    }
+}

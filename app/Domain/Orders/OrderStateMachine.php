@@ -158,6 +158,12 @@ class OrderStateMachine
         return $kinds->contains('photo') && $kinds->contains('act_pdf');
     }
 
+    /** Nizodan keyin buyurtma davom etadigan holat: nizodan oldingisidan keyingisi. */
+    public function resumeStatus(Order $order): string
+    {
+        return $this->next((string) $order->status_before_dispute) ?? (string) $order->status_before_dispute;
+    }
+
     private function next(string $status): ?string
     {
         $i = array_search($status, self::FLOW, true);

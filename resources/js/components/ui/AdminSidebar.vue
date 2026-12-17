@@ -14,8 +14,6 @@ const items = computed<NavItem[]>(() => [
     { href: '/admin/tekshirish', label: trans('admin.nav.verification'), icon: 'verified', badge: props.counts?.verification, badgeTone: 'accent' },
     { href: '/admin/nizolar', label: trans('admin.nav.disputes'), icon: 'scale', badge: props.counts?.disputes, badgeTone: 'danger' },
     { href: '/admin/moliya', label: trans('admin.nav.finance'), icon: 'chart' },
-    { href: '/admin/buyurtmalar', label: trans('admin.nav.orders'), icon: 'box' },
-    { href: '/admin/ustalar', label: trans('admin.nav.sellers'), icon: 'user' },
     { href: '/admin/sozlamalar', label: trans('admin.nav.settings'), icon: 'gear' },
 ]);
 </script>

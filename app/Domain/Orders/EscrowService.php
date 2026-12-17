@@ -9,6 +9,7 @@ use App\Models\OrderStage;
 use App\Models\Payment;
 use App\Models\User;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -155,6 +156,17 @@ class EscrowService
     public function release(Order $order, OrderStage $stage): void
     {
         $amount = (int) $stage->amount_tiyin;
+        $fee = $this->payoutSeller($order, $amount, "stage:{$stage->id}:released", 'stage.released', $stage, ['order_id' => $order->id]);
+        AuditLog::record('order.stage_released', $order, ['meta' => ['stage' => $stage->code, 'amount' => $amount, 'fee' => $fee]]);
+    }
+
+    /**
+     * Escrowdan ustaga `amount` (komissiyasi bilan) — bosqich va nizo qarori uchun umumiy. Komissiyani qaytaradi.
+     *
+     * @param  array<string, mixed>  $meta
+     */
+    public function payoutSeller(Order $order, int $amount, string $key, string $type, Model $subject, array $meta = []): int
+    {
         $fee = intdiv($amount * $order->commission_bps + 5000, 10_000);
         $lines = [
             ['account' => Ledger::escrow($order->id), 'side' => Ledger::DEBIT, 'amount' => $amount],
@@ -163,14 +175,15 @@ class EscrowService
         if ($fee > 0) {
             $lines[] = ['account' => Ledger::COMMISSION, 'side' => Ledger::CREDIT, 'amount' => $fee];
         }
-        $this->ledger->post("stage:{$stage->id}:released", 'stage.released', $lines, $stage, ['order_id' => $order->id]);
-        AuditLog::record('order.stage_released', $order, ['meta' => ['stage' => $stage->code, 'amount' => $amount, 'fee' => $fee]]);
+        $this->ledger->post($key, $type, $lines, $subject, $meta);
         $seller = $order->seller->user;
         $this->notifier->send($seller, $order, 'released', ['amount' => Money::format($amount - $fee, $seller->locale)]);
+
+        return $fee;
     }
 
     /** Escrowdagi butun qoldiq xaridorga qaytariladi (provayderda qaytarish — alohida jarayon). */
-    private function refundAll(Order $order): void
+    public function refundAll(Order $order): void
     {
         $left = $this->ledger->balance(Ledger::escrow($order->id));
         if ($left > 0) {

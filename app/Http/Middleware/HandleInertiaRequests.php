@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Dispute;
 use App\Models\Order;
 use App\Models\Seller;
 use App\Models\ServiceRequest;
@@ -30,6 +31,13 @@ class HandleInertiaRequests extends Middleware
             ],
             // Sotuvchi kabineti yon paneli uchun (faqat sotuvchida)
             'seller' => fn () => $user?->seller ? $this->seller($user->seller) : null,
+            // Admin yon paneli hisoblagichlari (faqat moderator/admin)
+            'admin' => fn () => $user?->hasAnyRole(['moderator', 'admin']) ? [
+                'counts' => [
+                    'verification' => Seller::where('status', 'pending')->count(),
+                    'disputes' => Dispute::where('status', '!=', 'resolved')->count(),
+                ],
+            ] : null,
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
                 'error' => fn () => $request->session()->get('error'),

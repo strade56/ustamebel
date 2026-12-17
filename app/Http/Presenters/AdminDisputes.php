@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Http\Presenters;
+
+use App\Models\Dispute;
+use App\Models\DisputeEvent;
+use App\Models\Message;
+use App\Support\Dates;
+
+/** Admin-nizolar: ochiq nizolar (muddat bo‘yicha) va tanlangani. */
+class AdminDisputes
+{
+    /** @return array<string, mixed> */
+    public function build(?int $selected): array
+    {
+        $open = Dispute::with('order.seller.user', 'order.buyer', 'order.request.furnitureType', 'order.stages', 'stage')->where('status', '!=', 'resolved')->orderBy('deadline_at')->get();
+        $current = $open->firstWhere('id', $selected) ?? $open->first();
+
+        return [
+            'rows' => $open->map(fn (Dispute $d) => [
+                'id' => $d->id,
+                'number' => $d->number,
+                'status' => $d->status,
+                'hours' => (int) max(0, floor(now()->diffInMinutes($d->deadline_at, false) / 60)),
+                'late' => $d->deadline_at->isPast(),
+                'order' => $d->order->number,
+                'type' => $d->order->request->furnitureType->localizedName(),
+                'seller' => $d->order->seller->brand_name,
+                'frozen' => $d->frozen_tiyin,
+            ]),
+            'frozenTotal' => (int) $open->sum('frozen_tiyin'),
+            'selected' => $current ? $this->detail($current) : null,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function detail(Dispute $d): array
+    {
+        $o = $d->order;
+        $events = $d->events()->with('actor', 'media')->get();
+        $files = fn (DisputeEvent $e) => $e->getMedia('files')->map(fn ($m) => ['name' => $m->file_name, 'url' => route('orders.file', [$o->id, $m]), 'image' => str_starts_with((string) $m->mime_type, 'image/')])->values();
+        $reply = $events->where('type', 'seller_reply');
+        $chat = Message::where('order_id', $o->id)->latest('id')->limit(5)->get()->reverse()->values();
+
+        return [
+            'id' => $d->id,
+            'number' => $d->number,
+            'stage' => $d->order_stage_id ? $d->stage->code : (string) $o->status_before_dispute,
+            'order' => ['number' => $o->number, 'type' => $o->request->furnitureType->localizedName(), 'total' => $o->total_tiyin],
+            'buyer' => (string) $o->buyer->name,
+            'seller' => $o->seller->brand_name,
+            'openedAt' => Dates::moment($d->created_at->copy()->setTimezone(config('app.timezone'))),
+            'frozen' => $d->frozen_tiyin,
+            'hours' => (int) max(0, floor(now()->diffInMinutes($d->deadline_at, false) / 60)),
+            'extended' => $d->escalated_at !== null,
+            'reasons' => $d->reasons,
+            'description' => $d->description,
+            'buyerFiles' => $events->where('type', '!=', 'seller_reply')->flatMap($files)->values(),
+            'sellerReply' => $reply->map(fn (DisputeEvent $e) => $e->body)->filter()->implode("\n") ?: null,
+            'sellerFiles' => $reply->flatMap($files)->values(),
+            'chat' => $chat->map(fn (Message $m) => [
+                'mine' => $m->user_id === $o->buyer_id,
+                'name' => $m->user_id === $o->buyer_id ? (string) $o->buyer->name : $o->seller->brand_name,
+                'day' => Dates::day($m->created_at->copy()->setTimezone(config('app.timezone'))),
+                'text' => $m->body ?? $m->caption,
+            ]),
+            'chatCount' => Message::where('order_id', $o->id)->count(),
+        ];
+    }
+}

@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Domain\Sellers\SellerVerificationService;
+use App\Http\Controllers\Controller;
+use App\Http\Presenters\AdminVerification;
+use App\Models\Seller;
+use App\Models\SellerDocument;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class VerificationController extends Controller
+{
+    public function index(Request $request, AdminVerification $page): Response
+    {
+        return Inertia::render('Admin/Verification', $page->build((string) $request->query('tab', 'pending'), $request->integer('ariza') ?: null));
+    }
+
+    public function approve(Request $request, Seller $seller, SellerVerificationService $service): RedirectResponse
+    {
+        $service->approve($seller, $request->user(), $request->validate(['note' => ['nullable', 'string', 'max:1000']])['note'] ?? null);
+
+        return $this->done('verify.done.verified');
+    }
+
+    public function info(Request $request, Seller $seller, SellerVerificationService $service): RedirectResponse
+    {
+        $service->requestInfo($seller, $request->user(), $request->validate(['note' => ['required', 'string', 'max:1000']])['note']);
+
+        return $this->done('verify.done.needs_info');
+    }
+
+    public function reject(Request $request, Seller $seller, SellerVerificationService $service): RedirectResponse
+    {
+        $service->reject($seller, $request->user(), $request->validate(['note' => ['required', 'string', 'max:1000']])['note']);
+
+        return $this->done('verify.done.rejected');
+    }
+
+    /** Shaxsiy hujjat fayli — faqat moderator/admin (route middleware), maxfiy diskdan. */
+    public function file(Request $request, Media $media): StreamedResponse
+    {
+        abort_unless($media->model instanceof SellerDocument, 404);
+
+        return $media->toInlineResponse($request);
+    }
+
+    private function done(string $key): RedirectResponse
+    {
+        return to_route('admin.verification')->with('status', __($key));
+    }
+}

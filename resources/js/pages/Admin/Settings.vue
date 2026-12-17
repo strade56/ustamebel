@@ -1,0 +1,55 @@
+<script setup lang="ts">
+// Admin — sozlamalar: escrow ulushlari, tarif komissiyalari, lid narxlari. shortcut: kalkulyator formulasi tahriri keyin.
+import { Head, useForm } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import { computed } from 'vue';
+import AdminLayout from '@/components/AdminLayout.vue';
+
+const props = defineProps<{
+    split: number[];
+    plans: { id: number; code: string; commission: number }[];
+    leads: { max_budget: number | null; price: number }[];
+}>();
+const form = useForm({ split: [...props.split], plans: props.plans.map((p) => ({ id: p.id, commission: p.commission })), leads: props.leads.map((l) => ({ ...l })) });
+const sum = computed(() => Math.round(form.split.reduce((a, b) => a + Number(b || 0), 0) * 100) / 100);
+const errors = computed(() => Object.values(form.errors));
+const STAGES = ['advance', 'production', 'installation'] as const;
+</script>
+
+<template>
+    <Head :title="trans('admin.settings.title')" />
+    <AdminLayout>
+        <div class="flex flex-col gap-1">
+            <h1 class="text-[34px] max-lg:text-[28px]">{{ trans('admin.settings.title') }}</h1>
+            <p class="muted text-[15px]">{{ trans('admin.settings.subtitle') }}</p>
+        </div>
+
+        <form class="flex max-w-[720px] flex-col gap-5" @submit.prevent="form.post('/admin/sozlamalar', { preserveScroll: true })">
+            <section class="card flex flex-col gap-3 p-[22px]">
+                <h2 class="text-lg">{{ trans('admin.settings.split') }}</h2>
+                <div class="grid gap-3 sm:grid-cols-3">
+                    <label v-for="(s, i) in STAGES" :key="s" class="flex flex-col gap-1.5"><span class="lbl">{{ trans(`order.stage.${s}`) }}, %</span><input v-model.number="form.split[i]" type="number" min="0" max="100" step="0.5" class="inp" /></label>
+                </div>
+                <p class="text-[13px]" :class="sum === 100 ? 'text-success' : 'text-danger'">{{ trans('admin.settings.split_total', { n: String(sum) }) }}</p>
+            </section>
+
+            <section class="card flex flex-col gap-3 p-[22px]">
+                <h2 class="text-lg">{{ trans('admin.settings.commission') }}</h2>
+                <div class="grid gap-3 sm:grid-cols-3">
+                    <label v-for="(p, i) in form.plans" :key="p.id" class="flex flex-col gap-1.5"><span class="lbl">{{ trans(`plan.${plans[i].code}`) }}, %</span><input v-model.number="p.commission" type="number" min="0" max="30" step="0.1" class="inp" /></label>
+                </div>
+            </section>
+
+            <section class="card flex flex-col gap-3 p-[22px]">
+                <h2 class="text-lg">{{ trans('admin.settings.leads') }}</h2>
+                <div v-for="(l, i) in form.leads" :key="i" class="grid gap-3 sm:grid-cols-2">
+                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('admin.settings.budget_to') }}</span><input v-model.number="l.max_budget" type="number" min="1" class="inp" :placeholder="trans('admin.settings.unlimited')" /></label>
+                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('admin.settings.lead_price') }}</span><input v-model.number="l.price" type="number" min="0" class="inp" /></label>
+                </div>
+            </section>
+
+            <p v-for="e in errors" :key="e" role="alert" class="text-[13px] text-danger">{{ e }}</p>
+            <button type="submit" class="btn btn-p self-start" :disabled="form.processing">{{ trans('admin.settings.save') }}</button>
+        </form>
+    </AdminLayout>
+</template>

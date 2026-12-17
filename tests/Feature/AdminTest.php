@@ -1,0 +1,122 @@
+<?php
+
+use App\Domain\Ledger\Ledger;
+use App\Domain\Orders\DisputeService;
+use App\Domain\Orders\EscrowService;
+use App\Domain\Orders\OrderService;
+use App\Domain\Payments\PaymentService;
+use App\Models\AuditLog;
+use App\Models\Dispute;
+use App\Models\Offer;
+use App\Models\Plan;
+use App\Models\Seller;
+use App\Models\ServiceRequest;
+use App\Models\Setting;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    Storage::fake('local');
+    $this->seed(DatabaseSeeder::class);
+    $this->mod = User::firstWhere('phone', '998901112233');
+    $this->buyer = User::firstWhere('phone', '998934562108');
+    $this->seller = Seller::firstWhere('brand_name', 'Akmal Mebel');
+});
+
+/** Avans to‘langan va nizo ochilgan buyurtma. */
+function adDispute($t): Dispute
+{
+    $req = ServiceRequest::where('buyer_id', $t->buyer->id)->where('address', 'like', 'Chilonzor%')->where('status', 'open')->sole();
+    $order = app(OrderService::class)->select(Offer::where('request_id', $req->id)->where('seller_id', $t->seller->id)->sole(), $t->buyer);
+    $p = app(PaymentService::class)->start($order, $order->stage('advance'), $t->buyer, 'payme');
+    app(EscrowService::class)->fund($p);
+
+    return app(DisputeService::class)->open($order->refresh(), $t->buyer, ['quality'], 'Eshik qiyshiq, tuzatish kerak');
+}
+
+it('keeps admin pages for moderators only', function () {
+    $this->get('/admin/tekshirish')->assertRedirect('/kirish');
+    $this->actingAs($this->buyer)->get('/admin/nizolar')->assertForbidden();
+    $this->actingAs($this->mod)->get('/admin/tekshirish')->assertOk()->assertInertia(fn ($p) => $p->component('Admin/Verification')->where('counts.pending', 3));
+    $this->actingAs(User::firstWhere('phone', '998901112200'))->get('/admin/moliya')->assertOk();
+});
+
+it('approves, asks for info and rejects sellers with an audit trail', function () {
+    [$a, $b, $c] = Seller::where('status', 'pending')->orderBy('id')->get()->all();
+    $this->actingAs($this->mod)->post("/admin/tekshirish/{$a->id}/tasdiq", ['note' => 'Hammasi joyida'])->assertRedirect();
+    expect($a->fresh()->status)->toBe('verified')->and($a->fresh()->verified_at)->not->toBeNull()
+        ->and($a->documents()->where('status', '!=', 'approved')->count())->toBe(0);
+
+    $this->actingAs($this->mod)->post("/admin/tekshirish/{$b->id}/qoshimcha", [])->assertSessionHasErrors('note');
+    $this->actingAs($this->mod)->post("/admin/tekshirish/{$b->id}/qoshimcha", ['note' => 'Pasport yo‘q'])->assertRedirect();
+    $this->actingAs($this->mod)->post("/admin/tekshirish/{$c->id}/rad", ['note' => 'Soxta hujjat'])->assertRedirect();
+    expect($b->fresh()->status)->toBe('needs_info')->and($c->fresh()->status)->toBe('rejected')->and($c->fresh()->review_note)->toBe('Soxta hujjat');
+
+    // Qayta qaror — yopilgan ariza
+    $this->actingAs($this->mod)->post("/admin/tekshirish/{$c->id}/tasdiq")->assertSessionHasErrors('seller');
+    expect(AuditLog::whereIn('event', ['seller.verified', 'seller.needs_info', 'seller.rejected'])->count())->toBe(3);
+});
+
+it('resolves a dispute with a full refund', function () {
+    $d = adDispute($this);
+    $escrow = app(Ledger::class)->balance(Ledger::escrow($d->order_id));
+    expect($escrow)->toBeGreaterThan(0);
+
+    $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'full_refund', 'justification' => 'Xaridor haq, to‘liq qaytariladi'])->assertRedirect('/admin/nizolar');
+    $d->refresh();
+    expect($d->status)->toBe('resolved')->and($d->refund_tiyin)->toBe($escrow)->and($d->release_tiyin)->toBe(0)
+        ->and($d->order->fresh()->status)->toBe('cancelled')
+        ->and(app(Ledger::class)->balance(Ledger::escrow($d->order_id)))->toBe(0)
+        ->and(app(Ledger::class)->balance(Ledger::REFUNDS))->toBe($escrow);
+});
+
+it('splits escrow on a partial decision and pays the seller net of commission', function () {
+    $d = adDispute($this);
+    $escrow = app(Ledger::class)->balance(Ledger::escrow($d->order_id));
+    $refundSom = intdiv($escrow, 100) / 2;
+    $refund = (int) ($refundSom * 100);
+
+    $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'partial', 'buyer_som' => (int) $refundSom, 'justification' => 'Farq xaridorga qaytariladi'])->assertRedirect();
+    $d->refresh();
+    $fee = intdiv(($escrow - $refund) * $d->order->commission_bps + 5000, 10_000);
+    expect($d->refund_tiyin)->toBe($refund)->and($d->release_tiyin)->toBe($escrow - $refund)
+        ->and($d->order->fresh()->status)->toBe('estimate_approval')
+        ->and(app(Ledger::class)->balance(Ledger::sellerBalance($this->seller->id)))->toBe($escrow - $refund - $fee)
+        ->and(app(Ledger::class)->balance(Ledger::COMMISSION))->toBe($fee);
+});
+
+it('rejects invalid splits and double resolution; extends the deadline', function () {
+    $d = adDispute($this);
+    $escrow = app(Ledger::class)->balance(Ledger::escrow($d->order_id));
+    $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'partial', 'buyer_som' => intdiv($escrow, 100), 'justification' => 'Noto‘g‘ri bo‘linish'])->assertSessionHasErrors('decision');
+    expect($d->fresh()->status)->not->toBe('resolved');
+
+    $before = $d->deadline_at;
+    $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/uzaytirish")->assertRedirect();
+    expect($before->diffInHours($d->fresh()->deadline_at))->toBe(24.0)->and($d->fresh()->escalated_at)->not->toBeNull();
+
+    $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Usta haq, to‘lov chiqariladi'])->assertRedirect();
+    $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Yana bir marta urinish'])->assertSessionHasErrors('decision');
+    $this->actingAs($this->buyer)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Xaridor emas moderator'])->assertForbidden();
+});
+
+it('reports platform revenue from the ledger and exports xlsx', function () {
+    $d = adDispute($this);
+    $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Usta haq, to‘lov chiqariladi']);
+    $fee = app(Ledger::class)->balance(Ledger::COMMISSION);
+    expect($fee)->toBeGreaterThan(0);
+
+    $this->actingAs($this->mod)->get('/admin/moliya?davr=year')->assertInertia(fn ($p) => $p->component('Admin/Finance')->where('revenue.commission', $fee)->where('total', $fee + $p->toArray()['props']['revenue']['subscriptions'] + $p->toArray()['props']['revenue']['leads']));
+    $res = $this->actingAs($this->mod)->get('/admin/moliya/eksport.xlsx?davr=year')->assertOk();
+    expect($res->headers->get('Content-Disposition'))->toContain('.xlsx');
+});
+
+it('validates settings and keeps the escrow split at 100%', function () {
+    $plan = Plan::first();
+    $payload = ['split' => [30, 50, 20], 'plans' => [['id' => $plan->id, 'commission' => 6.5]], 'leads' => [['max_budget' => 7000000, 'price' => 21000], ['max_budget' => null, 'price' => 46000]]];
+    $this->actingAs($this->mod)->post('/admin/sozlamalar', [...$payload, 'split' => [30, 50, 30]])->assertSessionHasErrors('split');
+    $this->actingAs($this->mod)->post('/admin/sozlamalar', $payload)->assertSessionHasNoErrors();
+    expect($plan->fresh()->commission_bps)->toBe(650)->and(Setting::get('escrow_split_bps'))->toBe([3000, 5000, 2000])
+        ->and(Setting::get('lead_price_matrix')[0]['price'])->toBe(21000);
+});
