@@ -1085,5 +1085,9 @@
     "question.answer": "Javob berish",
     "question.answer_ph": "Javobingiz",
     "question.delete": "Savolni o‘chirish",
-    "question.delete_confirm": "Savol o‘chirilsinmi?"
+    "question.delete_confirm": "Savol o‘chirilsinmi?",
+    "master.specialty": "Mutaxassislik",
+    "master.specialty_done": "{n} ta bajarilgan buyurtma",
+    "master.specialty_photos": "{n} ta portfolio rasmi",
+    "master.specialty_none": "Hali buyurtma yo‘q"
 }

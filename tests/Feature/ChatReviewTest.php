@@ -214,3 +214,15 @@ it('shows a question publicly only after the master answers it', function () {
     auth()->logout();
     $this->post("$url/savol", ['body' => 'Mehmon savoli'])->assertRedirect('/kirish');
 });
+
+it('lists specialties with completed orders and rating per furniture type', function () {
+    $spec = fn () => collect($this->get("/ustalar/{$this->seller->id}")->viewData('page')['props']['specialties']);
+    $before = $spec()->sum('done');
+
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['rating' => 4]));
+    auth()->logout();
+
+    $row = $spec()->firstWhere('name', $this->order->request->furnitureType->localizedName());
+    expect($spec()->sum('done'))->toBe($before + 1)->and($row['done'])->toBeGreaterThanOrEqual(1)->and($row['rating'])->toBe(4.0);
+});

@@ -52,6 +52,7 @@ class MasterProfileController extends Controller
         return Inertia::render('Masters/Show', [
             'phone' => $phone,
             'prices' => $this->prices($seller),
+            'specialties' => $this->specialties($seller),
             'questions' => $seller->questions()->whereNotNull('answered_at')->latest('answered_at')->limit(20)->get()->map(fn (SellerQuestion $q) => [
                 'id' => $q->id,
                 'body' => $q->body,
@@ -96,6 +97,24 @@ class MasterProfileController extends Controller
                     'date' => $r->created_at?->toDateString(),
                 ]),
         ]);
+    }
+
+    /** @return list<array{name: string, done: int, rating: float|null, photos: int}> */
+    private function specialties(Seller $seller): array
+    {
+        $done = DB::table('orders')->join('requests', 'requests.id', '=', 'orders.request_id')
+            ->where('orders.seller_id', $seller->id)->where('orders.status', 'closed')
+            ->groupBy('requests.furniture_type_id')->pluck(DB::raw('count(*)'), 'requests.furniture_type_id');
+        $rating = DB::table('reviews')->join('orders', 'orders.id', '=', 'reviews.order_id')->join('requests', 'requests.id', '=', 'orders.request_id')
+            ->where('reviews.seller_id', $seller->id)->groupBy('requests.furniture_type_id')
+            ->selectRaw('requests.furniture_type_id as t, avg(reviews.rating) as r')->pluck('r', 't');
+
+        return $seller->furnitureTypes->sortBy('sort')->map(fn (FurnitureType $t) => [
+            'name' => $t->localizedName(),
+            'done' => (int) ($done[$t->id] ?? 0),
+            'rating' => isset($rating[$t->id]) ? round((float) $rating[$t->id], 1) : null,
+            'photos' => $seller->portfolio->where('furniture_type_id', $t->id)->count(),
+        ])->values()->all();
     }
 
     /**

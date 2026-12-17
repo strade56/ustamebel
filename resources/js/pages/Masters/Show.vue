@@ -14,6 +14,7 @@ import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
 const props = defineProps<{
     reviewOrderId: number | null;
     questions: { id: number; body: string; answer: string; date: string }[];
+    specialties: { name: string; done: number; rating: number | null; photos: number }[];
     prices: { type: string; min: number; max: number; count: number }[];
     certificates: { id: number; title: string; issuer: string | null; year: number | null; url: string }[];
     filters: { stars: number | null; photos: boolean };
@@ -94,12 +95,21 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
             </div>
         </header>
 
-        <section v-if="master.types.length || master.areas.length" class="grid gap-5 lg:grid-cols-2">
-            <div v-if="master.types.length" class="flex flex-col gap-2.5">
-                <h2 class="text-[18px]">{{ trans('master.types') }}</h2>
-                <div class="flex flex-wrap gap-2"><Badge v-for="t in master.types" :key="t" kind="wood">{{ t }}</Badge></div>
+        <section v-if="specialties.length" class="flex flex-col gap-3.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.specialty') }}</h2>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div v-for="s in specialties" :key="s.name" class="card flex flex-col gap-1.5 p-5">
+                    <b class="text-[16px]">{{ s.name }}</b>
+                    <span class="muted text-[13px]">
+                        {{ [s.done ? trans('master.specialty_done', { n: String(s.done) }) : null, s.photos ? trans('master.specialty_photos', { n: String(s.photos) }) : null].filter(Boolean).join(' · ') || trans('master.specialty_none') }}
+                    </span>
+                    <Badge v-if="s.rating" kind="rating" :rating="s.rating" />
+                </div>
             </div>
-            <div v-if="master.areas.length" class="flex flex-col gap-2.5">
+        </section>
+
+        <section v-if="master.areas.length" class="grid gap-5 lg:grid-cols-2">
+            <div class="flex flex-col gap-2.5">
                 <h2 class="text-[18px]">{{ trans('master.areas') }}</h2>
                 <div class="flex flex-wrap gap-2"><Badge v-for="a in master.areas" :key="a" kind="wood">{{ a }}</Badge></div>
             </div>
