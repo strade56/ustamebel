@@ -27,6 +27,8 @@ class MasterProfileController extends Controller
             ->where('seller_id', $seller->id)->where('status', 'closed')
             ->whereDoesntHave('review')->latest('id')->value('id') : null;
 
+        $stars = $request->integer('baho');
+        $photos = $request->boolean('foto');
         $dist = Review::where('seller_id', $seller->id)->selectRaw('rating, count(*) as c')->groupBy('rating')->pluck('c', 'rating');
 
         // O‘xshash: bir xil yo‘nalish yoki tuman; ko‘proq umumiy yo‘nalish, keyin bir tuman, keyin reyting
@@ -62,7 +64,11 @@ class MasterProfileController extends Controller
             ]),
             // 5 dan 1 gacha: har bahoga nechta sharh (faqat haqiqiy sharhlar)
             'distribution' => collect(range(5, 1))->map(fn (int $n) => ['stars' => $n, 'count' => $dist[$n] ?? 0])->all(),
-            'reviews' => Review::with('buyer', 'media')->where('seller_id', $seller->id)->latest('id')->limit(20)->get()
+            'filters' => ['stars' => $stars ?: null, 'photos' => $photos],
+            'reviews' => Review::with('buyer', 'media')->where('seller_id', $seller->id)
+                ->when($stars >= 1 && $stars <= 5, fn ($q) => $q->where('rating', $stars))
+                ->when($photos, fn ($q) => $q->whereHas('media', fn ($m) => $m->where('collection_name', 'photos')))
+                ->latest('id')->limit(20)->get()
                 ->map(fn (Review $r) => [
                     'id' => $r->id,
                     'rating' => $r->rating,

@@ -1027,5 +1027,8 @@
     "telegram.invited_request": "Sizga alohida murojaat! So‘rov #:number\n:type · :district\nByudjet: :budget\nLid narxi: :lead\n\nTaklif berish: :url",
     "master.send_request": "Murojaat yuborish",
     "request.invited": "Murojaat :name ustaga ham yuboriladi. So‘rov boshqa mos ustalarga ham ochiq bo‘ladi.",
-    "feed.invited": "Sizga alohida murojaat"
+    "feed.invited": "Sizga alohida murojaat",
+    "master.filter": "Sharhlarni saralash",
+    "master.all": "Barchasi",
+    "master.with_photo": "Foto bilan"
 }

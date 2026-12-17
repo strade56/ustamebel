@@ -1027,5 +1027,8 @@
     "telegram.invited_request": "Сизга алоҳида мурожаат! Сўров #:number\n:type · :district\nБюджет: :budget\nЛид нархи: :lead\n\nТаклиф бериш: :url",
     "master.send_request": "Мурожаат юбориш",
     "request.invited": "Мурожаат :name устага ҳам юборилади. Сўров бошқа мос усталарга ҳам очиқ бўлади.",
-    "feed.invited": "Сизга алоҳида мурожаат"
+    "feed.invited": "Сизга алоҳида мурожаат",
+    "master.filter": "Шарҳларни саралаш",
+    "master.all": "Барчаси",
+    "master.with_photo": "Фото билан"
 }

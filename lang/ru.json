@@ -1027,5 +1027,8 @@
     "telegram.invited_request": "Вам адресная заявка! Заявка #:number\n:type · :district\nБюджет: :budget\nЦена лида: :lead\n\nПредложить: :url",
     "master.send_request": "Отправить заявку",
     "request.invited": "Заявка будет отправлена и мастеру :name. Она также откроется другим подходящим мастерам.",
-    "feed.invited": "Адресная заявка вам"
+    "feed.invited": "Адресная заявка вам",
+    "master.filter": "Фильтр отзывов",
+    "master.all": "Все",
+    "master.with_photo": "С фото"
 }

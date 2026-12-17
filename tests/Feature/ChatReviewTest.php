@@ -174,3 +174,14 @@ it('shows the master phone only to a buyer who has an order with that master', f
     DB::table('orders')->where('id', $this->order->id)->update(['status' => 'cancelled']);
     $this->actingAs($this->buyer)->get($url)->assertInertia(fn ($p) => $p->where('phone', null));
 });
+
+it('filters profile reviews by stars and by photo', function () {
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['rating' => 4, 'photos' => [UploadedFile::fake()->image('r.jpg')]]));
+    auth()->logout();
+    $url = "/ustalar/{$this->seller->id}";
+    $count = fn (string $q) => collect($this->get($url.$q)->viewData('page')['props']['reviews'])->count();
+
+    expect($count(''))->toBe(1)->and($count('?baho=4'))->toBe(1)->and($count('?baho=5'))->toBe(0)
+        ->and($count('?foto=1'))->toBe(1)->and($count('?baho=4&foto=1'))->toBe(1)->and($count('?baho=9'))->toBe(1);
+});

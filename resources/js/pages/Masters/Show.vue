@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import Avatar from '@/components/ui/Avatar.vue';
 import Badge from '@/components/ui/Badge.vue';
+import Chip from '@/components/ui/Chip.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
 
 const props = defineProps<{
     reviewOrderId: number | null;
+    filters: { stars: number | null; photos: boolean };
     phone: string | null;
     similar: MasterSummary[];
     distribution: { stars: number; count: number }[];
@@ -19,6 +21,9 @@ const props = defineProps<{
     reviews: { id: number; rating: number; body: string | null; tags: string[]; author: string | null; date: string; photos: string[] }[];
 }>();
 const total = computed(() => props.distribution.reduce((a, d) => a + d.count, 0));
+// Sharh filtri: faqat sharhlar ro‘yxati qayta yuklanadi, sahifa joyida qoladi
+const filter = (stars: number | null, photos: boolean) =>
+    router.get(window.location.pathname, { baho: stars ?? undefined, foto: photos ? 1 : undefined }, { only: ['reviews', 'filters'], preserveState: true, preserveScroll: true, replace: true });
 const copied = ref(false);
 // Telefonda tizim ulashish oynasi, kompyuterda havolani nusxalash
 const share = async () => {
@@ -105,6 +110,11 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                     </div>
                     <span class="muted w-8">{{ d.count }}</span>
                 </div>
+            </div>
+            <div v-if="total" class="flex flex-wrap gap-2" role="group" :aria-label="trans('master.filter')">
+                <Chip :active="!filters.stars && !filters.photos" @click="filter(null, false)">{{ trans('master.all') }}</Chip>
+                <Chip v-for="n in [5, 4, 3, 2, 1]" :key="n" :active="filters.stars === n" @click="filter(n, filters.photos)">★ {{ n }}</Chip>
+                <Chip :active="filters.photos" @click="filter(filters.stars, !filters.photos)">{{ trans('master.with_photo') }}</Chip>
             </div>
             <p v-if="!reviews.length" class="muted">{{ trans('master.no_reviews') }}</p>
             <article v-for="r in reviews" :key="r.id" class="card flex flex-col gap-2 p-5">
