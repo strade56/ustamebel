@@ -38,9 +38,14 @@ class CertificateController extends Controller
 
     public function decide(Request $request, SellerCertificate $certificate): RedirectResponse
     {
-        $data = $request->validate(['decision' => ['required', 'in:approve,reject']]);
+        $data = $request->validate([
+            'decision' => ['required', 'in:approve,reject'],
+            'reason' => ['required_if:decision,reject', 'nullable', 'string', 'min:3', 'max:255'],
+        ]);
+        $approve = $data['decision'] === 'approve';
         $certificate->update([
-            'status' => $data['decision'] === 'approve' ? 'approved' : 'rejected',
+            'status' => $approve ? 'approved' : 'rejected',
+            'reject_reason' => $approve ? null : $data['reason'],
             'reviewed_by' => $request->user()->id,
             'reviewed_at' => now(),
         ]);

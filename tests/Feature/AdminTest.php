@@ -158,7 +158,12 @@ it('publishes a seller certificate only after moderator approval', function () {
 
     $this->actingAs($this->mod)->get('/admin/sertifikatlar')->assertInertia(fn ($p) => $p->has('rows', 1)->where('admin.counts.certificates', 1));
     $this->get("/admin/sertifikatlar/{$cert->id}/fayl")->assertOk();
-    $this->post("/admin/sertifikatlar/{$cert->id}", ['decision' => 'approve'])->assertRedirect();
+    $this->post("/admin/sertifikatlar/{$cert->id}", ['decision' => 'reject'])->assertSessionHasErrors('reason'); // sababsiz rad etib bo‘lmaydi
+    $this->post("/admin/sertifikatlar/{$cert->id}", ['decision' => 'reject', 'reason' => 'Rasm xira'])->assertRedirect();
+    $reasonFor = fn () => collect($this->actingAs($owner)->get('/usta/profil')->viewData('page')['props']['certificates'])->first()['reason'];
+    expect($reasonFor())->toBe('Rasm xira');
+    $this->actingAs($this->mod)->post("/admin/sertifikatlar/{$cert->id}", ['decision' => 'approve'])->assertRedirect();
+    expect($cert->fresh()->reject_reason)->toBeNull();
     auth()->logout();
 
     expect($public())->toHaveCount(1)->and($public()[0]['title'])->toBe('Egger hamkori');

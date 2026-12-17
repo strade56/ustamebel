@@ -1151,5 +1151,8 @@
     "master.from_price_note": "“dan” narxni usta o‘zi ko‘rsatgan; yakuniy narx smetada kelishiladi. Haqiqiy buyurtma narxlari “Xizmat narxlari” bo‘limida.",
     "typeprice.title": "Mutaxassislik bo‘yicha narx",
     "typeprice.hint": "Har bir yo‘nalish uchun boshlang‘ich narxni so‘mda yozing — profilingizda “dan …” ko‘rinishida chiqadi. Bo‘sh qoldirsangiz, ko‘rsatilmaydi.",
-    "typeprice.placeholder": "so‘m"
+    "typeprice.placeholder": "so‘m",
+    "certificate.reason": "Rad etilish sababi: :reason",
+    "admin.certs.reason": "Rad etish sababi (rad etishda majburiy)",
+    "admin.certs.reason_ph": "Masalan: rasm xira, hujjat o‘qilmayapti"
 }

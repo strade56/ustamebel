@@ -69,6 +69,7 @@ class ProfileController extends Controller
                 'issuer' => $c->issuer,
                 'year' => $c->year,
                 'status' => $c->status,
+                'reason' => $c->status === 'rejected' ? $c->reject_reason : null,
             ]),
             'areas' => $seller->serviceAreas->pluck('id'),
             'types' => $seller->furnitureTypes->pluck('id'),

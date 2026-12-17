@@ -29,7 +29,7 @@ const props = defineProps<{
     lead: { min: number | null; max: number | null };
     hours: { days: number[]; from: string | null; to: string | null };
     questions: { id: number; body: string; answer: string | null }[];
-    certificates: { id: number; title: string; issuer: string | null; year: number | null; status: 'pending' | 'approved' | 'rejected' }[];
+    certificates: { id: number; title: string; issuer: string | null; year: number | null; status: 'pending' | 'approved' | 'rejected'; reason: string | null }[];
     portfolio: { id: number; caption: string; typeId: number | null; url: string | null }[];
 }>();
 
@@ -316,6 +316,7 @@ function removePhoto(id: number) {
                         <span class="muted text-[13px]">{{ [c.issuer, c.year].filter(Boolean).join(', ') }}</span>
                         <Badge :kind="c.status === 'approved' ? 'success' : c.status === 'rejected' ? 'danger' : 'warning'">{{ trans(`certificate.status.${c.status}`) }}</Badge>
                         <button type="button" class="ib size-8" :aria-label="trans('certificate.delete')" @click="removeCert(c.id)"><Icon name="trash" :size="16" /></button>
+                        <p v-if="c.reason" class="w-full text-[13px] text-danger">{{ trans('certificate.reason', { reason: c.reason }) }}</p>
                     </li>
                 </ul>
                 <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="sendCert">
