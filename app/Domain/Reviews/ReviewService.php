@@ -7,8 +7,10 @@ use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\Review;
 use App\Models\User;
+use App\Support\ImageScrub;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ReviewService
@@ -38,7 +40,9 @@ class ReviewService
                 'buyer_id' => $buyer->id,
             ]);
             foreach ($photos as $photo) {
-                $review->addMedia($photo)->toMediaCollection('photos');
+                // sharh rasmlari ommaviy: metama’lumotsiz saqlanadi
+                [$clean, $ext] = ImageScrub::clean($photo);
+                $review->addMedia($clean)->usingFileName(Str::random(20).'.'.$ext)->toMediaCollection('photos');
             }
             $this->recalculate($order->seller_id);
             AuditLog::record('review.created', $review, ['meta' => ['order' => $order->id, 'rating' => $review->rating]]);

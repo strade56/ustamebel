@@ -39,7 +39,7 @@ class ReviewController extends Controller
             'body' => ['nullable', 'string', 'max:2000'],
             'anonymous' => ['boolean'],
             'photos' => ['nullable', 'array', 'max:3'],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp,heic', 'max:8192'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
         ]);
         $photos = $data['photos'] ?? [];
         unset($data['photos']);

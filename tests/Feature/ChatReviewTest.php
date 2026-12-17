@@ -133,3 +133,23 @@ it('shows review photos publicly only on the verified owner master profile', fun
     $this->seller->update(['status' => 'pending']);
     $this->get($url)->assertNotFound();
 });
+
+it('strips EXIF from review photos but keeps their orientation', function () {
+    // 20x10 JPEG + APP1 EXIF: Orientation=6 (90° CW) va "SECRETCAM" qurilma nomi
+    ob_start();
+    imagejpeg(imagecreatetruecolor(20, 10));
+    $jpeg = (string) ob_get_clean();
+    $tiff = "II*\x00\x08\x00\x00\x00".pack('v', 1).pack('vvVv', 0x0112, 3, 1, 6)."\x00\x00\x00\x00\x00\x00SECRETCAM";
+    $app1 = "\xFF\xE1".pack('n', strlen($tiff) + 8)."Exif\x00\x00".$tiff;
+    $path = tempnam(sys_get_temp_dir(), 'exif').'.jpg';
+    file_put_contents($path, substr($jpeg, 0, 2).$app1.substr($jpeg, 2));
+    expect(file_get_contents($path))->toContain('SECRETCAM');
+
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['photos' => [new UploadedFile($path, 'cam.jpg', 'image/jpeg', null, true)]]))->assertRedirect();
+
+    $media = Review::where('order_id', $this->order->id)->sole()->getFirstMedia('photos');
+    $bytes = file_get_contents($media->getPath());
+    expect($bytes)->not->toContain('SECRETCAM')->and($bytes)->not->toContain('Exif')
+        ->and(getimagesizefromstring($bytes)[0])->toBe(10);
+});
