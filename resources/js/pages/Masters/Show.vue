@@ -7,10 +7,11 @@ import AppHeader from '@/components/AppHeader.vue';
 import Avatar from '@/components/ui/Avatar.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Icon from '@/components/ui/Icon.vue';
-import type { MasterSummary } from '@/components/ui/MasterCard.vue';
+import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
 
 const props = defineProps<{
     reviewOrderId: number | null;
+    similar: MasterSummary[];
     distribution: { stars: number; count: number }[];
     master: MasterSummary & { since: number | null; warranty: number; areas: string[]; types: string[] };
     portfolio: { id: number; caption: string; url: string | null }[];
@@ -115,6 +116,13 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                     <Badge v-for="t in r.tags" :key="t" kind="wood">{{ trans(`review.tag.${t}`) }}</Badge>
                 </div>
             </article>
+        </section>
+
+        <section v-if="similar.length" class="flex flex-col gap-3.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.similar') }}</h2>
+            <div class="grid gap-5 lg:grid-cols-3">
+                <MasterCard v-for="m in similar" :key="m.id" :master="m" :href="`/ustalar/${m.id}`" />
+            </div>
         </section>
     </main>
     <AppFooter class="hidden lg:block" />

@@ -28,7 +28,17 @@ class MasterProfileController extends Controller
 
         $dist = Review::where('seller_id', $seller->id)->selectRaw('rating, count(*) as c')->groupBy('rating')->pluck('c', 'rating');
 
+        // O‘xshash: bir xil yo‘nalish yoki tuman; ko‘proq umumiy yo‘nalish, keyin bir tuman, keyin reyting
+        $typeIds = $seller->furnitureTypes->pluck('id');
+        $similar = Seller::with('district')->where('status', 'verified')->where('id', '!=', $seller->id)
+            ->withCount(['furnitureTypes as shared' => fn ($q) => $q->whereIn('furniture_types.id', $typeIds)])
+            ->where(fn ($q) => $q->where('district_id', $seller->district_id)
+                ->orWhereHas('furnitureTypes', fn ($t) => $t->whereIn('furniture_types.id', $typeIds)))
+            ->orderByDesc('shared')->orderByRaw('district_id = ? desc', [$seller->district_id])
+            ->orderByDesc('rating_avg')->limit(3)->get();
+
         return Inertia::render('Masters/Show', [
+            'similar' => $similar->map(fn (Seller $s) => $s->summary())->values(),
             'reviewOrderId' => $reviewOrder,
             'master' => [
                 ...$seller->summary(),

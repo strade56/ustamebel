@@ -1022,5 +1022,6 @@
     "masters.sort_by": "Сортировка",
     "master.distribution": "Распределение оценок",
     "master.share": "Поделиться",
-    "master.link_copied": "Ссылка скопирована"
+    "master.link_copied": "Ссылка скопирована",
+    "master.similar": "Похожие мастера"
 }

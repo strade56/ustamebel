@@ -112,6 +112,16 @@ it('sorts masters by reviews and orders, falling back to rating', function () {
     expect($ids('bogus')->pluck('id')->all())->toBe($ids('rating')->pluck('id')->all());
 });
 
+it('suggests similar verified masters, never the master itself or unverified ones', function () {
+    $s = Seller::where('status', 'verified')->first();
+    $hidden = Seller::where('status', 'verified')->where('id', '!=', $s->id)->first();
+    $hidden->update(['status' => 'pending']);
+
+    $this->get("/ustalar/{$s->id}")->assertInertia(fn ($p) => $p
+        ->where('similar', fn ($m) => collect($m)->isNotEmpty() && collect($m)->count() <= 3
+            && ! collect($m)->contains('id', $s->id) && ! collect($m)->contains('id', $hidden->id)));
+});
+
 describe('kalkulyator sahifasi', function () {
     it('shows the wardrobe calculator with the formula from settings', function () {
         $this->get('/kalkulyator?w=3000&h=9999')->assertOk()->assertInertia(fn ($p) => $p->component('Calculator')
