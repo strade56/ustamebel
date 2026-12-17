@@ -408,3 +408,21 @@ it('lists closed orders in the master work history without buyer, address or pri
         ->and($h->firstWhere('id', $this->order->id)['rating'])->toBe(5)
         ->and(json_encode($h))->not->toContain((string) $this->order->total_tiyin);
 });
+
+it('shows the recommendation share only from five reviews and quotes positive written reviews', function () {
+    $rec = fn () => $this->get("/ustalar/{$this->seller->id}")->viewData('page')['props']['recommend'];
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['rating' => 5, 'body' => 'Juda yaxshi ishladi, vaqtida topshirdi']));
+    auth()->logout();
+
+    $r = $rec();
+    expect($r['total'])->toBe(1)->and($r['percent'])->toBeNull()
+        ->and($r['quotes'])->toHaveCount(1)->and($r['quotes'][0]['body'])->toContain('vaqtida');
+
+    // 5 ta sharh: 4 ta ijobiy, 1 ta salbiy → 80%
+    DB::statement('PRAGMA defer_foreign_keys = ON'); // tayyor sharhlar uchun buyurtma yaratib o‘tirmaymiz; test tranzaksiyasi bekor qilinadi
+    foreach ([5, 4, 4, 2] as $i => $rating) {
+        DB::table('reviews')->insert(['order_id' => 9000 + $i, 'seller_id' => $this->seller->id, 'buyer_id' => $this->buyer->id, 'rating' => $rating, 'quality' => 5, 'deadline' => 5, 'communication' => 5, 'cleanliness' => 5, 'created_at' => now(), 'updated_at' => now()]);
+    }
+    expect($rec()['percent'])->toBe(80);
+});

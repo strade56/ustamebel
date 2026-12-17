@@ -21,6 +21,7 @@ const props = defineProps<{
     social: { kind: 'telegram' | 'instagram'; handle: string; url: string }[];
     favorite: boolean;
     response: { minutes: number; count: number } | null;
+    recommend: { percent: number | null; total: number; quotes: { id: number; rating: number; body: string; author: string | null }[] };
     history: { id: number; month: string; type: string; district: string; rating: number | null }[];
     awards: string[];
     stats: { closed: number; repeat: number; smooth: number | null; since: string | null };
@@ -157,6 +158,18 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <li v-for="s in social" :key="s.kind"><span class="muted">{{ trans(`contacts.${s.kind}`) }}:</span> <a :href="s.url" target="_blank" rel="noopener noreferrer" class="font-semibold underline">{{ s.handle }}</a></li>
             </ul>
             <p v-if="!phone" class="muted text-[13px]">{{ trans('contacts.locked') }}</p>
+        </section>
+
+        <section v-if="recommend.percent !== null || recommend.quotes.length" class="flex flex-col gap-3.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.recommend') }}</h2>
+            <p v-if="recommend.percent !== null" class="text-[16px]"><b>{{ trans('recommend.percent', { p: String(recommend.percent) }) }}</b> <span class="muted text-[13px]">({{ trans('recommend.of', { n: String(recommend.total) }) }})</span></p>
+            <div class="grid gap-3 lg:grid-cols-3">
+                <blockquote v-for="q in recommend.quotes" :key="q.id" class="card flex flex-col gap-2 p-5">
+                    <Badge kind="rating" :rating="q.rating" />
+                    <p>“{{ q.body }}”</p>
+                    <footer class="muted text-[13px]">— {{ q.author ?? trans('master.client') }}</footer>
+                </blockquote>
+            </div>
         </section>
 
         <section v-if="history.length" class="flex flex-col gap-3.5">

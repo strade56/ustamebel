@@ -1195,5 +1195,8 @@
     "award.certified_hint": "Moderator tasdiqlagan kamida 1 ta sertifikat",
     "master.history": "Ish tarixi",
     "history.note": "Platformada yopilgan oxirgi buyurtmalar. Mijoz ismi, manzil va summa ko‘rsatilmaydi.",
-    "masters.certified_only": "Faqat sertifikatlangan ustalar"
+    "masters.certified_only": "Faqat sertifikatlangan ustalar",
+    "master.recommend": "Mijozlar tavsiyasi",
+    "recommend.percent": ":p% mijoz ustani tavsiya qiladi",
+    "recommend.of": "jami :n ta sharh bo‘yicha; 4–5 baho tavsiya hisoblanadi"
 }

@@ -13,6 +13,7 @@ use App\Models\SellerQuestion;
 use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -54,6 +55,7 @@ class MasterProfileController extends Controller
         $stats = $this->stats($seller);
 
         return Inertia::render('Masters/Show', [
+            'recommend' => $this->recommend($seller, $dist),
             'history' => $this->history($seller),
             'awards' => $this->awards($seller, $stats, $response),
             'phone' => $phone,
@@ -136,6 +138,31 @@ class MasterProfileController extends Controller
             'photos' => $seller->portfolio->where('furniture_type_id', $t->id)->count(),
             'from' => ($from[$t->id] ?? null) ? (int) $from[$t->id] : null,
         ])->values()->all();
+    }
+
+    /**
+     * Mijozlar tavsiyasi: 4–5 baho bergan mijozlar ulushi (kamida 5 ta sharh bo‘lganda) va eng so‘nggi 3 ta ijobiy sharh matni.
+     *
+     * @param  Collection<int|string, mixed>  $dist  baho => sharhlar soni
+     * @return array{percent: int|null, total: int, quotes: list<array{id: int, rating: int, body: string|null, author: string|null}>}
+     */
+    private function recommend(Seller $seller, $dist): array
+    {
+        $total = (int) $dist->sum();
+        $positive = (int) ($dist[4] ?? 0) + (int) ($dist[5] ?? 0);
+
+        return [
+            'percent' => $total >= 5 ? (int) round($positive / $total * 100) : null,
+            'total' => $total,
+            'quotes' => Review::with('buyer')->where('seller_id', $seller->id)->where('rating', '>=', 4)
+                ->whereRaw('length(body) >= 20')->latest('id')->limit(3)->get()
+                ->map(fn (Review $r) => [
+                    'id' => $r->id,
+                    'rating' => $r->rating,
+                    'body' => $r->body,
+                    'author' => $r->anonymous ? null : explode(' ', (string) $r->buyer?->name)[0],
+                ])->all(),
+        ];
     }
 
     /**
