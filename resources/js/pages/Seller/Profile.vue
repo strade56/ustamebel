@@ -23,6 +23,7 @@ const props = defineProps<{
     types: number[];
     allDistricts: Option[];
     allTypes: Option[];
+    social: { telegram: string | null; instagram: string | null };
     warrantyTerms: string | null;
     lead: { min: number | null; max: number | null };
     hours: { days: number[]; from: string | null; to: string | null };
@@ -94,6 +95,8 @@ function uploadPhoto(e: Event) {
 }
 const cert = useForm({ title: '', issuer: '', year: '' as string | number, file: null as File | null });
 const sendCert = () => cert.post('/usta/sertifikatlar', { forceFormData: true, preserveScroll: true, onSuccess: () => cert.reset() });
+const soc = useForm({ telegram_username: props.social.telegram ?? '', instagram_username: props.social.instagram ?? '' });
+const saveSoc = () => soc.put('/usta/profil/tarmoqlar', { preserveScroll: true });
 const wt = useForm({ warranty_terms: props.warrantyTerms ?? '' });
 const saveWt = () => wt.put('/usta/profil/kafolat', { preserveScroll: true });
 const lead = useForm({ lead_days_min: props.lead.min ?? '' as number | string, lead_days_max: props.lead.max ?? '' as number | string });
@@ -214,6 +217,18 @@ function removePhoto(id: number) {
                     </div>
                 </section>
             </div>
+
+            <!-- Aloqa usullari -->
+            <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">
+                <h2 class="text-[19px]">{{ trans('master.contacts') }}</h2>
+                <p class="muted text-[13px]">{{ trans('contacts.hint') }}</p>
+                <form class="flex flex-wrap items-end gap-3" @submit.prevent="saveSoc">
+                    <label class="flex flex-col gap-1.5"><span class="lbl">Telegram</span><input v-model="soc.telegram_username" class="inp" maxlength="33" placeholder="@username" /></label>
+                    <label class="flex flex-col gap-1.5"><span class="lbl">Instagram</span><input v-model="soc.instagram_username" class="inp" maxlength="31" placeholder="@username" /></label>
+                    <button type="submit" class="btn btn-p h-11" :disabled="soc.processing">{{ trans('action.save') }}</button>
+                </form>
+                <p v-for="e in Object.values(soc.errors)" :key="e" class="text-[12.5px] text-danger" role="alert">{{ e }}</p>
+            </section>
 
             <!-- Kafolat shartlari -->
             <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">

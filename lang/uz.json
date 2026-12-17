@@ -1118,5 +1118,11 @@
     "lead.to": "Gacha (kun)",
     "master.warranty_terms": "Kafolat shartlari",
     "warranty.hint": "Kafolat muddati yuqoridagi “Kafolat” maydonida. Bu yerda nimani qoplashi va nimani qoplamasligini yozing. Profilingizda hammaga ko‘rinadi.",
-    "warranty.placeholder": "Masalan: furnitura va yig‘ish nuqsonlari bepul tuzatiladi; noto‘g‘ri foydalanish va namlikdan zararlar qoplanmaydi."
+    "warranty.placeholder": "Masalan: furnitura va yig‘ish nuqsonlari bepul tuzatiladi; noto‘g‘ri foydalanish va namlikdan zararlar qoplanmaydi.",
+    "master.contacts": "Aloqa usullari",
+    "contacts.request": "so‘rov ustaga ham boradi, takliflarni shu yerda solishtirasiz",
+    "contacts.telegram": "Telegram",
+    "contacts.instagram": "Instagram",
+    "contacts.locked": "Telefon va ijtimoiy tarmoqlar usta bilan buyurtma rasmiylashtirilgandan keyin ochiladi.",
+    "contacts.hint": "Telegram va Instagram faqat siz bilan buyurtmasi bor xaridorga ko‘rinadi (telefon kabi). Bo‘sh qoldirsangiz, ko‘rsatilmaydi."
 }

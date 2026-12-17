@@ -270,3 +270,16 @@ it('lets the master write warranty terms and shows them publicly', function () {
 
     $this->put('/usta/profil/kafolat', ['warranty_terms' => str_repeat('a', 1001)])->assertSessionHasErrors('warranty_terms');
 });
+
+it('shows telegram and instagram only to buyers who have an order with the master', function () {
+    $url = "/ustalar/{$this->seller->id}";
+    $this->actingAs(User::find($this->seller->user_id));
+    $this->put('/usta/profil/tarmoqlar', ['telegram_username' => '@akmal_mebel', 'instagram_username' => 'akmal.mebel'])->assertSessionHasNoErrors();
+    expect($this->seller->fresh()->telegram_username)->toBe('akmal_mebel');
+    $this->put('/usta/profil/tarmoqlar', ['telegram_username' => 'a b', 'instagram_username' => ''])->assertSessionHasErrors('telegram_username');
+
+    auth()->logout();
+    $this->get($url)->assertInertia(fn ($p) => $p->where('social', []));
+    $this->actingAs($this->buyer)->get($url)->assertInertia(fn ($p) => $p
+        ->where('social.0.url', 'https://t.me/akmal_mebel')->where('social.1.url', 'https://instagram.com/akmal.mebel'));
+});

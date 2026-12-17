@@ -18,6 +18,7 @@ const props = defineProps<{
     hours: { days: number[]; from: string; to: string } | null;
     lead: { min: number; max: number } | null;
     warrantyTerms: string | null;
+    social: { kind: 'telegram' | 'instagram'; handle: string; url: string }[];
     prices: { type: string; min: number; max: number; count: number }[];
     certificates: { id: number; title: string; issuer: string | null; year: number | null; url: string }[];
     filters: { stars: number | null; photos: boolean };
@@ -117,6 +118,16 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <h2 class="text-[18px]">{{ trans('master.areas') }}</h2>
                 <div class="flex flex-wrap gap-2"><Badge v-for="a in master.areas" :key="a" kind="wood">{{ a }}</Badge></div>
             </div>
+        </section>
+
+        <section class="flex flex-col gap-2.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.contacts') }}</h2>
+            <ul class="flex flex-col gap-2 text-[15px]">
+                <li><Link :href="`/sorov/yangi?usta=${master.id}`" class="font-semibold underline">{{ trans('master.send_request') }}</Link> <span class="muted">— {{ trans('contacts.request') }}</span></li>
+                <li v-if="phone"><a :href="`tel:+${phone.replace(/\D/g, '')}`" class="font-semibold underline">{{ phone }}</a></li>
+                <li v-for="s in social" :key="s.kind"><span class="muted">{{ trans(`contacts.${s.kind}`) }}:</span> <a :href="s.url" target="_blank" rel="noopener noreferrer" class="font-semibold underline">{{ s.handle }}</a></li>
+            </ul>
+            <p v-if="!phone" class="muted text-[13px]">{{ trans('contacts.locked') }}</p>
         </section>
 
         <section v-if="master.warranty || warrantyTerms" class="flex flex-col gap-2.5">

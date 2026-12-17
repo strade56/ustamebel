@@ -57,6 +57,7 @@ class ProfileController extends Controller
                 'answer' => $q->answer,
             ]),
             'warrantyTerms' => $seller->warranty_terms,
+            'social' => ['telegram' => $seller->telegram_username, 'instagram' => $seller->instagram_username],
             'lead' => ['min' => $seller->lead_days_min, 'max' => $seller->lead_days_max],
             'hours' => ['days' => $seller->work_days ?? [], 'from' => $seller->work_from, 'to' => $seller->work_to],
             'certificates' => $seller->certificates()->with('media')->latest('id')->get()->map(fn (SellerCertificate $c) => [
@@ -132,6 +133,20 @@ class ProfileController extends Controller
         $data = $request->validate(['warranty_terms' => ['nullable', 'string', 'max:1000']]);
         $seller->update($data);
         AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => ['warranty_terms']]]);
+
+        return back()->with('status', __('profile.saved'));
+    }
+
+    /** Telegram va Instagram: faqat shu usta bilan buyurtmasi bor xaridorga ko‘rinadi (telefon bilan bir xil qoida). */
+    public function social(Request $request): RedirectResponse
+    {
+        $seller = FeedController::seller($request);
+        $data = $request->validate([
+            'telegram_username' => ['nullable', 'regex:/^@?[A-Za-z][A-Za-z0-9_]{4,31}$/'],
+            'instagram_username' => ['nullable', 'regex:/^@?[A-Za-z0-9._]{1,30}$/'],
+        ]);
+        $seller->update(array_map(fn ($v) => $v ? ltrim($v, '@') : null, $data));
+        AuditLog::record('seller.updated', $seller, ['meta' => ['fields' => ['social']]]);
 
         return back()->with('status', __('profile.saved'));
     }

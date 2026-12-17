@@ -52,6 +52,10 @@ class MasterProfileController extends Controller
         return Inertia::render('Masters/Show', [
             'phone' => $phone,
             'prices' => $this->prices($seller),
+            'social' => $phone ? array_values(array_filter([
+                $seller->telegram_username ? ['kind' => 'telegram', 'handle' => '@'.$seller->telegram_username, 'url' => 'https://t.me/'.$seller->telegram_username] : null,
+                $seller->instagram_username ? ['kind' => 'instagram', 'handle' => '@'.$seller->instagram_username, 'url' => 'https://instagram.com/'.$seller->instagram_username] : null,
+            ])) : [],
             'warrantyTerms' => $seller->warranty_terms,
             'lead' => $seller->lead_days_min ? ['min' => $seller->lead_days_min, 'max' => $seller->lead_days_max] : null,
             'hours' => $seller->work_days ? ['days' => $seller->work_days, 'from' => $seller->work_from, 'to' => $seller->work_to] : null,
