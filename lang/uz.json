@@ -1015,5 +1015,9 @@
     "master.reviews": "Sharhlar",
     "master.no_reviews": "Hozircha sharhlar yo‘q.",
     "master.client": "Mijoz",
-    "master.write_review": "Sharh qoldirish"
+    "master.write_review": "Sharh qoldirish",
+    "masters.sort.rating": "Reyting bo‘yicha",
+    "masters.sort.reviews": "Sharhlar soni bo‘yicha",
+    "masters.sort.orders": "Buyurtmalar soni bo‘yicha",
+    "masters.sort_by": "Saralash"
 }

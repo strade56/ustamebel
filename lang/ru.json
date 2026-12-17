@@ -1015,5 +1015,9 @@
     "master.reviews": "Отзывы",
     "master.no_reviews": "Отзывов пока нет.",
     "master.client": "Клиент",
-    "master.write_review": "Оставить отзыв"
+    "master.write_review": "Оставить отзыв",
+    "masters.sort.rating": "По рейтингу",
+    "masters.sort.reviews": "По числу отзывов",
+    "masters.sort.orders": "По числу заказов",
+    "masters.sort_by": "Сортировка"
 }

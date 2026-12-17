@@ -1015,5 +1015,9 @@
     "master.reviews": "Шарҳлар",
     "master.no_reviews": "Ҳозирча шарҳлар йўқ.",
     "master.client": "Мижоз",
-    "master.write_review": "Шарҳ қолдириш"
+    "master.write_review": "Шарҳ қолдириш",
+    "masters.sort.rating": "Рейтинг бўйича",
+    "masters.sort.reviews": "Шарҳлар сони бўйича",
+    "masters.sort.orders": "Буюртмалар сони бўйича",
+    "masters.sort_by": "Саралаш"
 }

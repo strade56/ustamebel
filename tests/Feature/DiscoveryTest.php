@@ -103,6 +103,15 @@ it('shows a verified master profile and hides unverified ones', function () {
     $this->get('/ustalar/999999')->assertNotFound();
 });
 
+it('sorts masters by reviews and orders, falling back to rating', function () {
+    $ids = fn ($sort) => collect($this->get('/ustalar?sort='.$sort)->viewData('page')['props']['masters']);
+    $byOrders = $ids('orders');
+    expect($byOrders->pluck('orders')->all())->toBe($byOrders->pluck('orders')->sortDesc()->values()->all());
+    $byReviews = $ids('reviews');
+    expect($byReviews->pluck('reviews')->all())->toBe($byReviews->pluck('reviews')->sortDesc()->values()->all());
+    expect($ids('bogus')->pluck('id')->all())->toBe($ids('rating')->pluck('id')->all());
+});
+
 describe('kalkulyator sahifasi', function () {
     it('shows the wardrobe calculator with the formula from settings', function () {
         $this->get('/kalkulyator?w=3000&h=9999')->assertOk()->assertInertia(fn ($p) => $p->component('Calculator')
