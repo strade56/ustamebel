@@ -8,6 +8,7 @@ use App\Models\District;
 use App\Models\FurnitureType;
 use App\Models\PortfolioItem;
 use App\Models\Seller;
+use App\Models\SellerCertificate;
 use App\Models\SellerDocument;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
@@ -49,6 +50,13 @@ class ProfileController extends Controller
                 'detail' => $this->detail($seller, $type, $docs[$type] ?? null),
                 'note' => $docs[$type]->note ?? null,
             ], SellerDocument::TYPES),
+            'certificates' => $seller->certificates()->with('media')->latest('id')->get()->map(fn (SellerCertificate $c) => [
+                'id' => $c->id,
+                'title' => $c->title,
+                'issuer' => $c->issuer,
+                'year' => $c->year,
+                'status' => $c->status,
+            ]),
             'areas' => $seller->serviceAreas->pluck('id'),
             'types' => $seller->furnitureTypes->pluck('id'),
             'allDistricts' => District::orderBy('sort')->get()->map(fn (District $d) => ['id' => $d->id, 'name' => $d->localizedName()]),

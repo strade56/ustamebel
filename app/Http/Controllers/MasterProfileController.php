@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\PortfolioItem;
 use App\Models\Review;
 use App\Models\Seller;
+use App\Models\SellerCertificate;
 use App\Support\Phone;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -48,6 +49,13 @@ class MasterProfileController extends Controller
 
         return Inertia::render('Masters/Show', [
             'phone' => $phone,
+            'certificates' => $seller->certificates()->where('status', 'approved')->latest('id')->get()->map(fn (SellerCertificate $c) => [
+                'id' => $c->id,
+                'title' => $c->title,
+                'issuer' => $c->issuer,
+                'year' => $c->year,
+                'url' => route('masters.certificate', [$seller, $c]),
+            ]),
             'similar' => $similar->map(fn (Seller $s) => $s->summary())->values(),
             'reviewOrderId' => $reviewOrder,
             'master' => [
@@ -87,6 +95,16 @@ class MasterProfileController extends Controller
         abort_unless($seller->isVerified(), 404);
         $review = $media->model;
         abort_unless($review instanceof Review && $review->seller_id === $seller->id && $media->collection_name === 'photos', 404);
+
+        return $media->toInlineResponse($request);
+    }
+
+    /** Sertifikat fayli maxfiy diskda; faqat tasdiqlangan ustaning tasdiqlangan sertifikati ommaviy beriladi. */
+    public function certificateFile(Request $request, Seller $seller, SellerCertificate $certificate): StreamedResponse
+    {
+        abort_unless($seller->isVerified() && $certificate->seller_id === $seller->id && $certificate->status === 'approved', 404);
+        $media = $certificate->getFirstMedia('file');
+        abort_if($media === null, 404);
 
         return $media->toInlineResponse($request);
     }

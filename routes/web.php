@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CertificateController as AdminCertificateController;
 use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\FinanceController as AdminFinanceController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Measurer\TaskController as MeasurerTaskController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\Seller\CertificateController as SellerCertificateController;
 use App\Http\Controllers\Seller\FeedController;
 use App\Http\Controllers\Seller\FinanceController;
 use App\Http\Controllers\Seller\OfferController;
@@ -35,6 +37,7 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/ustalar', MasterController::class)->name('masters.index');
 Route::get('/ustalar/{seller}', MasterProfileController::class)->whereNumber('seller')->name('masters.show');
 Route::post('/ustalar/{seller}/shikoyat', MasterReportController::class)->whereNumber('seller')->middleware(['auth', 'throttle:5,1'])->name('masters.report');
+Route::get('/ustalar/{seller}/sertifikat/{certificate}', [MasterProfileController::class, 'certificateFile'])->whereNumber(['seller', 'certificate'])->middleware('throttle:120,1')->name('masters.certificate');
 Route::get('/ustalar/{seller}/sharh-rasm/{media}', [MasterProfileController::class, 'reviewPhoto'])->whereNumber(['seller', 'media'])->middleware('throttle:120,1')->name('masters.review-photo');
 
 Route::get('/kalkulyator/{type?}', [CalculatorController::class, 'show'])->name('calculator');
@@ -85,6 +88,8 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::post('/profil/hujjatlar/{type}', [ProfileController::class, 'document'])->middleware('throttle:20,1')->name('profile.document');
     Route::post('/portfolio', [ProfileController::class, 'portfolioStore'])->middleware('throttle:30,1')->name('portfolio.store');
     Route::delete('/portfolio/{item}', [ProfileController::class, 'portfolioDestroy'])->middleware('throttle:30,1')->name('portfolio.destroy');
+    Route::post('/sertifikatlar', [SellerCertificateController::class, 'store'])->middleware('throttle:20,1')->name('certificates.store');
+    Route::delete('/sertifikatlar/{certificate}', [SellerCertificateController::class, 'destroy'])->middleware('throttle:30,1')->name('certificates.destroy');
     Route::get('/telegram/ulash', [TelegramController::class, 'connect'])->name('telegram');
 });
 
@@ -137,6 +142,9 @@ Route::middleware(['auth', 'role:moderator|admin'])->prefix('admin')->name('admi
     Route::post('/nizolar/{dispute}/uzaytirish', [AdminDisputeController::class, 'extend'])->middleware('throttle:30,1')->name('disputes.extend');
     Route::get('/shikoyatlar', [AdminReportController::class, 'index'])->name('reports');
     Route::post('/shikoyatlar/{report}/korildi', [AdminReportController::class, 'review'])->middleware('throttle:60,1')->name('reports.review');
+    Route::get('/sertifikatlar', [AdminCertificateController::class, 'index'])->name('certificates');
+    Route::get('/sertifikatlar/{certificate}/fayl', [AdminCertificateController::class, 'file'])->name('certificates.file');
+    Route::post('/sertifikatlar/{certificate}', [AdminCertificateController::class, 'decide'])->middleware('throttle:60,1')->name('certificates.decide');
     Route::get('/moliya', [AdminFinanceController::class, 'index'])->name('finance');
     Route::get('/moliya/eksport.xlsx', [AdminFinanceController::class, 'export'])->middleware('throttle:10,1')->name('finance.export');
     Route::get('/sozlamalar', [AdminSettingsController::class, 'index'])->name('settings');

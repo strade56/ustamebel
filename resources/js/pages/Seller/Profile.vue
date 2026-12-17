@@ -23,6 +23,7 @@ const props = defineProps<{
     types: number[];
     allDistricts: Option[];
     allTypes: Option[];
+    certificates: { id: number; title: string; issuer: string | null; year: number | null; status: 'pending' | 'approved' | 'rejected' }[];
     portfolio: { id: number; caption: string; typeId: number | null; url: string | null }[];
 }>();
 
@@ -87,6 +88,9 @@ function uploadPhoto(e: Event) {
         },
     });
 }
+const cert = useForm({ title: '', issuer: '', year: '' as string | number, file: null as File | null });
+const sendCert = () => cert.post('/usta/sertifikatlar', { forceFormData: true, preserveScroll: true, onSuccess: () => cert.reset() });
+const removeCert = (id: number) => confirm(trans('certificate.delete_confirm')) && router.delete(`/usta/sertifikatlar/${id}`, { preserveScroll: true });
 function removePhoto(id: number) {
     if (confirm(trans('profile.portfolio_delete_confirm'))) router.delete(`/usta/portfolio/${id}`, { preserveScroll: true });
 }
@@ -197,6 +201,28 @@ function removePhoto(id: number) {
                     </div>
                 </section>
             </div>
+
+            <!-- Sertifikatlar -->
+            <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">
+                <h2 class="text-[19px]">{{ trans('certificate.title') }}</h2>
+                <p class="muted text-[13px]">{{ trans('certificate.hint') }}</p>
+                <ul v-if="certificates.length" class="flex flex-col gap-2">
+                    <li v-for="c in certificates" :key="c.id" class="flex flex-wrap items-center gap-2">
+                        <b class="text-[14px]">{{ c.title }}</b>
+                        <span class="muted text-[13px]">{{ [c.issuer, c.year].filter(Boolean).join(', ') }}</span>
+                        <Badge :kind="c.status === 'approved' ? 'success' : c.status === 'rejected' ? 'danger' : 'warning'">{{ trans(`certificate.status.${c.status}`) }}</Badge>
+                        <button type="button" class="ib size-8" :aria-label="trans('certificate.delete')" @click="removeCert(c.id)"><Icon name="trash" :size="16" /></button>
+                    </li>
+                </ul>
+                <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="sendCert">
+                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('certificate.name') }}</span><input v-model="cert.title" class="inp" maxlength="80" required /></label>
+                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('certificate.issuer') }}</span><input v-model="cert.issuer" class="inp" maxlength="80" /></label>
+                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('certificate.year') }}</span><input v-model="cert.year" type="number" min="1980" :max="new Date().getFullYear()" class="inp" /></label>
+                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('certificate.file') }}</span><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="inp py-2" required @input="cert.file = ($event.target as HTMLInputElement).files?.[0] ?? null" /></label>
+                    <p v-for="e in Object.values(cert.errors)" :key="e" class="text-[12.5px] text-danger sm:col-span-2" role="alert">{{ e }}</p>
+                    <button type="submit" class="btn btn-p h-11 sm:col-span-2 sm:justify-self-start" :disabled="cert.processing">{{ trans('certificate.submit') }}</button>
+                </form>
+            </section>
 
             <!-- Portfolio -->
             <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">

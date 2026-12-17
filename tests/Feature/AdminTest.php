@@ -10,11 +10,13 @@ use App\Models\Dispute;
 use App\Models\Offer;
 use App\Models\Plan;
 use App\Models\Seller;
+use App\Models\SellerCertificate;
 use App\Models\SellerReport;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -139,4 +141,31 @@ it('lets a logged-in user report a master once, and moderators review it', funct
     $report = SellerReport::sole();
     $this->actingAs($mod)->post("/admin/shikoyatlar/{$report->id}/korildi")->assertRedirect();
     expect($report->fresh()->status)->toBe('reviewed')->and(AuditLog::where('event', 'report.reviewed')->count())->toBe(1);
+});
+
+it('publishes a seller certificate only after moderator approval', function () {
+    $seller = Seller::firstWhere('brand_name', 'Akmal Mebel');
+    $owner = User::find($seller->user_id);
+    $this->actingAs($owner)->post('/usta/sertifikatlar', ['title' => 'Egger hamkori', 'issuer' => 'Egger', 'year' => 2024, 'file' => UploadedFile::fake()->image('c.jpg')])->assertSessionHasNoErrors();
+    $this->actingAs($owner)->post('/usta/sertifikatlar', ['title' => 'Yomon', 'file' => UploadedFile::fake()->create('x.exe', 10)])->assertSessionHasErrors('file');
+    $cert = SellerCertificate::sole();
+    auth()->logout();
+
+    $public = fn () => collect($this->get("/ustalar/{$seller->id}")->viewData('page')['props']['certificates']);
+    expect($public())->toHaveCount(0);
+    $this->get("/ustalar/{$seller->id}/sertifikat/{$cert->id}")->assertNotFound();
+    $this->actingAs(User::firstWhere('phone', '998934562108'))->get('/admin/sertifikatlar')->assertForbidden();
+
+    $this->actingAs($this->mod)->get('/admin/sertifikatlar')->assertInertia(fn ($p) => $p->has('rows', 1)->where('admin.counts.certificates', 1));
+    $this->get("/admin/sertifikatlar/{$cert->id}/fayl")->assertOk();
+    $this->post("/admin/sertifikatlar/{$cert->id}", ['decision' => 'approve'])->assertRedirect();
+    auth()->logout();
+
+    expect($public())->toHaveCount(1)->and($public()[0]['title'])->toBe('Egger hamkori');
+    $this->get("/ustalar/{$seller->id}/sertifikat/{$cert->id}")->assertOk();
+    $other = Seller::where('id', '!=', $seller->id)->where('status', 'verified')->first();
+    $this->get("/ustalar/{$other->id}/sertifikat/{$cert->id}")->assertNotFound();
+
+    $this->actingAs($owner)->delete("/usta/sertifikatlar/{$cert->id}")->assertRedirect();
+    expect(SellerCertificate::count())->toBe(0);
 });

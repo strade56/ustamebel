@@ -12,6 +12,7 @@ import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
 
 const props = defineProps<{
     reviewOrderId: number | null;
+    certificates: { id: number; title: string; issuer: string | null; year: number | null; url: string }[];
     filters: { stars: number | null; photos: boolean };
     phone: string | null;
     similar: MasterSummary[];
@@ -94,6 +95,19 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
             <div v-if="master.areas.length" class="flex flex-col gap-2.5">
                 <h2 class="text-[18px]">{{ trans('master.areas') }}</h2>
                 <div class="flex flex-wrap gap-2"><Badge v-for="a in master.areas" :key="a" kind="wood">{{ a }}</Badge></div>
+            </div>
+        </section>
+
+        <section v-if="certificates.length" class="flex flex-col gap-3.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.certificates') }}</h2>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <a v-for="c in certificates" :key="c.id" :href="c.url" target="_blank" rel="noopener" class="card flex items-center gap-3 p-4 no-underline">
+                    <Icon name="file" :size="24" />
+                    <span class="flex min-w-0 flex-col">
+                        <b class="text-[15px]">{{ c.title }}</b>
+                        <span class="muted text-[13px]">{{ [c.issuer, c.year].filter(Boolean).join(', ') }}</span>
+                    </span>
+                </a>
             </div>
         </section>
 
