@@ -1089,5 +1089,13 @@
     "master.specialty": "Мутахассислик",
     "master.specialty_done": ":n та бажарилган буюртма",
     "master.specialty_photos": ":n та портфолио расми",
-    "master.specialty_none": "Ҳали буюртма йўқ"
+    "master.specialty_none": "Ҳали буюртма йўқ",
+    "master.process": "Иш тартиби",
+    "master.process_advance": "Аванс тўлови платформада сақланади; пул устага босқичлар тасдиқлангач ўтади.",
+    "master.process_measurement": "Ўлчовчи буюртма жойида ўлчайди.",
+    "master.process_estimate": "Аниқ сметани сиз тасдиқлайсиз.",
+    "master.process_production": "Мебел устахонада тайёрланади, босқич расмлари юборилади.",
+    "master.process_installation": "Уста мебелни манзилда ўрнатади.",
+    "master.process_acceptance": "Сиз якуний қабул қиласиз ва буюртма ёпилади.",
+    "master.process_warranty": "Кафолат: :n ой."
 }

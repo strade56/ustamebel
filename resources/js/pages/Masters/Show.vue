@@ -29,6 +29,7 @@ const total = computed(() => props.distribution.reduce((a, d) => a + d.count, 0)
 // Sharh filtri: faqat sharhlar ro‘yxati qayta yuklanadi, sahifa joyida qoladi
 const filter = (stars: number | null, photos: boolean) =>
     router.get(window.location.pathname, { baho: stars ?? undefined, foto: photos ? 1 : undefined }, { only: ['reviews', 'filters'], preserveState: true, preserveScroll: true, replace: true });
+const STEPS = ['advance', 'measurement', 'estimate', 'production', 'installation', 'acceptance'];
 const ask = useForm({ body: '' });
 const asked = ref(false);
 const sendQuestion = () => ask.post(`/ustalar/${props.master.id}/savol`, { preserveScroll: true, onSuccess: () => { asked.value = true; ask.reset(); } });
@@ -113,6 +114,20 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <h2 class="text-[18px]">{{ trans('master.areas') }}</h2>
                 <div class="flex flex-wrap gap-2"><Badge v-for="a in master.areas" :key="a" kind="wood">{{ a }}</Badge></div>
             </div>
+        </section>
+
+        <section class="flex flex-col gap-3.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.process') }}</h2>
+            <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <li v-for="(s, i) in STEPS" :key="s" class="card flex gap-3 p-5">
+                    <span class="font-display text-[22px] font-extrabold text-accent">{{ i + 1 }}</span>
+                    <span class="flex flex-col gap-0.5">
+                        <b class="text-[15px]">{{ trans(`order.stage.${s}`) }}</b>
+                        <span class="muted text-[13px]">{{ trans(`master.process_${s}`) }}</span>
+                    </span>
+                </li>
+            </ol>
+            <p v-if="master.warranty" class="muted text-[13px]">{{ trans('master.process_warranty', { n: String(master.warranty) }) }}</p>
         </section>
 
         <section v-if="prices.length" class="flex flex-col gap-3.5">

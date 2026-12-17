@@ -1089,5 +1089,13 @@
     "master.specialty": "Mutaxassislik",
     "master.specialty_done": ":n ta bajarilgan buyurtma",
     "master.specialty_photos": ":n ta portfolio rasmi",
-    "master.specialty_none": "Hali buyurtma yo‘q"
+    "master.specialty_none": "Hali buyurtma yo‘q",
+    "master.process": "Ish tartibi",
+    "master.process_advance": "Avans to‘lovi platformada saqlanadi; pul ustaga bosqichlar tasdiqlangach o‘tadi.",
+    "master.process_measurement": "O‘lchovchi buyurtma joyida o‘lchaydi.",
+    "master.process_estimate": "Aniq smetani siz tasdiqlaysiz.",
+    "master.process_production": "Mebel ustaxonada tayyorlanadi, bosqich rasmlari yuboriladi.",
+    "master.process_installation": "Usta mebelni manzilda o‘rnatadi.",
+    "master.process_acceptance": "Siz yakuniy qabul qilasiz va buyurtma yopiladi.",
+    "master.process_warranty": "Kafolat: :n oy."
 }

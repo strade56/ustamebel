@@ -1089,5 +1089,13 @@
     "master.specialty": "Специализация",
     "master.specialty_done": "Выполнено заказов: :n",
     "master.specialty_photos": "Фото в портфолио: :n",
-    "master.specialty_none": "Заказов пока нет"
+    "master.specialty_none": "Заказов пока нет",
+    "master.process": "Порядок работы",
+    "master.process_advance": "Аванс хранится на платформе; деньги переходят мастеру по мере подтверждения этапов.",
+    "master.process_measurement": "Замерщик делает замеры на месте.",
+    "master.process_estimate": "Вы утверждаете точную смету.",
+    "master.process_production": "Мебель изготавливается в мастерской, вы получаете фото этапов.",
+    "master.process_installation": "Мастер устанавливает мебель на месте.",
+    "master.process_acceptance": "Вы принимаете работу, и заказ закрывается.",
+    "master.process_warranty": "Гарантия: :n мес."
 }
