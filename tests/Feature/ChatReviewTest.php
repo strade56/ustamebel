@@ -104,3 +104,15 @@ it('recomputes the seller rating from stored reviews, resetting to zero without 
     app(ReviewService::class)->recalculate($this->seller->id);
     expect($this->seller->fresh()->rating_count)->toBe(0)->and($this->seller->fresh()->rating_avg)->toBe(0.0);
 });
+
+it('offers the review link on the master profile only for a closed, unreviewed order', function () {
+    $url = "/ustalar/{$this->seller->id}";
+    $this->get($url)->assertInertia(fn ($p) => $p->where('reviewOrderId', null));
+    $this->actingAs($this->buyer)->get($url)->assertInertia(fn ($p) => $p->where('reviewOrderId', null));
+
+    crClose($this->order);
+    $this->actingAs($this->buyer)->get($url)->assertInertia(fn ($p) => $p->where('reviewOrderId', $this->order->id));
+
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview());
+    $this->actingAs($this->buyer)->get($url)->assertInertia(fn ($p) => $p->where('reviewOrderId', null));
+});

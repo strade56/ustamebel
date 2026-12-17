@@ -1014,5 +1014,6 @@
     "master.portfolio": "Бажарилган ишлар",
     "master.reviews": "Шарҳлар",
     "master.no_reviews": "Ҳозирча шарҳлар йўқ.",
-    "master.client": "Мижоз"
+    "master.client": "Мижоз",
+    "master.write_review": "Шарҳ қолдириш"
 }

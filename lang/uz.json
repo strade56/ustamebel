@@ -1014,5 +1014,6 @@
     "master.portfolio": "Bajarilgan ishlar",
     "master.reviews": "Sharhlar",
     "master.no_reviews": "Hozircha sharhlar yo‘q.",
-    "master.client": "Mijoz"
+    "master.client": "Mijoz",
+    "master.write_review": "Sharh qoldirish"
 }

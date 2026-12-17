@@ -1014,5 +1014,6 @@
     "master.portfolio": "Выполненные работы",
     "master.reviews": "Отзывы",
     "master.no_reviews": "Отзывов пока нет.",
-    "master.client": "Клиент"
+    "master.client": "Клиент",
+    "master.write_review": "Оставить отзыв"
 }

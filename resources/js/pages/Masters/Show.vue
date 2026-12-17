@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge.vue';
 import type { MasterSummary } from '@/components/ui/MasterCard.vue';
 
 defineProps<{
+    reviewOrderId: number | null;
     master: MasterSummary & { since: number | null; warranty: number; areas: string[]; types: string[] };
     portfolio: { id: number; caption: string; url: string | null }[];
     reviews: { id: number; rating: number; body: string | null; tags: string[]; author: string | null; date: string }[];
@@ -63,7 +64,10 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
         </section>
 
         <section class="flex flex-col gap-3.5">
-            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.reviews') }}</h2>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.reviews') }}</h2>
+                <Link v-if="reviewOrderId" :href="`/buyurtma/${reviewOrderId}/sharh`" class="btn btn-s h-11">{{ trans('master.write_review') }}</Link>
+            </div>
             <p v-if="!reviews.length" class="muted">{{ trans('master.no_reviews') }}</p>
             <article v-for="r in reviews" :key="r.id" class="card flex flex-col gap-2 p-5">
                 <div class="flex flex-wrap items-center gap-2">
