@@ -1008,5 +1008,11 @@
     "masters.empty": "Мастера не найдены.",
     "masters.search": "Поиск",
     "masters.search_ph": "Имя мастера или мастерской",
-    "masters.all_districts": "Все районы"
+    "masters.all_districts": "Все районы",
+    "master.types": "Направления",
+    "master.areas": "Районы работы",
+    "master.portfolio": "Выполненные работы",
+    "master.reviews": "Отзывы",
+    "master.no_reviews": "Отзывов пока нет.",
+    "master.client": "Клиент"
 }

@@ -1008,5 +1008,11 @@
     "masters.empty": "Ustalar topilmadi.",
     "masters.search": "Qidiruv",
     "masters.search_ph": "Usta yoki ustaxona nomi",
-    "masters.all_districts": "Barcha tumanlar"
+    "masters.all_districts": "Barcha tumanlar",
+    "master.types": "Yo‘nalishlar",
+    "master.areas": "Xizmat hududi",
+    "master.portfolio": "Bajarilgan ishlar",
+    "master.reviews": "Sharhlar",
+    "master.no_reviews": "Hozircha sharhlar yo‘q.",
+    "master.client": "Mijoz"
 }

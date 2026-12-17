@@ -92,6 +92,17 @@ it('filters masters by name and district', function () {
     $this->get('/ustalar?q=zzzz%25')->assertInertia(fn ($p) => $p->has('masters', 0));
 });
 
+it('shows a verified master profile and hides unverified ones', function () {
+    $s = Seller::where('status', 'verified')->first();
+    $this->get("/ustalar/{$s->id}")->assertOk()->assertInertia(fn ($p) => $p->component('Masters/Show')
+        ->where('master.name', $s->brand_name)
+        ->has('portfolio')->has('reviews'));
+
+    $s->update(['status' => 'pending']);
+    $this->get("/ustalar/{$s->id}")->assertNotFound();
+    $this->get('/ustalar/999999')->assertNotFound();
+});
+
 describe('kalkulyator sahifasi', function () {
     it('shows the wardrobe calculator with the formula from settings', function () {
         $this->get('/kalkulyator?w=3000&h=9999')->assertOk()->assertInertia(fn ($p) => $p->component('Calculator')

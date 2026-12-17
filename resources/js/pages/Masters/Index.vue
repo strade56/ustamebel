@@ -39,7 +39,7 @@ watch(() => form.district, go);
             <Select v-model="form.district" :label="trans('request.district')" :options="options" />
         </form>
         <div v-if="masters.length" class="grid gap-5 lg:grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
-            <MasterCard v-for="m in masters" :key="m.id" :master="m" />
+            <MasterCard v-for="m in masters" :key="m.id" :master="m" :href="`/ustalar/${m.id}`" />
         </div>
         <p v-else class="muted">{{ trans('masters.empty') }}</p>
     </main>

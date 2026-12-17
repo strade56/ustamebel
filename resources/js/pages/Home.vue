@@ -169,7 +169,7 @@ const splits = [
                 <Link href="/ustalar" class="hidden font-semibold lg:inline">{{ trans('home.all_masters', { n: String(verifiedCount) }) }}</Link>
             </div>
             <div class="grid gap-5 lg:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
-                <MasterCard v-for="(m, i) in masters" :key="m.id" :master="m" :class="i > 0 && 'hidden lg:flex'" />
+                <MasterCard v-for="(m, i) in masters" :key="m.id" :master="m" :href="`/ustalar/${m.id}`" :class="i > 0 && 'hidden lg:flex'" />
             </div>
         </section>
     </main>

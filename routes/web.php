@@ -10,6 +10,7 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DisputeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MasterController;
+use App\Http\Controllers\MasterProfileController;
 use App\Http\Controllers\Measurer\TaskController as MeasurerTaskController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
@@ -30,6 +31,7 @@ use Inertia\Inertia;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/ustalar', MasterController::class)->name('masters.index');
+Route::get('/ustalar/{seller}', MasterProfileController::class)->whereNumber('seller')->name('masters.show');
 
 Route::get('/kalkulyator/{type?}', [CalculatorController::class, 'show'])->name('calculator');
 Route::post('/narx-hisobi', [CalculatorController::class, 'store'])->middleware('throttle:30,1')->name('estimates.store');

@@ -1008,5 +1008,11 @@
     "masters.empty": "Усталар топилмади.",
     "masters.search": "Қидирув",
     "masters.search_ph": "Уста ёки устахона номи",
-    "masters.all_districts": "Барча туманлар"
+    "masters.all_districts": "Барча туманлар",
+    "master.types": "Йўналишлар",
+    "master.areas": "Хизмат ҳудуди",
+    "master.portfolio": "Бажарилган ишлар",
+    "master.reviews": "Шарҳлар",
+    "master.no_reviews": "Ҳозирча шарҳлар йўқ.",
+    "master.client": "Мижоз"
 }
