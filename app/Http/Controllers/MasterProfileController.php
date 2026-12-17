@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\PortfolioItem;
 use App\Models\Review;
 use App\Models\Seller;
+use App\Support\Phone;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,7 +38,14 @@ class MasterProfileController extends Controller
             ->orderByDesc('shared')->orderByRaw('district_id = ? desc', [$seller->district_id])
             ->orderByDesc('rating_avg')->limit(3)->get();
 
+        // Telefon ommaga ochiq emas (kirish raqami; platformadan chetga chiqmaslik uchun): faqat shu usta bilan
+        // bekor qilinmagan buyurtmasi bor xaridorga — buyurtma sahifasidagi qoida bilan bir xil.
+        $phone = $request->user() && Order::where('buyer_id', $request->user()->id)
+            ->where('seller_id', $seller->id)->where('status', '!=', 'cancelled')->exists()
+            ? Phone::format($seller->user->phone) : null;
+
         return Inertia::render('Masters/Show', [
+            'phone' => $phone,
             'similar' => $similar->map(fn (Seller $s) => $s->summary())->values(),
             'reviewOrderId' => $reviewOrder,
             'master' => [

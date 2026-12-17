@@ -161,3 +161,16 @@ it('shows the rating distribution on the master profile', function () {
     $this->get("/ustalar/{$this->seller->id}")->assertInertia(fn ($p) => $p
         ->where('distribution', [['stars' => 5, 'count' => 0], ['stars' => 4, 'count' => 1], ['stars' => 3, 'count' => 0], ['stars' => 2, 'count' => 0], ['stars' => 1, 'count' => 0]]));
 });
+
+it('shows the master phone only to a buyer who has an order with that master', function () {
+    $url = "/ustalar/{$this->seller->id}";
+    $this->get($url)->assertInertia(fn ($p) => $p->where('phone', null));
+
+    $stranger = User::firstWhere('phone', '998901112233');
+    $this->actingAs($stranger)->get($url)->assertInertia(fn ($p) => $p->where('phone', null));
+
+    $this->actingAs($this->buyer)->get($url)->assertInertia(fn ($p) => $p->where('phone', fn ($v) => str_contains((string) $v, '90 123 45 67')));
+
+    DB::table('orders')->where('id', $this->order->id)->update(['status' => 'cancelled']);
+    $this->actingAs($this->buyer)->get($url)->assertInertia(fn ($p) => $p->where('phone', null));
+});

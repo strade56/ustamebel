@@ -11,6 +11,7 @@ import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
 
 const props = defineProps<{
     reviewOrderId: number | null;
+    phone: string | null;
     similar: MasterSummary[];
     distribution: { stars: number; count: number }[];
     master: MasterSummary & { since: number | null; warranty: number; areas: string[]; types: string[] };
@@ -50,6 +51,9 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                     <h1 class="text-[26px] lg:text-[36px]">{{ master.name }}</h1>
                     <span class="muted">{{ master.district }}</span>
                 </div>
+                <a v-if="phone" :href="`tel:+${phone.replace(/\D/g, '')}`" class="btn btn-p h-11 flex-none no-underline">
+                    <Icon name="phone" :size="18" />{{ trans('track.call') }}
+                </a>
                 <button type="button" class="btn btn-s h-11 flex-none" @click="share">
                     <Icon name="share" :size="18" />{{ copied ? trans('master.link_copied') : trans('master.share') }}
                 </button>
