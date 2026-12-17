@@ -1202,5 +1202,11 @@
     "reports_history.title": "Shikoyatlar tarixi",
     "reports_history.hint": "Profilingiz bo‘yicha tushgan shikoyatlar. Shikoyat qiluvchi va uning izohi ko‘rsatilmaydi; bu ro‘yxat faqat sizga ko‘rinadi.",
     "reports_history.status.open": "Ko‘rib chiqilmoqda",
-    "reports_history.status.reviewed": "Ko‘rib chiqildi"
+    "reports_history.status.reviewed": "Ko‘rib chiqildi",
+    "master.pay_guarantee": "Ish haqi kafolati",
+    "payg.lead": "Buyurtma puli ustaga to‘g‘ridan-to‘g‘ri berilmaydi: har bosqich puli oldindan platformada saqlanadi, usta ish haqini bosqich tasdiqlangach oladi.",
+    "payg.advance": "Xaridor smetani tasdiqlaganda ustaga o‘tadi.",
+    "payg.production": "Ish boshlanishidan oldin to‘lanadi; xaridor bosqichni tasdiqlaganda ustaga o‘tadi.",
+    "payg.installation": "Mebel o‘rnatilib, xaridor qabul qilganda ustaga o‘tadi.",
+    "payg.dispute": "Nizo chiqsa, hali berilmagan pul platformada qoladi va moderator qarori bilan taqsimlanadi."
 }

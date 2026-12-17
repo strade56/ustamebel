@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Review;
 use App\Models\Seller;
 use App\Models\ServiceRequest;
+use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
@@ -425,4 +426,12 @@ it('shows the recommendation share only from five reviews and quotes positive wr
         DB::table('reviews')->insert(['order_id' => 9000 + $i, 'seller_id' => $this->seller->id, 'buyer_id' => $this->buyer->id, 'rating' => $rating, 'quality' => 5, 'deadline' => 5, 'communication' => 5, 'cleanliness' => 5, 'created_at' => now(), 'updated_at' => now()]);
     }
     expect($rec()['percent'])->toBe(80);
+});
+
+it('shows the real escrow split on the master pay-guarantee section', function () {
+    $shares = fn () => $this->get("/ustalar/{$this->seller->id}")->viewData('page')['props']['payShares'];
+    expect($shares())->toBe([30, 50, 20]);
+
+    Setting::put('escrow_split_bps', [2000, 6000, 2000]);
+    expect($shares())->toBe([20, 60, 20]);
 });

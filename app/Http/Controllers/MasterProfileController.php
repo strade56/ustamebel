@@ -10,6 +10,7 @@ use App\Models\Review;
 use App\Models\Seller;
 use App\Models\SellerCertificate;
 use App\Models\SellerQuestion;
+use App\Models\Setting;
 use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -56,6 +57,8 @@ class MasterProfileController extends Controller
 
         return Inertia::render('Masters/Show', [
             'recommend' => $this->recommend($seller, $dist),
+            // Pul bosqichlari (avans / ishlab chiqarish / o‘rnatish) — admin sozlamasidagi haqiqiy ulushlar, foizda
+            'payShares' => array_map(fn ($bps) => (int) round($bps / 100), Setting::get('escrow_split_bps', [3000, 5000, 2000])),
             'history' => $this->history($seller),
             'awards' => $this->awards($seller, $stats, $response),
             'phone' => $phone,

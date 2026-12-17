@@ -22,6 +22,7 @@ const props = defineProps<{
     favorite: boolean;
     response: { minutes: number; count: number } | null;
     recommend: { percent: number | null; total: number; quotes: { id: number; rating: number; body: string; author: string | null }[] };
+    payShares: number[];
     history: { id: number; month: string; type: string; district: string; rating: number | null }[];
     awards: string[];
     stats: { closed: number; repeat: number; smooth: number | null; since: string | null };
@@ -170,6 +171,19 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                     <footer class="muted text-[13px]">— {{ q.author ?? trans('master.client') }}</footer>
                 </blockquote>
             </div>
+        </section>
+
+        <section class="flex flex-col gap-3.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.pay_guarantee') }}</h2>
+            <p>{{ trans('payg.lead') }}</p>
+            <ol class="grid gap-3 lg:grid-cols-3">
+                <li v-for="(s, i) in ['advance', 'production', 'installation']" :key="s" class="card flex flex-col gap-1 p-5">
+                    <span class="font-display text-[26px] font-extrabold">{{ payShares[i] }}%</span>
+                    <b class="text-[15px]">{{ trans(`order.stage.${s}`) }}</b>
+                    <span class="muted text-[13px]">{{ trans(`payg.${s}`) }}</span>
+                </li>
+            </ol>
+            <p class="muted text-[13px]">{{ trans('payg.dispute') }}</p>
         </section>
 
         <section v-if="history.length" class="flex flex-col gap-3.5">
