@@ -1087,7 +1087,7 @@
     "question.delete": "Саволни ўчириш",
     "question.delete_confirm": "Савол ўчирилсинми?",
     "master.specialty": "Мутахассислик",
-    "master.specialty_done": "{н} та бажарилган буюртма",
-    "master.specialty_photos": "{н} та портфолио расми",
+    "master.specialty_done": ":n та бажарилган буюртма",
+    "master.specialty_photos": ":n та портфолио расми",
     "master.specialty_none": "Ҳали буюртма йўқ"
 }

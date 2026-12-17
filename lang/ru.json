@@ -1087,7 +1087,7 @@
     "question.delete": "Удалить вопрос",
     "question.delete_confirm": "Удалить вопрос?",
     "master.specialty": "Специализация",
-    "master.specialty_done": "Выполнено заказов: {n}",
-    "master.specialty_photos": "Фото в портфолио: {n}",
+    "master.specialty_done": "Выполнено заказов: :n",
+    "master.specialty_photos": "Фото в портфолио: :n",
     "master.specialty_none": "Заказов пока нет"
 }
