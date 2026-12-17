@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 import AppFooter from '@/components/AppFooter.vue';
@@ -24,6 +24,19 @@ const total = computed(() => props.distribution.reduce((a, d) => a + d.count, 0)
 // Sharh filtri: faqat sharhlar ro‘yxati qayta yuklanadi, sahifa joyida qoladi
 const filter = (stars: number | null, photos: boolean) =>
     router.get(window.location.pathname, { baho: stars ?? undefined, foto: photos ? 1 : undefined }, { only: ['reviews', 'filters'], preserveState: true, preserveScroll: true, replace: true });
+const REASONS = ['fraud', 'off_platform', 'quality', 'fake_reviews', 'other'];
+const reporting = ref(false);
+const sent = ref(false);
+const report = useForm({ reason: 'fraud', note: '' });
+const sendReport = () =>
+    report.post(`/ustalar/${props.master.id}/shikoyat`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            sent.value = true;
+            reporting.value = false;
+            report.reset();
+        },
+    });
 const copied = ref(false);
 // Telefonda tizim ulashish oynasi, kompyuterda havolani nusxalash
 const share = async () => {
@@ -138,6 +151,29 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
             <div class="grid gap-5 lg:grid-cols-3">
                 <MasterCard v-for="m in similar" :key="m.id" :master="m" :href="`/ustalar/${m.id}`" />
             </div>
+        </section>
+
+        <section class="flex flex-col gap-3">
+            <p v-if="sent" class="text-[14px] text-success" role="status">{{ trans('report.sent') }}</p>
+            <button v-else-if="!reporting" type="button" class="muted self-start text-[13px] underline" @click="reporting = true">{{ trans('report.open') }}</button>
+            <form v-else class="card flex flex-col gap-3 p-5 lg:max-w-[560px]" @submit.prevent="sendReport">
+                <h2 class="text-[18px]">{{ trans('report.title') }}</h2>
+                <label class="flex flex-col gap-2">
+                    <span class="lbl">{{ trans('report.reason_label') }}</span>
+                    <select v-model="report.reason" class="inp">
+                        <option v-for="r in REASONS" :key="r" :value="r">{{ trans(`report.reason.${r}`) }}</option>
+                    </select>
+                </label>
+                <label class="flex flex-col gap-2">
+                    <span class="lbl">{{ trans('report.note') }}</span>
+                    <textarea v-model="report.note" rows="3" maxlength="1000" class="inp h-auto py-3" />
+                </label>
+                <p v-if="report.errors.reason" class="text-[13px] text-danger">{{ report.errors.reason }}</p>
+                <div class="flex gap-2">
+                    <button type="submit" class="btn btn-p h-11" :disabled="report.processing">{{ trans('report.submit') }}</button>
+                    <button type="button" class="btn btn-s h-11" @click="reporting = false">{{ trans('report.cancel') }}</button>
+                </div>
+            </form>
         </section>
     </main>
     <AppFooter class="hidden lg:block" />

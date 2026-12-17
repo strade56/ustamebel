@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Dispute;
 use App\Models\Order;
 use App\Models\Seller;
+use App\Models\SellerReport;
 use App\Models\ServiceRequest;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -36,6 +37,7 @@ class HandleInertiaRequests extends Middleware
                 'counts' => [
                     'verification' => Seller::where('status', 'pending')->count(),
                     'disputes' => Dispute::where('status', '!=', 'resolved')->count(),
+                    'reports' => SellerReport::where('status', 'open')->count(),
                 ],
             ] : null,
             'flash' => [

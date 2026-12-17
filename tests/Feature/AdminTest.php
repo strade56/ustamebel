@@ -10,6 +10,7 @@ use App\Models\Dispute;
 use App\Models\Offer;
 use App\Models\Plan;
 use App\Models\Seller;
+use App\Models\SellerReport;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Models\User;
@@ -119,4 +120,23 @@ it('validates settings and keeps the escrow split at 100%', function () {
     $this->actingAs($this->mod)->post('/admin/sozlamalar', $payload)->assertSessionHasNoErrors();
     expect($plan->fresh()->commission_bps)->toBe(650)->and(Setting::get('escrow_split_bps'))->toBe([3000, 5000, 2000])
         ->and(Setting::get('lead_price_matrix')[0]['price'])->toBe(21000);
+});
+
+it('lets a logged-in user report a master once, and moderators review it', function () {
+    $buyer = User::firstWhere('phone', '998934562108');
+    $seller = Seller::firstWhere('brand_name', 'Akmal Mebel');
+
+    $this->post("/ustalar/{$seller->id}/shikoyat", ['reason' => 'fraud'])->assertRedirect('/kirish');
+    $this->actingAs($buyer)->post("/ustalar/{$seller->id}/shikoyat", ['reason' => 'nope'])->assertSessionHasErrors('reason');
+    $this->actingAs($buyer)->post("/ustalar/{$seller->id}/shikoyat", ['reason' => 'fraud', 'note' => 'Avansni olib g‘oyib bo‘ldi'])->assertSessionHas('status');
+    $this->actingAs($buyer)->post("/ustalar/{$seller->id}/shikoyat", ['reason' => 'quality'])->assertSessionHasErrors('reason');
+    $this->actingAs(User::find($seller->user_id))->post("/ustalar/{$seller->id}/shikoyat", ['reason' => 'other'])->assertSessionHasErrors('reason');
+    expect(SellerReport::count())->toBe(1);
+
+    $this->actingAs($buyer)->get('/admin/shikoyatlar')->assertForbidden();
+    $mod = User::firstWhere('phone', '998901112233');
+    $this->actingAs($mod)->get('/admin/shikoyatlar')->assertInertia(fn ($p) => $p->component('Admin/Reports')->has('rows', 1)->where('rows.0.open', true)->where('admin.counts.reports', 1));
+    $report = SellerReport::sole();
+    $this->actingAs($mod)->post("/admin/shikoyatlar/{$report->id}/korildi")->assertRedirect();
+    expect($report->fresh()->status)->toBe('reviewed')->and(AuditLog::where('event', 'report.reviewed')->count())->toBe(1);
 });

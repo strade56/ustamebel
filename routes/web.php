@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\FinanceController as AdminFinanceController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
 use App\Http\Controllers\Auth\PhoneLoginController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\DisputeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\MasterProfileController;
+use App\Http\Controllers\MasterReportController;
 use App\Http\Controllers\Measurer\TaskController as MeasurerTaskController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
@@ -32,6 +34,7 @@ use Inertia\Inertia;
 Route::get('/', HomeController::class)->name('home');
 Route::get('/ustalar', MasterController::class)->name('masters.index');
 Route::get('/ustalar/{seller}', MasterProfileController::class)->whereNumber('seller')->name('masters.show');
+Route::post('/ustalar/{seller}/shikoyat', MasterReportController::class)->whereNumber('seller')->middleware(['auth', 'throttle:5,1'])->name('masters.report');
 Route::get('/ustalar/{seller}/sharh-rasm/{media}', [MasterProfileController::class, 'reviewPhoto'])->whereNumber(['seller', 'media'])->middleware('throttle:120,1')->name('masters.review-photo');
 
 Route::get('/kalkulyator/{type?}', [CalculatorController::class, 'show'])->name('calculator');
@@ -132,6 +135,8 @@ Route::middleware(['auth', 'role:moderator|admin'])->prefix('admin')->name('admi
     Route::get('/nizolar', [AdminDisputeController::class, 'index'])->name('disputes');
     Route::post('/nizolar/{dispute}/qaror', [AdminDisputeController::class, 'resolve'])->middleware('throttle:30,1')->name('disputes.resolve');
     Route::post('/nizolar/{dispute}/uzaytirish', [AdminDisputeController::class, 'extend'])->middleware('throttle:30,1')->name('disputes.extend');
+    Route::get('/shikoyatlar', [AdminReportController::class, 'index'])->name('reports');
+    Route::post('/shikoyatlar/{report}/korildi', [AdminReportController::class, 'review'])->middleware('throttle:60,1')->name('reports.review');
     Route::get('/moliya', [AdminFinanceController::class, 'index'])->name('finance');
     Route::get('/moliya/eksport.xlsx', [AdminFinanceController::class, 'export'])->middleware('throttle:10,1')->name('finance.export');
     Route::get('/sozlamalar', [AdminSettingsController::class, 'index'])->name('settings');
