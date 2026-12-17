@@ -270,3 +270,15 @@ describe('so‘rov yuborish', function () {
             ->toBe(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25']);
     });
 });
+
+it('compares two to three verified masters side by side', function () {
+    $this->seed(DemoSeeder::class);
+    $ids = Seller::where('status', 'verified')->orderBy('id')->pluck('id');
+    expect($ids->count())->toBeGreaterThanOrEqual(2);
+
+    $this->get("/ustalar/solishtirish?id[]={$ids[0]}&id[]={$ids[1]}")
+        ->assertInertia(fn ($p) => $p->component('Masters/Compare')->has('masters', 2)->where('masters.0.id', $ids[0]));
+    $this->get("/ustalar/solishtirish?id[]={$ids[0]}")->assertNotFound();
+    $this->get('/ustalar/solishtirish')->assertNotFound();
+    $this->get('/ustalar/solishtirish?id[]=abc&id[]=999999')->assertNotFound();
+});

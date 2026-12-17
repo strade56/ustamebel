@@ -11,6 +11,7 @@ use App\Http\Controllers\CalculatorController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DisputeController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MasterCompareController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\MasterFavoriteController;
 use App\Http\Controllers\MasterProfileController;
@@ -38,6 +39,7 @@ use Inertia\Inertia;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/ustalar', MasterController::class)->name('masters.index');
+Route::get('/ustalar/solishtirish', MasterCompareController::class)->name('masters.compare');
 Route::get('/ustalar/{seller}', MasterProfileController::class)->whereNumber('seller')->name('masters.show');
 Route::get('/saralanganlar', [MasterFavoriteController::class, 'index'])->middleware('auth')->name('masters.favorites');
 Route::post('/ustalar/{seller}/saralash', [MasterFavoriteController::class, 'toggle'])->whereNumber('seller')->middleware(['auth', 'throttle:60,1'])->name('masters.favorite');

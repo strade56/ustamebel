@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
@@ -17,6 +17,10 @@ const form = reactive({ q: props.filters.q, district: props.filters.district as 
 const sorts = computed(() => ['rating', 'reviews', 'orders'].map((k) => ({ value: k, label: trans(`masters.sort.${k}`) })));
 const options = computed(() => [{ value: '', label: trans('masters.all_districts') }, ...props.districts]);
 
+// Solishtirish uchun 3 tagacha usta belgilanadi; ro‘yxat filtrdan keyin qayta yuklansa ham tanlov saqlanadi
+const picked = ref<number[]>([]);
+const toggle = (id: number) => (picked.value = picked.value.includes(id) ? picked.value.filter((x) => x !== id) : picked.value.length < 3 ? [...picked.value, id] : picked.value);
+const compareUrl = computed(() => `/ustalar/solishtirish?${picked.value.map((id) => `id[]=${id}`).join('&')}`);
 const go = () =>
     router.get('/ustalar', { q: form.q || undefined, district: form.district || undefined, sort: form.sort === 'rating' ? undefined : form.sort }, { preserveState: true, preserveScroll: true, replace: true });
 let timer: ReturnType<typeof setTimeout>;
@@ -42,7 +46,20 @@ watch(() => [form.district, form.sort], go);
             <Select v-model="form.sort" :label="trans('masters.sort_by')" :options="sorts" />
         </form>
         <div v-if="masters.length" class="grid gap-5 lg:grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
-            <MasterCard v-for="m in masters" :key="m.id" :master="m" :href="`/ustalar/${m.id}`" />
+            <div v-for="m in masters" :key="m.id" class="flex flex-col gap-2">
+                <MasterCard :master="m" :href="`/ustalar/${m.id}`" />
+                <label class="flex min-h-11 items-center gap-2 text-[14px]">
+                    <input type="checkbox" class="size-5" :checked="picked.includes(m.id)" :disabled="!picked.includes(m.id) && picked.length >= 3" @change="toggle(m.id)" />
+                    {{ trans('compare.add') }}
+                </label>
+            </div>
+        </div>
+        <div v-if="picked.length" class="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-ink p-3 text-white shadow-lg">
+            <span class="text-[14px]">{{ trans('compare.picked', { n: String(picked.length) }) }}</span>
+            <div class="flex gap-2">
+                <button type="button" class="btn btn-s h-11" @click="picked = []">{{ trans('compare.clear') }}</button>
+                <Link v-if="picked.length >= 2" :href="compareUrl" class="btn btn-p h-11 no-underline">{{ trans('compare.go') }}</Link>
+            </div>
         </div>
         <p v-else class="muted">{{ trans('masters.empty') }}</p>
     </main>

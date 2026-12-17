@@ -1130,5 +1130,15 @@
     "favorites.title": "Saralangan ustalar",
     "favorites.empty": "Hali saralangan usta yo‘q. Usta profilidagi “Saqlash” tugmasi bilan qo‘shing.",
     "favorites.save": "Saqlash",
-    "favorites.saved": "Saqlangan"
+    "favorites.saved": "Saqlangan",
+    "compare.title": "Ustalarni solishtirish",
+    "compare.add": "Solishtirish",
+    "compare.picked": "Tanlandi: :n / 3",
+    "compare.clear": "Tozalash",
+    "compare.go": "Solishtirish",
+    "compare.back": "Ustalar ro‘yxatiga qaytish",
+    "compare.rating": "Reyting va sharhlar",
+    "compare.orders": "Bajarilgan buyurtmalar",
+    "compare.since": "Ish boshlagan yil",
+    "compare.note": "Yashil — shu ko‘rsatkich bo‘yicha eng yaxshisi. Reyting va buyurtmalar platformadagi haqiqiy ma’lumotlardan olinadi; kafolat va muddatni ustaning o‘zi kiritgan."
 }
