@@ -1023,5 +1023,9 @@
     "master.distribution": "Баҳолар тақсимоти",
     "master.share": "Улашиш",
     "master.link_copied": "Ҳавола нусхаланди",
-    "master.similar": "Ўхшаш усталар"
+    "master.similar": "Ўхшаш усталар",
+    "telegram.invited_request": "Сизга алоҳида мурожаат! Сўров #:number\n:type · :district\nБюджет: :budget\nЛид нархи: :lead\n\nТаклиф бериш: :url",
+    "master.send_request": "Мурожаат юбориш",
+    "request.invited": "Мурожаат :name устага ҳам юборилади. Сўров бошқа мос усталарга ҳам очиқ бўлади.",
+    "feed.invited": "Сизга алоҳида мурожаат"
 }

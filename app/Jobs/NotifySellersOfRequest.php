@@ -26,9 +26,12 @@ class NotifySellersOfRequest implements ShouldQueue
             return;
         }
 
+        // mos ustalar + (bo‘lsa) murojaat yuborilgan usta; hammasi tekshirilgan va Telegram ulangan
         $sellers = Seller::with('user', 'subscription.plan')->where('status', 'verified')
-            ->whereHas('serviceAreas', fn ($q) => $q->whereKey($request->district_id))
-            ->whereHas('furnitureTypes', fn ($q) => $q->whereKey($request->furniture_type_id))
+            ->where(fn ($q) => $q->where(fn ($m) => $m
+                ->whereHas('serviceAreas', fn ($a) => $a->whereKey($request->district_id))
+                ->whereHas('furnitureTypes', fn ($t) => $t->whereKey($request->furniture_type_id)))
+                ->orWhere('id', $request->invited_seller_id))
             ->whereHas('user', fn ($q) => $q->whereNotNull('telegram_chat_id'))
             ->get();
 
@@ -37,7 +40,7 @@ class NotifySellersOfRequest implements ShouldQueue
             $budget = $request->budget_low_tiyin && $request->budget_high_tiyin
                 ? Money::range($request->budget_low_tiyin, $request->budget_high_tiyin, $locale)
                 : '—';
-            $text = __('telegram.new_request', [
+            $text = __($seller->id === $request->invited_seller_id ? 'telegram.invited_request' : 'telegram.new_request', [
                 'number' => $request->number,
                 'type' => $request->furnitureType->localizedName($locale),
                 'district' => $request->district->localizedName($locale),

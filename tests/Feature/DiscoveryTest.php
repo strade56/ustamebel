@@ -122,6 +122,13 @@ it('suggests similar verified masters, never the master itself or unverified one
             && ! collect($m)->contains('id', $s->id) && ! collect($m)->contains('id', $hidden->id)));
 });
 
+it('prefills the request form for an invited verified master and ignores others', function () {
+    $s = Seller::where('status', 'verified')->first();
+    $this->get("/sorov/yangi?usta={$s->id}")->assertInertia(fn ($p) => $p->where('invite.id', $s->id)->where('invite.name', $s->brand_name));
+    $s->update(['status' => 'pending']);
+    $this->get("/sorov/yangi?usta={$s->id}")->assertInertia(fn ($p) => $p->where('invite', null));
+});
+
 describe('kalkulyator sahifasi', function () {
     it('shows the wardrobe calculator with the formula from settings', function () {
         $this->get('/kalkulyator?w=3000&h=9999')->assertOk()->assertInertia(fn ($p) => $p->component('Calculator')
@@ -153,6 +160,16 @@ describe('kalkulyator sahifasi', function () {
 });
 
 describe('so‘rov yuborish', function () {
+    it('stores the invited master and rejects unverified ones', function () {
+        $user = User::firstWhere('phone', '998934562108');
+        $seller = Seller::where('status', 'verified')->first();
+        $this->actingAs($user)->post('/sorov', requestPayload(['invited_seller_id' => $seller->id]))->assertSessionDoesntHaveErrors();
+        expect(ServiceRequest::latest('id')->first()->invited_seller_id)->toBe($seller->id);
+
+        $seller->update(['status' => 'pending']);
+        $this->actingAs($user)->post('/sorov', requestPayload(['invited_seller_id' => $seller->id]))->assertSessionHasErrors('invited_seller_id');
+    });
+
     it('lets a guest send a request with SMS confirmation and photos', function () {
         $this->post('/narx-hisobi', PREVIEW);
         $this->get('/sorov/yangi')->assertInertia(fn ($p) => $p->component('Requests/Create')

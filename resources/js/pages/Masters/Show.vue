@@ -54,6 +54,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <a v-if="phone" :href="`tel:+${phone.replace(/\D/g, '')}`" class="btn btn-p h-11 flex-none no-underline">
                     <Icon name="phone" :size="18" />{{ trans('track.call') }}
                 </a>
+                <Link :href="`/sorov/yangi?usta=${master.id}`" class="btn btn-p h-11 flex-none no-underline">{{ trans('master.send_request') }}</Link>
                 <button type="button" class="btn btn-s h-11 flex-none" @click="share">
                     <Icon name="share" :size="18" />{{ copied ? trans('master.link_copied') : trans('master.share') }}
                 </button>

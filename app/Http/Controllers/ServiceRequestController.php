@@ -32,6 +32,7 @@ class ServiceRequestController extends Controller
         $estimate = $this->estimate($request);
         $type = $estimate->furnitureType ?? FurnitureType::where('slug', $request->query('tur'))->first();
         $phone = $request->user() ? null : $request->session()->get('sms_phone');
+        $invited = Seller::where('status', 'verified')->find($request->integer('usta'));
 
         return Inertia::render('Requests/Create', [
             'estimate' => $estimate ? [
@@ -40,6 +41,7 @@ class ServiceRequestController extends Controller
                 'high' => $estimate->high_tiyin,
             ] : null,
             'typeId' => $type?->id,
+            'invite' => $invited ? ['id' => $invited->id, 'name' => $invited->brand_name] : null,
             'types' => FurnitureType::orderBy('sort')->get()->map(fn (FurnitureType $t) => ['value' => $t->id, 'label' => $t->localizedName()]),
             'districts' => District::orderBy('sort')->get()->map(fn (District $d) => ['value' => $d->id, 'label' => $d->localizedName()]),
             'dates' => array_map(fn (Carbon $d) => ['value' => $d->toDateString(), 'dow' => $d->dayOfWeekIso, 'day' => $d->day], self::dates()),
@@ -64,6 +66,7 @@ class ServiceRequestController extends Controller
             'preferred_slot' => ['required', Rule::in(ServiceRequest::SLOTS)],
             'photos' => ['nullable', 'array', 'max:'.self::MAX_PHOTOS],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'invited_seller_id' => ['nullable', 'integer', Rule::exists('sellers', 'id')->where('status', 'verified')],
             'code' => [Rule::requiredIf(! $request->user()), 'nullable', 'digits:6'],
         ]);
 
@@ -85,6 +88,7 @@ class ServiceRequestController extends Controller
                 'budget_high_tiyin' => $estimate?->high_tiyin,
                 'preferred_date' => $data['preferred_date'],
                 'preferred_slot' => $data['preferred_slot'],
+                'invited_seller_id' => $data['invited_seller_id'] ?? null,
                 'closes_at' => now()->addHours(ServiceRequest::OPEN_HOURS),
             ]);
             $estimate?->update(['user_id' => $estimate->user_id ?? $user->id]);

@@ -313,6 +313,27 @@ describe('telegram and timer', function () {
             ->and($this->telegram->sent[0]['chat'])->toBe('111');
     });
 
+    it('also notifies the invited master, with the direct-request text, even outside their area', function () {
+        $this->akmal->user->update(['telegram_chat_id' => '111']);
+        $sardor = Seller::firstWhere('brand_name', 'Sardor Wood');
+        $sardor->user->update(['telegram_chat_id' => '222']); // Sergeli’ga xizmat qilmaydi
+        $req = openRequest();
+        $req->update(['invited_seller_id' => $sardor->id]);
+
+        NotifySellersOfRequest::dispatchSync($req->id);
+
+        expect(collect($this->telegram->sent)->pluck('chat')->sort()->values()->all())->toBe(['111', '222'])
+            ->and(collect($this->telegram->sent)->firstWhere('chat', '222')['text'])->toContain('alohida murojaat')
+            ->and(collect($this->telegram->sent)->firstWhere('chat', '111')['text'])->not->toContain('alohida murojaat');
+    });
+
+    it('shows the invited flag in the seller card', function () {
+        $req = openRequest();
+        $req->update(['invited_seller_id' => $this->akmal->id]);
+        $this->actingAs($this->akmal->user)->get('/usta/sorovlar')->assertInertia(fn ($p) => $p
+            ->where('items', fn ($i) => collect($i)->firstWhere('id', $req->id)['invited'] === true));
+    });
+
     it('closes expired requests on schedule', function () {
         $old = openRequest();
         $old->update(['closes_at' => now()->subMinute()]);

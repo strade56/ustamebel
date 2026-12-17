@@ -33,6 +33,7 @@ class RequestCard
             'open' => $r->acceptsOffers(),
             'leadPrice' => $this->pricing->quote($seller, $r)['price'],
             'myOffer' => $myOfferTiyin,
+            'invited' => $r->invited_seller_id === $seller->id,
         ];
     }
 

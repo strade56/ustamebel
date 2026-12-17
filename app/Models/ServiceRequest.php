@@ -9,7 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
-/** Xaridor so‘rovi. `Request` nomi Laravel’niki bilan to‘qnashmasligi uchun ServiceRequest. */
+/**
+ * Xaridor so‘rovi. `Request` nomi Laravel’niki bilan to‘qnashmasligi uchun ServiceRequest.
+ *
+ * @property int|null $invited_seller_id
+ */
 class ServiceRequest extends Model implements HasMedia
 {
     use InteractsWithMedia;

@@ -15,6 +15,7 @@ type Option = { value: number; label: string };
 const props = defineProps<{
     estimate: { low: number; high: number } | null;
     typeId: number | null;
+    invite: { id: number; name: string } | null;
     types: Option[];
     districts: Option[];
     dates: { value: string; dow: number; day: number }[];
@@ -37,6 +38,7 @@ const form = useForm({
     lng: null as number | null,
     preferred_date: props.dates[0]?.value,
     preferred_slot: props.slots[1] ?? props.slots[0],
+    invited_seller_id: props.invite?.id ?? null,
     photos: [] as File[],
     code: '',
 });
@@ -116,6 +118,7 @@ const dow = (n: number) => trans(`date.dow_short.${n}`);
                 <div class="h-1 flex-1 rounded-sm bg-accent" />
             </div>
 
+            <div v-if="invite" class="card px-3.5 py-3 text-[14px]">{{ trans('request.invited', { name: invite.name }) }}</div>
             <div v-if="estimate" class="card flex items-center justify-between gap-3 px-3.5 py-3">
                 <span class="muted text-[13px]">{{ trans('calc.estimate_short') }}</span>
                 <b class="font-display text-base font-extrabold">{{ moneyRange(estimate.low, estimate.high, locale) }}</b>

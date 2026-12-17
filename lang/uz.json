@@ -1023,5 +1023,9 @@
     "master.distribution": "Baholar taqsimoti",
     "master.share": "Ulashish",
     "master.link_copied": "Havola nusxalandi",
-    "master.similar": "O‘xshash ustalar"
+    "master.similar": "O‘xshash ustalar",
+    "telegram.invited_request": "Sizga alohida murojaat! So‘rov #:number\n:type · :district\nByudjet: :budget\nLid narxi: :lead\n\nTaklif berish: :url",
+    "master.send_request": "Murojaat yuborish",
+    "request.invited": "Murojaat :name ustaga ham yuboriladi. So‘rov boshqa mos ustalarga ham ochiq bo‘ladi.",
+    "feed.invited": "Sizga alohida murojaat"
 }

@@ -25,6 +25,7 @@ export interface FeedItem {
     open: boolean;
     leadPrice: number;
     myOffer: number | null;
+    invited: boolean;
 }
 type Option = { id: number; name: string };
 type Filters = { districts: number[]; types: number[]; budget: string; sort: string };
@@ -145,6 +146,7 @@ const urgent = (i: FeedItem) => i.open && !i.myOffer && left(i) < 60;
                     <Icon name="box" :size="26" :stroke="1.8" />
                 </div>
                 <div class="flex min-w-0 flex-col gap-1.5 max-lg:gap-2.5 lg:flex-[3_1_280px]">
+                    <Badge v-if="i.invited" kind="info" class="self-start">{{ trans('feed.invited') }}</Badge>
                     <b class="font-display text-base font-bold lg:text-[17px]">{{ i.title }}</b>
                     <span class="muted text-[13px] leading-[1.4] lg:text-[13.5px]">{{ i.spec }}</span>
                     <span class="inline-flex items-center gap-1.5 text-[13px] lg:text-[13.5px]"><Icon name="pin" :size="15" />{{ place(i) }}</span>
