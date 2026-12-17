@@ -54,6 +54,7 @@ class MasterProfileController extends Controller
             'phone' => $phone,
             'favorite' => $request->user() && DB::table('seller_favorites')->where('user_id', $request->user()->id)->where('seller_id', $seller->id)->exists(),
             'response' => $this->responseTime($seller),
+            'stats' => $this->stats($seller),
             'prices' => $this->prices($seller),
             'social' => $phone ? array_values(array_filter([
                 $seller->telegram_username ? ['kind' => 'telegram', 'handle' => '@'.$seller->telegram_username, 'url' => 'https://t.me/'.$seller->telegram_username] : null,
@@ -130,6 +131,26 @@ class MasterProfileController extends Controller
             'photos' => $seller->portfolio->where('furniture_type_id', $t->id)->count(),
             'from' => ($from[$t->id] ?? null) ? (int) $from[$t->id] : null,
         ])->values()->all();
+    }
+
+    /**
+     * Statistika: faqat platformadagi haqiqiy buyurtmalardan. Nizosiz ulush kamida 5 ta buyurtma bo‘lganda ko‘rsatiladi.
+     *
+     * @return array{closed: int, repeat: int, smooth: int|null, since: string|null}
+     */
+    private function stats(Seller $seller): array
+    {
+        $orders = DB::table('orders')->where('seller_id', $seller->id)->where('status', '!=', 'cancelled');
+        $repeat = DB::query()->fromSub((clone $orders)->groupBy('buyer_id')->havingRaw('count(*) >= 2')->select('buyer_id'), 'r')->count();
+        $started = (clone $orders)->whereIn('status', ['production', 'installation', 'acceptance', 'closed', 'disputed'])->pluck('id');
+        $disputed = $started->isEmpty() ? 0 : DB::table('disputes')->whereIn('order_id', $started)->distinct()->count('order_id');
+
+        return [
+            'closed' => (clone $orders)->where('status', 'closed')->count(),
+            'repeat' => $repeat,
+            'smooth' => $started->count() >= 5 ? (int) round(($started->count() - $disputed) / $started->count() * 100) : null,
+            'since' => $seller->verified_at?->format('m.Y'),
+        ];
     }
 
     /**

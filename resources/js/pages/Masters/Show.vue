@@ -21,6 +21,7 @@ const props = defineProps<{
     social: { kind: 'telegram' | 'instagram'; handle: string; url: string }[];
     favorite: boolean;
     response: { minutes: number; count: number } | null;
+    stats: { closed: number; repeat: number; smooth: number | null; since: string | null };
     prices: { type: string; min: number; max: number; count: number }[];
     certificates: { id: number; title: string; issuer: string | null; year: number | null; url: string }[];
     filters: { stars: number | null; photos: boolean };
@@ -154,6 +155,16 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <li v-for="s in social" :key="s.kind"><span class="muted">{{ trans(`contacts.${s.kind}`) }}:</span> <a :href="s.url" target="_blank" rel="noopener noreferrer" class="font-semibold underline">{{ s.handle }}</a></li>
             </ul>
             <p v-if="!phone" class="muted text-[13px]">{{ trans('contacts.locked') }}</p>
+        </section>
+
+        <section v-if="stats.closed || stats.repeat || stats.smooth !== null || stats.since" class="flex flex-col gap-3.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.stats') }}</h2>
+            <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div v-if="stats.closed" class="card flex flex-col gap-1 p-5"><dd class="font-display text-[26px] font-extrabold">{{ stats.closed }}</dd><dt class="muted text-[13px]">{{ trans('stats.closed') }}</dt></div>
+                <div v-if="stats.repeat" class="card flex flex-col gap-1 p-5"><dd class="font-display text-[26px] font-extrabold">{{ stats.repeat }}</dd><dt class="muted text-[13px]">{{ trans('stats.repeat') }}</dt></div>
+                <div v-if="stats.smooth !== null" class="card flex flex-col gap-1 p-5"><dd class="font-display text-[26px] font-extrabold">{{ stats.smooth }}%</dd><dt class="muted text-[13px]">{{ trans('stats.smooth') }}</dt></div>
+                <div v-if="stats.since" class="card flex flex-col gap-1 p-5"><dd class="font-display text-[26px] font-extrabold">{{ stats.since }}</dd><dt class="muted text-[13px]">{{ trans('stats.since') }}</dt></div>
+            </dl>
         </section>
 
         <section v-if="responseKey" class="flex flex-col gap-2.5">

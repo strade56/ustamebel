@@ -368,3 +368,16 @@ it('gives the master a 6-month report with offers, won, closed turnover and rati
     auth()->logout();
     $this->get('/usta/hisobotlar')->assertRedirect();
 });
+
+it('derives master statistics from real orders and hides the smooth-rate under five orders', function () {
+    $stats = fn () => $this->get("/ustalar/{$this->seller->id}")->viewData('page')['props']['stats'];
+    $before = $stats();
+    expect($before['closed'])->toBeInt()->and($before['repeat'])->toBeInt();
+
+    crClose($this->order);
+    $after = $stats();
+    expect($after['closed'])->toBe($before['closed'] + 1);
+
+    $started = DB::table('orders')->where('seller_id', $this->seller->id)->whereIn('status', ['production', 'installation', 'acceptance', 'closed', 'disputed'])->count();
+    expect($after['smooth'])->toBe($started >= 5 ? 100 : null);
+});

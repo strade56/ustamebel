@@ -1171,5 +1171,10 @@
     "reports.turnover": "Aylanma",
     "reports.rating": "O‘rtacha baho",
     "reports.total": "Jami",
-    "reports.note": "Aylanma — yopilgan buyurtmalar summasi (komissiyagacha), yopilgan oyiga qarab. Baho — shu oyda qoldirilgan sharhlar bo‘yicha."
+    "reports.note": "Aylanma — yopilgan buyurtmalar summasi (komissiyagacha), yopilgan oyiga qarab. Baho — shu oyda qoldirilgan sharhlar bo‘yicha.",
+    "master.stats": "Statistika",
+    "stats.closed": "platformada yopilgan buyurtmalar",
+    "stats.repeat": "qayta murojaat qilgan mijozlar",
+    "stats.smooth": "buyurtmalar nizosiz o‘tgan",
+    "stats.since": "platformada tasdiqlangan"
 }
