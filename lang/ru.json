@@ -1011,7 +1011,7 @@
     "masters.all_districts": "Все районы",
     "master.types": "Направления",
     "master.areas": "Районы работы",
-    "master.portfolio": "Выполненные работы",
+    "master.portfolio": "Примеры работ",
     "master.reviews": "Отзывы",
     "master.no_reviews": "Отзывов пока нет.",
     "master.client": "Клиент",
@@ -1124,5 +1124,7 @@
     "contacts.telegram": "Telegram",
     "contacts.instagram": "Instagram",
     "contacts.locked": "Телефон и соцсети открываются после оформления заказа с этим мастером.",
-    "contacts.hint": "Telegram и Instagram видны только покупателям с заказом у вас (как и телефон). Пустые поля не показываются."
+    "contacts.hint": "Telegram и Instagram видны только покупателям с заказом у вас (как и телефон). Пустые поля не показываются.",
+    "master.zoom": "Увеличить фото",
+    "master.close": "Закрыть"
 }

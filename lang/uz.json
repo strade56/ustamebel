@@ -1011,7 +1011,7 @@
     "masters.all_districts": "Barcha tumanlar",
     "master.types": "Yo‘nalishlar",
     "master.areas": "Xizmat hududi",
-    "master.portfolio": "Bajarilgan ishlar",
+    "master.portfolio": "Ish namunalari",
     "master.reviews": "Sharhlar",
     "master.no_reviews": "Hozircha sharhlar yo‘q.",
     "master.client": "Mijoz",
@@ -1124,5 +1124,7 @@
     "contacts.telegram": "Telegram",
     "contacts.instagram": "Instagram",
     "contacts.locked": "Telefon va ijtimoiy tarmoqlar usta bilan buyurtma rasmiylashtirilgandan keyin ochiladi.",
-    "contacts.hint": "Telegram va Instagram faqat siz bilan buyurtmasi bor xaridorga ko‘rinadi (telefon kabi). Bo‘sh qoldirsangiz, ko‘rsatilmaydi."
+    "contacts.hint": "Telegram va Instagram faqat siz bilan buyurtmasi bor xaridorga ko‘rinadi (telefon kabi). Bo‘sh qoldirsangiz, ko‘rsatilmaydi.",
+    "master.zoom": "Rasmni kattalashtirish",
+    "master.close": "Yopish"
 }

@@ -26,7 +26,7 @@ const props = defineProps<{
     similar: MasterSummary[];
     distribution: { stars: number; count: number }[];
     master: MasterSummary & { since: number | null; warranty: number; areas: string[]; types: string[] };
-    portfolio: { id: number; caption: string; url: string | null }[];
+    portfolio: { id: number; caption: string; typeId: number | null; type: string | null; url: string | null }[];
     reviews: { id: number; rating: number; body: string | null; tags: string[]; author: string | null; date: string; photos: string[] }[];
 }>();
 const total = computed(() => props.distribution.reduce((a, d) => a + d.count, 0));
@@ -34,6 +34,11 @@ const total = computed(() => props.distribution.reduce((a, d) => a + d.count, 0)
 const filter = (stars: number | null, photos: boolean) =>
     router.get(window.location.pathname, { baho: stars ?? undefined, foto: photos ? 1 : undefined }, { only: ['reviews', 'filters'], preserveState: true, preserveScroll: true, replace: true });
 const STEPS = ['advance', 'measurement', 'estimate', 'production', 'installation', 'acceptance'];
+// Ish namunalari: tur bo‘yicha filtr va kattalashtirib ko‘rish
+const workType = ref<number | null>(null);
+const workTypes = computed(() => [...new Map(props.portfolio.filter((p) => p.typeId && p.type).map((p) => [p.typeId as number, p.type as string] as [number, string])).entries()]);
+const works = computed(() => props.portfolio.filter((p) => workType.value === null || p.typeId === workType.value));
+const zoom = ref<{ url: string; caption: string } | null>(null);
 const ask = useForm({ body: '' });
 const asked = ref(false);
 const sendQuestion = () => ask.post(`/ustalar/${props.master.id}/savol`, { preserveScroll: true, onSuccess: () => { asked.value = true; ask.reset(); } });
@@ -187,16 +192,25 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
 
         <section v-if="portfolio.length" class="flex flex-col gap-3.5">
             <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.portfolio') }}</h2>
+            <div v-if="workTypes.length > 1" class="flex flex-wrap gap-2" role="group" :aria-label="trans('master.portfolio')">
+                <Chip :active="workType === null" @click="workType = null">{{ trans('master.all') }}</Chip>
+                <Chip v-for="[id, name] in workTypes" :key="id" :active="workType === id" @click="workType = id">{{ name }}</Chip>
+            </div>
             <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <figure v-for="(p, i) in portfolio" :key="p.id" class="flex flex-col gap-1.5">
-                    <div class="ph aspect-square" :class="PH[i % 3]">
-                        <img v-if="p.url" :src="p.url" :alt="p.caption" class="size-full rounded-[10px] object-cover" />
+                <figure v-for="(p, i) in works" :key="p.id" class="flex flex-col gap-1.5">
+                    <component :is="p.url ? 'button' : 'div'" :type="p.url ? 'button' : undefined" class="ph aspect-square" :class="[PH[i % 3], p.url && 'cursor-zoom-in']" :aria-label="p.url ? trans('master.zoom') : undefined" @click="p.url && (zoom = { url: p.url, caption: p.caption })">
+                        <img v-if="p.url" :src="p.url" :alt="p.caption" loading="lazy" class="size-full rounded-[10px] object-cover" />
                         <template v-else>{{ p.caption }}</template>
-                    </div>
+                    </component>
                     <figcaption v-if="p.url" class="muted text-[13px]">{{ p.caption }}</figcaption>
                 </figure>
             </div>
         </section>
+
+        <div v-if="zoom" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" :aria-label="zoom.caption" @click="zoom = null" @keydown.esc="zoom = null">
+            <img :src="zoom.url" :alt="zoom.caption" class="max-h-full max-w-full rounded-[10px] object-contain" />
+            <button type="button" class="ib absolute right-4 top-4 size-11 bg-white" :aria-label="trans('master.close')" autofocus @click="zoom = null"><Icon name="close" :size="20" /></button>
+        </div>
 
         <section class="flex flex-col gap-3.5">
             <div class="flex flex-wrap items-center justify-between gap-3">

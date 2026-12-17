@@ -85,6 +85,8 @@ class MasterProfileController extends Controller
             'portfolio' => $seller->portfolio->sortByDesc('id')->values()->map(fn (PortfolioItem $p) => [
                 'id' => $p->id,
                 'caption' => $p->caption ?: ($p->furnitureType?->localizedName() ?? ''),
+                'typeId' => $p->furniture_type_id,
+                'type' => $p->furnitureType?->localizedName(),
                 'url' => $p->getFirstMediaUrl('photo') ?: null,
             ]),
             // 5 dan 1 gacha: har bahoga nechta sharh (faqat haqiqiy sharhlar)
