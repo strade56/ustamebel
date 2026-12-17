@@ -1126,5 +1126,9 @@
     "contacts.locked": "Telefon va ijtimoiy tarmoqlar usta bilan buyurtma rasmiylashtirilgandan keyin ochiladi.",
     "contacts.hint": "Telegram va Instagram faqat siz bilan buyurtmasi bor xaridorga ko‘rinadi (telefon kabi). Bo‘sh qoldirsangiz, ko‘rsatilmaydi.",
     "master.zoom": "Rasmni kattalashtirish",
-    "master.close": "Yopish"
+    "master.close": "Yopish",
+    "favorites.title": "Saralangan ustalar",
+    "favorites.empty": "Hali saralangan usta yo‘q. Usta profilidagi “Saqlash” tugmasi bilan qo‘shing.",
+    "favorites.save": "Saqlash",
+    "favorites.saved": "Saqlangan"
 }

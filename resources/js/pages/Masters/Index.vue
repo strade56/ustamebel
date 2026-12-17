@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, reactive, watch } from 'vue';
 import AppFooter from '@/components/AppFooter.vue';
@@ -31,6 +31,7 @@ watch(() => [form.district, form.sort], go);
         <div class="flex flex-col gap-1.5">
             <h1 class="text-[26px] lg:text-[40px]">{{ trans('nav.masters') }}</h1>
             <p class="muted">{{ trans('masters.count', { n: String(masters.length) }) }}</p>
+            <Link v-if="$page.props.auth?.user" href="/saralanganlar" class="self-start text-[14px] font-semibold underline">{{ trans('favorites.title') }}</Link>
         </div>
         <form class="grid gap-3 sm:grid-cols-3 lg:max-w-[900px]" @submit.prevent="go">
             <label class="flex flex-col gap-2">

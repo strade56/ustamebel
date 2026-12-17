@@ -26,6 +26,7 @@ const PATHS = {
     file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
     telegram: '<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/><path d="M9 13l8-6"/>',
     offline: '<path d="M3 3l18 18"/><path d="M5 9a11 11 0 0 1 4-2.3M12 6a11 11 0 0 1 7 3M8 13a6 6 0 0 1 8 0"/><path d="M12 18v.01"/>',
+    bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
     share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     loading: '<path d="M12 3a9 9 0 1 1-9 9"/>',

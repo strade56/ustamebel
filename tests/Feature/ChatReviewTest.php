@@ -283,3 +283,16 @@ it('shows telegram and instagram only to buyers who have an order with the maste
     $this->actingAs($this->buyer)->get($url)->assertInertia(fn ($p) => $p
         ->where('social.0.url', 'https://t.me/akmal_mebel')->where('social.1.url', 'https://instagram.com/akmal.mebel'));
 });
+
+it('lets a signed-in user save masters to favorites and lists them', function () {
+    $user = $this->buyer;
+    $seller = $this->seller;
+
+    $this->post("/ustalar/{$seller->id}/saralash")->assertRedirect('/kirish');
+    $this->actingAs($user)->get("/ustalar/{$seller->id}")->assertInertia(fn ($p) => $p->where('favorite', false));
+    $this->post("/ustalar/{$seller->id}/saralash");
+    $this->get("/ustalar/{$seller->id}")->assertInertia(fn ($p) => $p->where('favorite', true));
+    $this->get('/saralanganlar')->assertInertia(fn ($p) => $p->component('Masters/Favorites')->where('masters.0.id', $seller->id));
+    $this->post("/ustalar/{$seller->id}/saralash");
+    $this->get('/saralanganlar')->assertInertia(fn ($p) => $p->has('masters', 0));
+});

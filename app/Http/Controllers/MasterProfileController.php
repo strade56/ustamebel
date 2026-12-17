@@ -51,6 +51,7 @@ class MasterProfileController extends Controller
 
         return Inertia::render('Masters/Show', [
             'phone' => $phone,
+            'favorite' => $request->user() && DB::table('seller_favorites')->where('user_id', $request->user()->id)->where('seller_id', $seller->id)->exists(),
             'prices' => $this->prices($seller),
             'social' => $phone ? array_values(array_filter([
                 $seller->telegram_username ? ['kind' => 'telegram', 'handle' => '@'.$seller->telegram_username, 'url' => 'https://t.me/'.$seller->telegram_username] : null,

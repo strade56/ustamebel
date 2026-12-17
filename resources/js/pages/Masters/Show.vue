@@ -19,6 +19,7 @@ const props = defineProps<{
     lead: { min: number; max: number } | null;
     warrantyTerms: string | null;
     social: { kind: 'telegram' | 'instagram'; handle: string; url: string }[];
+    favorite: boolean;
     prices: { type: string; min: number; max: number; count: number }[];
     certificates: { id: number; title: string; issuer: string | null; year: number | null; url: string }[];
     filters: { stars: number | null; photos: boolean };
@@ -39,6 +40,7 @@ const workType = ref<number | null>(null);
 const workTypes = computed(() => [...new Map(props.portfolio.filter((p) => p.typeId && p.type).map((p) => [p.typeId as number, p.type as string] as [number, string])).entries()]);
 const works = computed(() => props.portfolio.filter((p) => workType.value === null || p.typeId === workType.value));
 const zoom = ref<{ url: string; caption: string } | null>(null);
+const toggleFavorite = () => (usePage().props.auth?.user ? router.post(`/ustalar/${props.master.id}/saralash`, {}, { preserveScroll: true }) : router.visit('/kirish'));
 const ask = useForm({ body: '' });
 const asked = ref(false);
 const sendQuestion = () => ask.post(`/ustalar/${props.master.id}/savol`, { preserveScroll: true, onSuccess: () => { asked.value = true; ask.reset(); } });
@@ -92,6 +94,9 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                     <Icon name="phone" :size="18" />{{ trans('track.call') }}
                 </a>
                 <Link :href="`/sorov/yangi?usta=${master.id}`" class="btn btn-p h-11 flex-none no-underline">{{ trans('master.send_request') }}</Link>
+                <button type="button" class="btn btn-s h-11 flex-none" :aria-pressed="favorite" @click="toggleFavorite">
+                    <Icon name="bookmark" :size="18" />{{ favorite ? trans('favorites.saved') : trans('favorites.save') }}
+                </button>
                 <button type="button" class="btn btn-s h-11 flex-none" @click="share">
                     <Icon name="share" :size="18" />{{ copied ? trans('master.link_copied') : trans('master.share') }}
                 </button>
