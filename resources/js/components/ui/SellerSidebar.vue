@@ -16,6 +16,7 @@ const items = computed<NavItem[]>(() => [
     { href: '/usta/buyurtmalar', label: trans('seller.nav.orders'), icon: 'box', badge: props.counts?.orders },
     { href: '/usta/xabarlar', label: trans('seller.nav.messages'), icon: 'chat', badge: props.counts?.messages },
     { href: '/usta/moliya', label: trans('seller.nav.finance'), icon: 'wallet' },
+    { href: '/usta/hisobotlar', label: trans('seller.nav.reports'), icon: 'chart' },
     { href: '/usta/profil', label: trans('seller.nav.profile'), icon: 'user' },
 ]);
 </script>

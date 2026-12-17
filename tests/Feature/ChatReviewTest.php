@@ -348,3 +348,23 @@ it('notifies the master in the cabinet about questions and lets them mark all as
     $this->post('/usta/bildirishnomalar/oqildi')->assertRedirect();
     expect($notices()[0]['unread'])->toBeFalse();
 });
+
+it('gives the master a 6-month report with offers, won, closed turnover and rating, plus CSV', function () {
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['rating' => 4]));
+    $this->actingAs(User::find($this->seller->user_id));
+
+    $rows = collect($this->get('/usta/hisobotlar')->viewData('page')['props']['rows']);
+    $now = $rows->first();
+    expect($rows)->toHaveCount(6)->and($now['month'])->toBe(now()->format('Y-m'))
+        ->and($now['offers'])->toBeGreaterThanOrEqual(1)->and($now['won'])->toBeGreaterThanOrEqual(1)
+        ->and($now['closed'])->toBe(1)->and($now['turnover'])->toBe($this->order->total_tiyin)
+        ->and($now['rating'])->toBe(4.0);
+
+    $csv = $this->get('/usta/hisobotlar/eksport.csv');
+    $csv->assertOk()->assertDownload();
+    expect($csv->streamedContent())->toContain('month,offers')->toContain(now()->format('Y-m'));
+
+    auth()->logout();
+    $this->get('/usta/hisobotlar')->assertRedirect();
+});

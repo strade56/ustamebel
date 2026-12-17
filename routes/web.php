@@ -28,6 +28,7 @@ use App\Http\Controllers\Seller\OfferController;
 use App\Http\Controllers\Seller\OrderController as SellerOrderController;
 use App\Http\Controllers\Seller\ProfileController;
 use App\Http\Controllers\Seller\QuestionController as SellerQuestionController;
+use App\Http\Controllers\Seller\ReportController as SellerReportController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\TelegramController;
 use App\Http\Controllers\Webhooks\ClickController;
@@ -87,6 +88,8 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::get('/buyurtmalar', [SellerOrderController::class, 'index'])->name('orders');
     Route::post('/buyurtmalar/{order}/yopish', [SellerOrderController::class, 'submit'])->middleware('throttle:20,1')->name('orders.submit');
     Route::post('/buyurtmalar/{order}/ican', [SellerOrderController::class, 'ican'])->middleware('throttle:20,1')->name('orders.ican');
+    Route::get('/hisobotlar', [SellerReportController::class, 'show'])->name('reports');
+    Route::get('/hisobotlar/eksport.csv', [SellerReportController::class, 'csv'])->middleware('throttle:10,1')->name('reports.csv');
     Route::get('/moliya', [FinanceController::class, 'show'])->name('finance');
     Route::post('/moliya/yechish', [FinanceController::class, 'withdraw'])->middleware('throttle:10,1')->name('finance.withdraw');
     Route::put('/moliya/tarif', [FinanceController::class, 'plan'])->middleware('throttle:10,1')->name('finance.plan');

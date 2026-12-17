@@ -1159,5 +1159,17 @@
     "notices.mark_read": "Hammasini o‘qildi deb belgilash",
     "sellernotice.question": "Profilingizda yangi savol: “:text”. Javob bering — javob profilda hammaga ko‘rinadi.",
     "sellernotice.certificate_approved": "Sertifikatingiz tasdiqlandi: :title. Endi profilingizda ko‘rinadi.",
-    "sellernotice.certificate_rejected": "Sertifikatingiz rad etildi: :title. Sabab: :reason"
+    "sellernotice.certificate_rejected": "Sertifikatingiz rad etildi: :title. Sabab: :reason",
+    "seller.nav.reports": "Hisobotlar",
+    "reports.title": "Hisobotlar",
+    "reports.sub": "Oxirgi 6 oy bo‘yicha faoliyatingiz",
+    "reports.csv": "CSV yuklab olish",
+    "reports.month": "Oy",
+    "reports.offers": "Yuborilgan takliflar",
+    "reports.won": "Tanlangan (ulushi)",
+    "reports.closed": "Yopilgan buyurtmalar",
+    "reports.turnover": "Aylanma",
+    "reports.rating": "O‘rtacha baho",
+    "reports.total": "Jami",
+    "reports.note": "Aylanma — yopilgan buyurtmalar summasi (komissiyagacha), yopilgan oyiga qarab. Baho — shu oyda qoldirilgan sharhlar bo‘yicha."
 }

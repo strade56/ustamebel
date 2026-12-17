@@ -1159,5 +1159,17 @@
     "notices.mark_read": "Ҳаммасини ўқилди деб белгилаш",
     "sellernotice.question": "Профилингизда янги савол: “:text”. Жавоб беринг — жавоб профилда ҳаммага кўринади.",
     "sellernotice.certificate_approved": "Сертификатингиз тасдиқланди: :title. Энди профилингизда кўринади.",
-    "sellernotice.certificate_rejected": "Сертификатингиз рад этилди: :title. Сабаб: :reason"
+    "sellernotice.certificate_rejected": "Сертификатингиз рад этилди: :title. Сабаб: :reason",
+    "seller.nav.reports": "Ҳисоботлар",
+    "reports.title": "Ҳисоботлар",
+    "reports.sub": "Охирги 6 ой бўйича фаолиятингиз",
+    "reports.csv": "ССВ юклаб олиш",
+    "reports.month": "Ой",
+    "reports.offers": "Юборилган таклифлар",
+    "reports.won": "Танланган (улуши)",
+    "reports.closed": "Ёпилган буюртмалар",
+    "reports.turnover": "Айланма",
+    "reports.rating": "Ўртача баҳо",
+    "reports.total": "Жами",
+    "reports.note": "Айланма — ёпилган буюртмалар суммаси (комиссиягача), ёпилган ойига қараб. Баҳо — шу ойда қолдирилган шарҳлар бўйича."
 }

@@ -1159,5 +1159,17 @@
     "notices.mark_read": "Отметить все прочитанными",
     "sellernotice.question": "Новый вопрос в вашем профиле: «:text». Ответьте — ответ увидят все.",
     "sellernotice.certificate_approved": "Ваш сертификат подтверждён: :title. Теперь он виден в профиле.",
-    "sellernotice.certificate_rejected": "Ваш сертификат отклонён: :title. Причина: :reason"
+    "sellernotice.certificate_rejected": "Ваш сертификат отклонён: :title. Причина: :reason",
+    "seller.nav.reports": "Отчёты",
+    "reports.title": "Отчёты",
+    "reports.sub": "Ваша работа за последние 6 месяцев",
+    "reports.csv": "Скачать CSV",
+    "reports.month": "Месяц",
+    "reports.offers": "Отправлено предложений",
+    "reports.won": "Выбрано (доля)",
+    "reports.closed": "Закрытых заказов",
+    "reports.turnover": "Оборот",
+    "reports.rating": "Средняя оценка",
+    "reports.total": "Итого",
+    "reports.note": "Оборот — сумма закрытых заказов (до комиссии) по месяцу закрытия. Оценка — по отзывам, оставленным в этом месяце."
 }
