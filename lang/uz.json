@@ -1020,5 +1020,7 @@
     "masters.sort.reviews": "Sharhlar soni bo‘yicha",
     "masters.sort.orders": "Buyurtmalar soni bo‘yicha",
     "masters.sort_by": "Saralash",
-    "master.distribution": "Baholar taqsimoti"
+    "master.distribution": "Baholar taqsimoti",
+    "master.share": "Ulashish",
+    "master.link_copied": "Havola nusxalandi"
 }

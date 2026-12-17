@@ -1020,5 +1020,7 @@
     "masters.sort.reviews": "Шарҳлар сони бўйича",
     "masters.sort.orders": "Буюртмалар сони бўйича",
     "masters.sort_by": "Саралаш",
-    "master.distribution": "Баҳолар тақсимоти"
+    "master.distribution": "Баҳолар тақсимоти",
+    "master.share": "Улашиш",
+    "master.link_copied": "Ҳавола нусхаланди"
 }

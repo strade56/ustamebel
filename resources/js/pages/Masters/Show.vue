@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import Avatar from '@/components/ui/Avatar.vue';
 import Badge from '@/components/ui/Badge.vue';
+import Icon from '@/components/ui/Icon.vue';
 import type { MasterSummary } from '@/components/ui/MasterCard.vue';
 
 const props = defineProps<{
@@ -16,6 +17,22 @@ const props = defineProps<{
     reviews: { id: number; rating: number; body: string | null; tags: string[]; author: string | null; date: string; photos: string[] }[];
 }>();
 const total = computed(() => props.distribution.reduce((a, d) => a + d.count, 0));
+const copied = ref(false);
+// Telefonda tizim ulashish oynasi, kompyuterda havolani nusxalash
+const share = async () => {
+    const data = { title: props.master.name, url: window.location.href };
+    try {
+        if (navigator.share) {
+            await navigator.share(data);
+            return;
+        }
+        await navigator.clipboard.writeText(data.url);
+        copied.value = true;
+        setTimeout(() => (copied.value = false), 2500);
+    } catch {
+        // foydalanuvchi ulashishni bekor qilgan — hech narsa qilinmaydi
+    }
+};
 const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
 </script>
 
@@ -28,10 +45,13 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
         <header class="card flex flex-col gap-4 p-5 lg:p-8">
             <div class="flex items-center gap-4">
                 <Avatar :initials="master.initials" :color="master.color" :size="72" />
-                <div class="flex flex-col gap-1">
+                <div class="flex flex-1 flex-col gap-1">
                     <h1 class="text-[26px] lg:text-[36px]">{{ master.name }}</h1>
                     <span class="muted">{{ master.district }}</span>
                 </div>
+                <button type="button" class="btn btn-s h-11 flex-none" @click="share">
+                    <Icon name="share" :size="18" />{{ copied ? trans('master.link_copied') : trans('master.share') }}
+                </button>
             </div>
             <div class="flex flex-wrap gap-1.5">
                 <Badge v-if="master.verified" kind="verified">{{ trans('trust.verified') }}</Badge>

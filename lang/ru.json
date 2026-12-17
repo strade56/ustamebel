@@ -1020,5 +1020,7 @@
     "masters.sort.reviews": "По числу отзывов",
     "masters.sort.orders": "По числу заказов",
     "masters.sort_by": "Сортировка",
-    "master.distribution": "Распределение оценок"
+    "master.distribution": "Распределение оценок",
+    "master.share": "Поделиться",
+    "master.link_copied": "Ссылка скопирована"
 }
