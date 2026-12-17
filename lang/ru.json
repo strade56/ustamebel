@@ -1019,5 +1019,6 @@
     "masters.sort.rating": "По рейтингу",
     "masters.sort.reviews": "По числу отзывов",
     "masters.sort.orders": "По числу заказов",
-    "masters.sort_by": "Сортировка"
+    "masters.sort_by": "Сортировка",
+    "master.distribution": "Распределение оценок"
 }

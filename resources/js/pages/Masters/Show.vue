@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
+import { computed } from 'vue';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import Avatar from '@/components/ui/Avatar.vue';
 import Badge from '@/components/ui/Badge.vue';
 import type { MasterSummary } from '@/components/ui/MasterCard.vue';
 
-defineProps<{
+const props = defineProps<{
     reviewOrderId: number | null;
+    distribution: { stars: number; count: number }[];
     master: MasterSummary & { since: number | null; warranty: number; areas: string[]; types: string[] };
     portfolio: { id: number; caption: string; url: string | null }[];
     reviews: { id: number; rating: number; body: string | null; tags: string[]; author: string | null; date: string; photos: string[] }[];
 }>();
+const total = computed(() => props.distribution.reduce((a, d) => a + d.count, 0));
 const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
 </script>
 
@@ -67,6 +70,15 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.reviews') }}</h2>
                 <Link v-if="reviewOrderId" :href="`/buyurtma/${reviewOrderId}/sharh`" class="btn btn-s h-11">{{ trans('master.write_review') }}</Link>
+            </div>
+            <div v-if="total" class="card flex flex-col gap-2 p-5 lg:max-w-[480px]" role="group" :aria-label="trans('master.distribution')">
+                <div v-for="d in distribution" :key="d.stars" class="flex items-center gap-3 text-[13px]">
+                    <span class="w-4 text-right font-semibold">{{ d.stars }}</span>
+                    <div class="h-2 flex-1 overflow-hidden rounded-full bg-sand-200">
+                        <div class="h-full rounded-full bg-accent" :style="{ width: `${(d.count / total) * 100}%` }" />
+                    </div>
+                    <span class="muted w-8">{{ d.count }}</span>
+                </div>
             </div>
             <p v-if="!reviews.length" class="muted">{{ trans('master.no_reviews') }}</p>
             <article v-for="r in reviews" :key="r.id" class="card flex flex-col gap-2 p-5">

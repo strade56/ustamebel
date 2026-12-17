@@ -1019,5 +1019,6 @@
     "masters.sort.rating": "Рейтинг бўйича",
     "masters.sort.reviews": "Шарҳлар сони бўйича",
     "masters.sort.orders": "Буюртмалар сони бўйича",
-    "masters.sort_by": "Саралаш"
+    "masters.sort_by": "Саралаш",
+    "master.distribution": "Баҳолар тақсимоти"
 }

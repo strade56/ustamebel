@@ -26,6 +26,8 @@ class MasterProfileController extends Controller
             ->where('seller_id', $seller->id)->where('status', 'closed')
             ->whereDoesntHave('review')->latest('id')->value('id') : null;
 
+        $dist = Review::where('seller_id', $seller->id)->selectRaw('rating, count(*) as c')->groupBy('rating')->pluck('c', 'rating');
+
         return Inertia::render('Masters/Show', [
             'reviewOrderId' => $reviewOrder,
             'master' => [
@@ -40,6 +42,8 @@ class MasterProfileController extends Controller
                 'caption' => $p->caption ?: ($p->furnitureType?->localizedName() ?? ''),
                 'url' => $p->getFirstMediaUrl('photo') ?: null,
             ]),
+            // 5 dan 1 gacha: har bahoga nechta sharh (faqat haqiqiy sharhlar)
+            'distribution' => collect(range(5, 1))->map(fn (int $n) => ['stars' => $n, 'count' => $dist[$n] ?? 0])->all(),
             'reviews' => Review::with('buyer', 'media')->where('seller_id', $seller->id)->latest('id')->limit(20)->get()
                 ->map(fn (Review $r) => [
                     'id' => $r->id,

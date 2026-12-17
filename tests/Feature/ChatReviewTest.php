@@ -153,3 +153,11 @@ it('strips EXIF from review photos but keeps their orientation', function () {
     expect($bytes)->not->toContain('SECRETCAM')->and($bytes)->not->toContain('Exif')
         ->and(getimagesizefromstring($bytes)[0])->toBe(10);
 });
+
+it('shows the rating distribution on the master profile', function () {
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['rating' => 4]));
+
+    $this->get("/ustalar/{$this->seller->id}")->assertInertia(fn ($p) => $p
+        ->where('distribution', [['stars' => 5, 'count' => 0], ['stars' => 4, 'count' => 1], ['stars' => 3, 'count' => 0], ['stars' => 2, 'count' => 0], ['stars' => 1, 'count' => 0]]));
+});
