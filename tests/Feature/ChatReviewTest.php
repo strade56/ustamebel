@@ -116,3 +116,20 @@ it('offers the review link on the master profile only for a closed, unreviewed o
     $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview());
     $this->actingAs($this->buyer)->get($url)->assertInertia(fn ($p) => $p->where('reviewOrderId', null));
 });
+
+it('shows review photos publicly only on the verified owner master profile', function () {
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['photos' => [UploadedFile::fake()->image('r.jpg')]]));
+    auth()->logout();
+    $media = Review::where('order_id', $this->order->id)->sole()->getFirstMedia('photos');
+    $url = route('masters.review-photo', [$this->seller, $media], false);
+
+    $this->get("/ustalar/{$this->seller->id}")->assertInertia(fn ($p) => $p
+        ->where('reviews', fn ($r) => collect($r)->firstWhere('id', $media->model_id)['photos'] === [url($url)]));
+    $this->get($url)->assertOk();
+
+    $other = Seller::where('status', 'verified')->where('id', '!=', $this->seller->id)->first();
+    $this->get("/ustalar/{$other->id}/sharh-rasm/{$media->id}")->assertNotFound();
+    $this->seller->update(['status' => 'pending']);
+    $this->get($url)->assertNotFound();
+});

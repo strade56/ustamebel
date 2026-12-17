@@ -11,7 +11,7 @@ defineProps<{
     reviewOrderId: number | null;
     master: MasterSummary & { since: number | null; warranty: number; areas: string[]; types: string[] };
     portfolio: { id: number; caption: string; url: string | null }[];
-    reviews: { id: number; rating: number; body: string | null; tags: string[]; author: string | null; date: string }[];
+    reviews: { id: number; rating: number; body: string | null; tags: string[]; author: string | null; date: string; photos: string[] }[];
 }>();
 const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
 </script>
@@ -76,6 +76,9 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                     <span class="muted text-[13px]">{{ r.date }}</span>
                 </div>
                 <p v-if="r.body">{{ r.body }}</p>
+                <div v-if="r.photos.length" class="flex flex-wrap gap-2">
+                    <a v-for="u in r.photos" :key="u" :href="u" target="_blank" rel="noopener"><img :src="u" alt="" loading="lazy" class="size-24 rounded-[10px] object-cover" /></a>
+                </div>
                 <div v-if="r.tags.length" class="flex flex-wrap gap-1.5">
                     <Badge v-for="t in r.tags" :key="t" kind="wood">{{ trans(`review.tag.${t}`) }}</Badge>
                 </div>

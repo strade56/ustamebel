@@ -32,6 +32,7 @@ use Inertia\Inertia;
 Route::get('/', HomeController::class)->name('home');
 Route::get('/ustalar', MasterController::class)->name('masters.index');
 Route::get('/ustalar/{seller}', MasterProfileController::class)->whereNumber('seller')->name('masters.show');
+Route::get('/ustalar/{seller}/sharh-rasm/{media}', [MasterProfileController::class, 'reviewPhoto'])->whereNumber(['seller', 'media'])->middleware('throttle:120,1')->name('masters.review-photo');
 
 Route::get('/kalkulyator/{type?}', [CalculatorController::class, 'show'])->name('calculator');
 Route::post('/narx-hisobi', [CalculatorController::class, 'store'])->middleware('throttle:30,1')->name('estimates.store');

@@ -11,6 +11,8 @@ use App\Models\Seller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MasterProfileController extends Controller
 {
@@ -38,15 +40,26 @@ class MasterProfileController extends Controller
                 'caption' => $p->caption ?: ($p->furnitureType?->localizedName() ?? ''),
                 'url' => $p->getFirstMediaUrl('photo') ?: null,
             ]),
-            'reviews' => Review::with('buyer')->where('seller_id', $seller->id)->latest('id')->limit(20)->get()
+            'reviews' => Review::with('buyer', 'media')->where('seller_id', $seller->id)->latest('id')->limit(20)->get()
                 ->map(fn (Review $r) => [
                     'id' => $r->id,
                     'rating' => $r->rating,
                     'body' => $r->body,
                     'tags' => $r->tags ?? [],
+                    'photos' => $r->getMedia('photos')->map(fn (Media $m) => route('masters.review-photo', [$seller, $m]))->all(),
                     'author' => $r->anonymous ? null : explode(' ', (string) $r->buyer?->name)[0],
                     'date' => $r->created_at?->toDateString(),
                 ]),
         ]);
+    }
+
+    /** Sharh fotolari maxfiy diskda; faqat tasdiqlangan ustaning o‘z sharhi uchun ommaviy beriladi. */
+    public function reviewPhoto(Request $request, Seller $seller, Media $media): StreamedResponse
+    {
+        abort_unless($seller->isVerified(), 404);
+        $review = $media->model;
+        abort_unless($review instanceof Review && $review->seller_id === $seller->id && $media->collection_name === 'photos', 404);
+
+        return $media->toInlineResponse($request);
     }
 }
