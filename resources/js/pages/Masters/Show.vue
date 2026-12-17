@@ -20,6 +20,7 @@ const props = defineProps<{
     warrantyTerms: string | null;
     social: { kind: 'telegram' | 'instagram'; handle: string; url: string }[];
     favorite: boolean;
+    response: { minutes: number; count: number } | null;
     prices: { type: string; min: number; max: number; count: number }[];
     certificates: { id: number; title: string; issuer: string | null; year: number | null; url: string }[];
     filters: { stars: number | null; photos: boolean };
@@ -44,6 +45,11 @@ const toggleFavorite = () => (usePage().props.auth?.user ? router.post(`/ustalar
 // Qidiruv tizimlari va ulashish oldindan ko‘rinishi uchun qisqa tavsif
 const description = computed(() =>
     [props.master.district, props.master.types.join(', '), props.master.reviews ? `★ ${String(props.master.rating).replace('.', ',')} (${props.master.reviews})` : null].filter(Boolean).join(' · '));
+// Median vaqtni tushunarli oraliqqa aylantiramiz (aniq daqiqa ko‘rsatish chalg‘itadi)
+const responseKey = computed(() => {
+    const m = props.response?.minutes;
+    return m === undefined ? null : m <= 60 ? 'hour' : m <= 180 ? 'three' : m <= 1440 ? 'day' : 'later';
+});
 const ask = useForm({ body: '' });
 const asked = ref(false);
 const sendQuestion = () => ask.post(`/ustalar/${props.master.id}/savol`, { preserveScroll: true, onSuccess: () => { asked.value = true; ask.reset(); } });
@@ -146,6 +152,12 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <li v-for="s in social" :key="s.kind"><span class="muted">{{ trans(`contacts.${s.kind}`) }}:</span> <a :href="s.url" target="_blank" rel="noopener noreferrer" class="font-semibold underline">{{ s.handle }}</a></li>
             </ul>
             <p v-if="!phone" class="muted text-[13px]">{{ trans('contacts.locked') }}</p>
+        </section>
+
+        <section v-if="responseKey" class="flex flex-col gap-2.5">
+            <h2 class="text-[22px] lg:text-[28px]">{{ trans('master.response') }}</h2>
+            <p class="text-[16px]"><b>{{ trans(`response.${responseKey}`) }}</b></p>
+            <p class="muted text-[13px]">{{ trans('response.note', { n: String(response?.count) }) }}</p>
         </section>
 
         <section v-if="master.warranty || warrantyTerms" class="flex flex-col gap-2.5">

@@ -1140,5 +1140,11 @@
     "compare.rating": "Reyting va sharhlar",
     "compare.orders": "Bajarilgan buyurtmalar",
     "compare.since": "Ish boshlagan yil",
-    "compare.note": "Yashil — shu ko‘rsatkich bo‘yicha eng yaxshisi. Reyting va buyurtmalar platformadagi haqiqiy ma’lumotlardan olinadi; kafolat va muddatni ustaning o‘zi kiritgan."
+    "compare.note": "Yashil — shu ko‘rsatkich bo‘yicha eng yaxshisi. Reyting va buyurtmalar platformadagi haqiqiy ma’lumotlardan olinadi; kafolat va muddatni ustaning o‘zi kiritgan.",
+    "master.response": "Javob tezligi",
+    "response.hour": "Odatda 1 soat ichida taklif yuboradi",
+    "response.three": "Odatda 3 soat ichida taklif yuboradi",
+    "response.day": "Odatda bir kun ichida taklif yuboradi",
+    "response.later": "Odatda bir kundan keyin taklif yuboradi",
+    "response.note": "So‘rov tushganidan taklifgacha o‘tgan vaqt (oxirgi :n ta taklif bo‘yicha)."
 }

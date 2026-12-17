@@ -12,6 +12,7 @@ use App\Models\SellerCertificate;
 use App\Models\SellerQuestion;
 use App\Support\Phone;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -52,6 +53,7 @@ class MasterProfileController extends Controller
         return Inertia::render('Masters/Show', [
             'phone' => $phone,
             'favorite' => $request->user() && DB::table('seller_favorites')->where('user_id', $request->user()->id)->where('seller_id', $seller->id)->exists(),
+            'response' => $this->responseTime($seller),
             'prices' => $this->prices($seller),
             'social' => $phone ? array_values(array_filter([
                 $seller->telegram_username ? ['kind' => 'telegram', 'handle' => '@'.$seller->telegram_username, 'url' => 'https://t.me/'.$seller->telegram_username] : null,
@@ -125,6 +127,25 @@ class MasterProfileController extends Controller
             'rating' => isset($rating[$t->id]) ? round((float) $rating[$t->id], 1) : null,
             'photos' => $seller->portfolio->where('furniture_type_id', $t->id)->count(),
         ])->values()->all();
+    }
+
+    /**
+     * Javob tezligi: so‘rov tushganidan ustaning taklifigacha o‘tgan vaqtning medianasi (oxirgi 50 taklif).
+     * Kamida 3 ta taklif bo‘lmasa ko‘rsatilmaydi — tasodifiy son chiqmasligi uchun.
+     *
+     * @return array{minutes: int, count: int}|null
+     */
+    private function responseTime(Seller $seller): ?array
+    {
+        $mins = DB::table('offers')->join('requests', 'requests.id', '=', 'offers.request_id')
+            ->where('offers.seller_id', $seller->id)->orderByDesc('offers.id')->limit(50)
+            ->get(['offers.created_at as o', 'requests.created_at as r'])
+            ->map(fn ($x) => max(0, Carbon::parse($x->r)->diffInMinutes(Carbon::parse($x->o), true)))->sort()->values();
+        if ($mins->count() < 3) {
+            return null;
+        }
+
+        return ['minutes' => (int) round($mins->median()), 'count' => $mins->count()];
     }
 
     /**

@@ -296,3 +296,28 @@ it('lets a signed-in user save masters to favorites and lists them', function ()
     $this->post("/ustalar/{$seller->id}/saralash");
     $this->get('/saralanganlar')->assertInertia(fn ($p) => $p->has('masters', 0));
 });
+
+it('derives response speed from real offers and hides it with fewer than three', function () {
+    $url = "/ustalar/{$this->seller->id}";
+    $resp = fn () => $this->get($url)->viewData('page')['props']['response'];
+    $retime = function () {
+        foreach (DB::table('offers')->where('seller_id', $this->seller->id)->get() as $o) {
+            $r = DB::table('requests')->where('id', $o->request_id)->value('created_at');
+            DB::table('offers')->where('id', $o->id)->update(['created_at' => Carbon\Carbon::parse($r)->addHours(2)]);
+        }
+    };
+
+    $retime();
+    expect(DB::table('offers')->where('seller_id', $this->seller->id)->count())->toBe(2)->and($resp())->toBeNull();
+
+    // uchinchi taklif: boshqa so‘rovga
+    $offer = DB::table('offers')->where('seller_id', $this->seller->id)->first();
+    $req = (array) DB::table('requests')->where('id', $offer->request_id)->first();
+    unset($req['id']);
+    $req['number'] = 'TEST-'.uniqid();
+    $newReq = DB::table('requests')->insertGetId($req);
+    DB::table('offers')->insert([...(array) $offer, 'id' => null, 'request_id' => $newReq]);
+    $retime();
+
+    expect($resp())->toBe(['minutes' => 120, 'count' => 3]);
+});
