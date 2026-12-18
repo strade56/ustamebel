@@ -3,7 +3,6 @@ import { trans } from 'laravel-vue-i18n';
 import Avatar from './Avatar.vue';
 import Badge from './Badge.vue';
 import Button from './Button.vue';
-import Icon from './Icon.vue';
 import MoneyText from './MoneyText.vue';
 import type { MasterSummary } from './MasterCard.vue';
 
@@ -19,7 +18,7 @@ export interface OfferSummary {
 }
 
 defineProps<{ offer: OfferSummary; selecting?: boolean }>();
-defineEmits<{ select: [id: number]; chat: [id: number] }>();
+defineEmits<{ select: [id: number] }>();
 const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
 </script>
 
@@ -61,11 +60,6 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
             </div>
         </div>
         <p v-if="offer.comment" class="text-[13.5px] leading-[1.45] text-ink-2">“{{ offer.comment }}”</p>
-        <div class="grid grid-cols-[1fr_2fr] gap-2">
-            <button type="button" class="btn btn-s h-11" :aria-label="trans('offer.chat_with', { name: offer.master.name })" @click="$emit('chat', offer.id)">
-                <Icon name="chat" :size="18" />
-            </button>
-            <Button class="h-11" :loading="selecting" @click="$emit('select', offer.id)">{{ trans('offer.select') }}</Button>
-        </div>
+        <Button class="h-11" :loading="selecting" @click="$emit('select', offer.id)">{{ trans('offer.select') }}</Button>
     </article>
 </template>

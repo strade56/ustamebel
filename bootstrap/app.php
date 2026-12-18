@@ -19,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [SetLocale::class, HandleInertiaRequests::class]);
         $middleware->alias(['role' => RoleMiddleware::class]);
+        // Proksi/load balancer ortida haqiqiy mijoz IP’si (throttle va audit_log uchun): TRUSTED_PROXIES="*" yoki "10.0.0.1,10.0.0.2"
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
         // Tashqi callback’lar imzo/maxfiy sarlavha bilan tekshiriladi, CSRF emas
         $middleware->validateCsrfTokens(except: ['webhooks/*']);
         $middleware->redirectGuestsTo('/kirish');

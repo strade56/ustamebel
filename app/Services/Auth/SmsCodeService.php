@@ -47,7 +47,10 @@ class SmsCodeService
         if (! $row || $row->attempts >= self::MAX_ATTEMPTS) {
             return false;
         }
-        $row->increment('attempts');
+        // Atomik: parallel so‘rovlar urinish chegarasini aylanib o‘ta olmasin
+        if (SmsCode::whereKey($row->id)->where('attempts', '<', self::MAX_ATTEMPTS)->increment('attempts') === 0) {
+            return false;
+        }
         if (! Hash::check($code, $row->code_hash)) {
             return false;
         }

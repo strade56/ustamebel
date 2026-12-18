@@ -2,7 +2,8 @@
 
 // Kalitlar faqat .env da. Merchant ma’lumoti bo‘lmasa — provayder o‘rniga sandbox sahifasi (FakePaymentGateway).
 return [
-    'sandbox' => (bool) env('PAYMENTS_SANDBOX', env('APP_ENV') !== 'production'),
+    // Sandbox faqat local/testing da standart yoqiq; staging va prod da PAYMENTS_SANDBOX=true ni qo‘lda yozish shart
+    'sandbox' => (bool) env('PAYMENTS_SANDBOX', in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)),
 
     'payme' => [
         'merchant_id' => env('PAYME_MERCHANT_ID'),

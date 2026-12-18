@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /** To‘lov oynasi (Tolov.html, xato holati — Holatlar.html) va sandbox. */
@@ -62,7 +63,17 @@ class PaymentController extends Controller
             return back()->withErrors(['payment' => __($e->key)]);
         }
 
-        return Inertia::location($gateways->for($payment->provider)->checkoutUrl($payment, route('orders.show', $order)));
+        try {
+            $url = $gateways->for($payment->provider)->checkoutUrl($payment, route('orders.show', $order));
+        } catch (RuntimeException $e) {
+            // Provayder sozlanmagan (masalan prodda muddatli to‘lov): 500 o‘rniga xabar, to‘lov bekor
+            $payment->update(['status' => 'cancelled']);
+            report($e);
+
+            return back()->withErrors(['payment' => __('payment.unavailable')]);
+        }
+
+        return Inertia::location($url);
     }
 
     /** Sandbox: provayder sahifasi o‘rnida (faqat payments.sandbox yoqilganda). */

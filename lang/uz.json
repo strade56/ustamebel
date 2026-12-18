@@ -1265,5 +1265,7 @@
     "orders.request_open": "Ochiq",
     "notify.order_selected": "UstaMebel: #:number — xaridor taklifingizni tanladi! Avans to‘lovi kutilmoqda. :url",
     "sellernotice.offer_not_chosen": "Xaridor :number so‘rovi bo‘yicha boshqa ustani tanladi.",
-    "notify.review_reminder": "UstaMebel: #:number — ish yakunlandi. Ustaga sharh qoldiring, bu boshqa xaridorlarga yordam beradi: :url"
+    "notify.review_reminder": "UstaMebel: #:number — ish yakunlandi. Ustaga sharh qoldiring, bu boshqa xaridorlarga yordam beradi: :url",
+    "payment.unavailable": "Bu to‘lov usuli hozircha mavjud emas. Boshqa usulni tanlang.",
+    "dispute.admin.confirm": "Qaror yakuniy va qaytarib bo‘lmaydi. Xaridorga: :buyer, ustaga: :seller. Tasdiqlaysizmi?"
 }

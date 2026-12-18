@@ -173,7 +173,6 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                     </div>
                     <p class="flex-1 text-[13.5px] leading-normal text-ink-2"><template v-if="o.comment">“{{ o.comment }}”</template></p>
                     <div class="flex gap-2">
-                        <button type="button" class="ib" :aria-label="trans('offer.chat_with', { name: o.master.name })"><Icon name="chat" /></button>
                         <Button class="h-11 flex-1" :loading="selecting === o.id" @click="select(o.id)">{{ trans('offer.select') }}</Button>
                     </div>
                 </article>

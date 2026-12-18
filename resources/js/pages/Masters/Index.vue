@@ -70,7 +70,7 @@ watch(() => [form.district, form.sort, form.certified, form.type, form.rating], 
                 <Link v-if="picked.length >= 2" :href="compareUrl" class="btn btn-p h-11 no-underline">{{ trans('compare.go') }}</Link>
             </div>
         </div>
-        <p v-else class="muted">{{ trans('masters.empty') }}</p>
+        <p v-if="!masters.length" class="muted">{{ trans('masters.empty') }}</p>
     </main>
     <AppFooter class="hidden lg:block" />
     <div class="h-10 lg:hidden" />

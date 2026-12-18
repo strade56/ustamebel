@@ -6,6 +6,7 @@ use App\Domain\Orders\CuttingMapExporter;
 use App\Domain\Orders\StubCuttingMapExporter;
 use App\Domain\Payouts\FakePayoutProvider;
 use App\Domain\Payouts\PayoutProvider;
+use App\Domain\Payouts\UnconfiguredPayoutProvider;
 use App\Services\Sms\EskizSmsSender;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsSender;
@@ -34,7 +35,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(TelegramNotifier::class, fn () => config('services.telegram.driver') === 'bot'
             ? new BotApiTelegramNotifier((string) config('services.telegram.token'))
             : new LogTelegramNotifier);
-        $this->app->bind(PayoutProvider::class, FakePayoutProvider::class);
+        // Prodda soxta provayder ishlatilmaydi: haqiqiysi ulanmaguncha yechish xato bilan tugaydi va balans qaytadi
+        $this->app->bind(PayoutProvider::class, fn () => $this->app->isProduction() ? new UnconfiguredPayoutProvider : new FakePayoutProvider);
         $this->app->bind(CuttingMapExporter::class, StubCuttingMapExporter::class);
     }
 
@@ -47,8 +49,10 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(5)->by('sms:'.(Phone::normalize($r->input('phone')) ?? 'x')),
             Limit::perHour(20)->by('sms-ip:'.$r->ip()),
         ]);
-        RateLimiter::for('sms-verify', fn (Request $r) => [
+        // Tasdiqlash: IP bo‘yicha va (bo‘lsa) telefon bo‘yicha — botnet bitta raqamni ko‘p IP dan terib bo‘lmasin
+        RateLimiter::for('sms-verify', fn (Request $r) => array_filter([
             Limit::perMinute(10)->by('smsv:'.$r->ip()),
-        ]);
+            ($phone = Phone::normalize((string) ($r->input('phone') ?: $r->session()->get('sms_phone')))) ? Limit::perHour(30)->by('smsv-phone:'.$phone) : null,
+        ]));
     }
 }

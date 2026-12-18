@@ -10,11 +10,15 @@ use App\Domain\Orders\OrderService;
 use App\Domain\Orders\OrderStateMachine;
 use App\Domain\Orders\OrderTransitionException;
 use App\Domain\Payments\PaymentService;
+use App\Domain\Payouts\PayoutFailed;
+use App\Domain\Payouts\PayoutProvider;
+use App\Domain\Payouts\UnconfiguredPayoutProvider;
 use App\Models\AuditLog;
 use App\Models\Dispute;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Payout;
 use App\Models\Seller;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -177,6 +181,24 @@ describe('escrow flow', function () {
         payStage($this->order, 'advance');
         $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/bekor")->assertSessionHasErrors('order');
         expect($this->order->fresh()->status)->not->toBe('cancelled');
+    });
+
+    it('never uses the fake payout provider in production', function () {
+        app()->detectEnvironment(fn () => 'production');
+        $provider = app(PayoutProvider::class);
+        app()->detectEnvironment(fn () => 'testing');
+
+        expect($provider)->toBeInstanceOf(UnconfiguredPayoutProvider::class)
+            ->and(fn () => $provider->send(new Payout))->toThrow(PayoutFailed::class);
+    });
+
+    it('answers a friendly error instead of 500 when the payment provider is not configured', function () {
+        config(['payments.sandbox' => false]);
+        $o = $this->order;
+
+        $this->actingAs($this->buyer)->post("/buyurtma/{$o->id}/tolov/advance", ['provider' => 'installment', 'months' => 6])
+            ->assertSessionHasErrors('payment');
+        expect(Payment::where('order_id', $o->id)->where('status', 'cancelled')->count())->toBe(1);
     });
 
     it('refunds the advance when the buyer rejects the estimate', function () {

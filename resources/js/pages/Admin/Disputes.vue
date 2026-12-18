@@ -23,7 +23,13 @@ const sellerSom = computed(() => frozenSom.value - buyerSom.value);
 const errors = computed(() => Object.values(form.errors));
 const hoursText = (h: number, late: boolean) => (late ? trans('verify.sla_late') : trans('dispute.admin.hours', { n: String(h) }));
 const go = (id: number) => router.get('/admin/nizolar', { nizo: id }, { preserveScroll: true, preserveState: false });
-const submit = () => props.selected && form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
+// Pul qarori qaytarib bo‘lmaydi: kim qancha olishini ko‘rsatib tasdiq so‘raymiz
+const submit = () => {
+    if (!props.selected) return;
+    const buyer = form.decision === 'full_refund' ? frozenSom.value : form.decision === 'release' ? 0 : buyerSom.value;
+    const ask = trans('dispute.admin.confirm', { buyer: money(buyer * 100, locale.value), seller: money((frozenSom.value - buyer) * 100, locale.value) });
+    if (confirm(ask)) form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
+};
 const extend = () => props.selected && router.post(`/admin/nizolar/${props.selected.id}/uzaytirish`, {}, { preserveScroll: true });
 const DECISIONS = ['full_refund', 'partial', 'release'] as const;
 </script>
