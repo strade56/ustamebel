@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\CertificateController as AdminCertificateController;
 use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\FinanceController as AdminFinanceController;
@@ -57,6 +58,10 @@ Route::post('/sorov', [ServiceRequestController::class, 'store'])->middleware('t
 Route::post('/sorov/{serviceRequest}/yopish', [ServiceRequestController::class, 'close'])->middleware(['auth', 'throttle:20,1'])->name('requests.close');
 Route::get('/sorov/{serviceRequest}/takliflar', [ServiceRequestController::class, 'offers'])->middleware('auth')->name('requests.offers');
 Route::middleware('auth')->group(function () {
+    Route::get('/hisob', [AccountController::class, 'show'])->name('account');
+    Route::put('/hisob', [AccountController::class, 'update'])->middleware('throttle:20,1')->name('account.update');
+    Route::get('/hisob/telegram', [TelegramController::class, 'connect'])->middleware('throttle:10,1')->name('account.telegram');
+    Route::delete('/hisob/telegram', [AccountController::class, 'disconnectTelegram'])->middleware('throttle:10,1')->name('account.telegram.off');
     Route::post('/takliflar/{offer}/tanlash', [OrderController::class, 'select'])->middleware('throttle:10,1')->name('offers.select');
     Route::get('/buyurtmalarim', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/buyurtma/{order}', [OrderController::class, 'show'])->name('orders.show');

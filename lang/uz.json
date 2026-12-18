@@ -1230,5 +1230,17 @@
     "masters.any_rating": "Istalgan",
     "request.close": "So‘rovni yopish",
     "request.close_confirm": "So‘rovni yopasizmi? Ustalar endi taklif yubora olmaydi.",
-    "request.closed_by_you": "So‘rov yopildi."
+    "request.closed_by_you": "So‘rov yopildi.",
+    "account.title": "Hisobim",
+    "account.name": "Ismingiz",
+    "account.phone": "Telefon",
+    "account.phone_hint": "Telefon raqam kirish uchun ishlatiladi va bu yerdan o‘zgartirilmaydi.",
+    "account.saved": "Saqlandi",
+    "account.telegram_on": "Ulangan",
+    "account.telegram_none": "Ulanmagan",
+    "account.telegram_hint": "Telegram ulansa, buyurtma holati, to‘lov, shikoyat natijasi va ustaning sharhga javobi haqida xabar olasiz.",
+    "account.telegram_connect": "Telegramni ulash",
+    "account.telegram_disconnect": "Telegramni uzish",
+    "account.telegram_off": "Telegram uzildi.",
+    "account.telegram_off_confirm": "Telegram xabarlari to‘xtatilsinmi?"
 }

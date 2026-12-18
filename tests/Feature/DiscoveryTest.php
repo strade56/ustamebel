@@ -301,3 +301,19 @@ it('filters masters by furniture type and minimum rating', function () {
     $this->get('/ustalar?reyting=4.5')->assertInertia(fn ($p) => $p->where('masters', fn ($m) => ! collect($m)->contains('id', $s->id)));
     $this->get('/ustalar?reyting=abc')->assertOk();
 });
+
+it('lets any signed-in user edit their name and manage the telegram link', function () {
+    $this->get('/hisob')->assertRedirect('/kirish');
+    $user = User::factory()->create(['phone' => '998977770001', 'name' => 'Eski Ism', 'telegram_chat_id' => '999']);
+
+    $this->actingAs($user)->get('/hisob')->assertInertia(fn ($p) => $p->component('Account')->where('account.name', 'Eski Ism')->where('account.telegram', true));
+    $this->put('/hisob', ['name' => ''])->assertSessionHasErrors('name');
+    $this->put('/hisob', ['name' => '  Yangi Ism '])->assertSessionHas('status');
+    expect($user->fresh()->name)->toBe('Yangi Ism');
+
+    $this->delete('/hisob/telegram')->assertRedirect();
+    expect($user->fresh()->telegram_chat_id)->toBeNull()->and(AuditLog::where('event', 'telegram.disconnected')->count())->toBe(1);
+
+    config(['services.telegram.bot' => 'ustamebel_bot']);
+    $this->get('/hisob/telegram')->assertRedirectContains('https://t.me/ustamebel_bot?start=');
+});

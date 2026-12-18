@@ -1,0 +1,47 @@
+<script setup lang="ts">
+// Hisobim: ism, telefon (faqat ko‘rish) va Telegram ulanishi — buyurtma va shikoyat xabarlari uchun.
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import AppFooter from '@/components/AppFooter.vue';
+import AppHeader from '@/components/AppHeader.vue';
+import Badge from '@/components/ui/Badge.vue';
+
+const props = defineProps<{ account: { name: string; phone: string; telegram: boolean; bot: boolean } }>();
+const form = useForm({ name: props.account.name });
+const save = () => form.put('/hisob', { preserveScroll: true });
+const disconnect = () => confirm(trans('account.telegram_off_confirm')) && router.delete('/hisob/telegram', { preserveScroll: true });
+</script>
+
+<template>
+    <Head :title="trans('account.title')" />
+    <AppHeader />
+    <main class="mx-auto flex w-full max-w-[720px] flex-col gap-6 px-4 py-6 lg:px-10 lg:py-12">
+        <h1 class="text-[26px] lg:text-[40px]">{{ trans('account.title') }}</h1>
+
+        <form class="card flex flex-col gap-4 p-6" @submit.prevent="save">
+            <label class="flex flex-col gap-1.5">
+                <span class="lbl">{{ trans('account.name') }}</span>
+                <input v-model="form.name" class="inp" maxlength="60" required :aria-invalid="!!form.errors.name" />
+                <span v-if="form.errors.name" class="text-[12.5px] text-danger" role="alert">{{ form.errors.name }}</span>
+            </label>
+            <div class="flex flex-col gap-1.5">
+                <span class="lbl">{{ trans('account.phone') }}</span>
+                <p class="text-[16px] font-semibold">{{ account.phone }}</p>
+                <span class="muted text-[13px]">{{ trans('account.phone_hint') }}</span>
+            </div>
+            <button type="submit" class="btn btn-p h-11 self-start" :disabled="form.processing">{{ trans('action.save') }}</button>
+        </form>
+
+        <section class="card flex flex-col gap-3 p-6">
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-[19px]">Telegram</h2>
+                <Badge :kind="account.telegram ? 'success' : 'draft'">{{ trans(account.telegram ? 'account.telegram_on' : 'account.telegram_none') }}</Badge>
+            </div>
+            <p class="muted text-[14px]">{{ trans('account.telegram_hint') }}</p>
+            <button v-if="account.telegram" type="button" class="btn btn-s h-11 self-start" @click="disconnect">{{ trans('account.telegram_disconnect') }}</button>
+            <a v-else-if="account.bot" href="/hisob/telegram" class="btn btn-p h-11 self-start no-underline">{{ trans('account.telegram_connect') }}</a>
+            <p v-else class="muted text-[13px]">{{ trans('seller.telegram_unavailable') }}</p>
+        </section>
+    </main>
+    <AppFooter />
+</template>

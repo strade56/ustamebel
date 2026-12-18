@@ -37,7 +37,7 @@ onUnmounted(router.on('navigate', () => (open.value = false)));
                 <LangSwitch />
                 <template v-if="user">
                     <Button href="/buyurtmalarim" variant="secondary" size="sm" icon="box">{{ trans('nav.my_orders') }}</Button>
-                    <Avatar :initials="user.initials || '•'" :size="40" round light />
+                    <Link href="/hisob" class="no-underline" :aria-label="trans('account.title')"><Avatar :initials="user.initials || '•'" :size="40" round light /></Link>
                 </template>
                 <Button v-else href="/kirish" variant="secondary" size="sm">{{ trans('nav.login') }}</Button>
             </div>
@@ -59,6 +59,7 @@ onUnmounted(router.on('navigate', () => (open.value = false)));
         <nav v-if="open" id="mobil-menyu" :aria-label="trans('nav.main')" class="card mx-4 mb-2 flex flex-col gap-1 p-3 lg:hidden">
             <Link v-for="l in links" :key="l.href" :href="l.href" class="flex h-11 items-center rounded-[10px] px-3 text-ink-2 no-underline hover:bg-sand">{{ l.label }}</Link>
             <Link v-if="user" href="/buyurtmalarim" class="flex h-11 items-center rounded-[10px] px-3 text-ink-2 no-underline hover:bg-sand">{{ trans('nav.my_orders') }}</Link>
+            <Link v-if="user" href="/hisob" class="flex h-11 items-center rounded-[10px] px-3 text-ink-2 no-underline hover:bg-sand">{{ trans('account.title') }}</Link>
             <Link v-else href="/kirish" class="flex h-11 items-center rounded-[10px] px-3 font-semibold no-underline hover:bg-sand">{{ trans('nav.login') }}</Link>
             <LangSwitch class="mt-2 self-start" />
         </nav>

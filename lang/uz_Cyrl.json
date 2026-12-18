@@ -1230,5 +1230,17 @@
     "masters.any_rating": "Исталган",
     "request.close": "Сўровни ёпиш",
     "request.close_confirm": "Сўровни ёпасизми? Усталар энди таклиф юбора олмайди.",
-    "request.closed_by_you": "Сўров ёпилди."
+    "request.closed_by_you": "Сўров ёпилди.",
+    "account.title": "Ҳисобим",
+    "account.name": "Исмингиз",
+    "account.phone": "Телефон",
+    "account.phone_hint": "Телефон рақам кириш учун ишлатилади ва бу ердан ўзгартирилмайди.",
+    "account.saved": "Сақланди",
+    "account.telegram_on": "Уланган",
+    "account.telegram_none": "Уланмаган",
+    "account.telegram_hint": "Telegram уланса, буюртма ҳолати, тўлов, шикоят натижаси ва устанинг шарҳга жавоби ҳақида хабар оласиз.",
+    "account.telegram_connect": "Телеграмни улаш",
+    "account.telegram_disconnect": "Телеграмни узиш",
+    "account.telegram_off": "Telegram узилди.",
+    "account.telegram_off_confirm": "Telegram хабарлари тўхтатилсинми?"
 }

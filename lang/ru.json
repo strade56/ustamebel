@@ -1230,5 +1230,17 @@
     "masters.any_rating": "Любой",
     "request.close": "Закрыть запрос",
     "request.close_confirm": "Закрыть запрос? Мастера больше не смогут присылать предложения.",
-    "request.closed_by_you": "Запрос закрыт."
+    "request.closed_by_you": "Запрос закрыт.",
+    "account.title": "Мой аккаунт",
+    "account.name": "Ваше имя",
+    "account.phone": "Телефон",
+    "account.phone_hint": "Номер используется для входа и здесь не меняется.",
+    "account.saved": "Сохранено",
+    "account.telegram_on": "Подключён",
+    "account.telegram_none": "Не подключён",
+    "account.telegram_hint": "С Telegram вы получаете сообщения о статусе заказа, оплате, рассмотрении жалоб и ответах мастеров на отзывы.",
+    "account.telegram_connect": "Подключить Telegram",
+    "account.telegram_disconnect": "Отключить Telegram",
+    "account.telegram_off": "Telegram отключён.",
+    "account.telegram_off_confirm": "Отключить уведомления в Telegram?"
 }
