@@ -1245,5 +1245,8 @@
     "account.telegram_off_confirm": "Отключить уведомления в Telegram?",
     "usernotice.first_offer": "По вашей заявке (:number) пришло первое предложение: :url",
     "sellernotice.request_closed": "Заказчик закрыл заявку :number — ответа ждать не нужно.",
-    "usernotice.request_expiring": "Срок вашей заявки (:number) истекает менее чем через 3 часа. Посмотрите предложения и выберите одно: :url"
+    "usernotice.request_expiring": "Срок вашей заявки (:number) истекает менее чем через 3 часа. Посмотрите предложения и выберите одно: :url",
+    "feed.edit_price": "Изменить цену",
+    "offer.price_saved": "Цена предложения обновлена.",
+    "offer.error.not_editable": "Это предложение уже нельзя изменить: заявка закрыта или заказчик сделал выбор."
 }

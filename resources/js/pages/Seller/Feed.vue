@@ -25,6 +25,7 @@ export interface FeedItem {
     open: boolean;
     leadPrice: number;
     myOffer: number | null;
+    myOfferId: number | null;
     invited: boolean;
 }
 type Option = { id: number; name: string };
@@ -47,6 +48,15 @@ const SORTS = ['new', 'deadline', 'budget'];
 const now = ref(Date.now());
 const tick = setInterval(() => (now.value = Date.now()), 60_000);
 onBeforeUnmount(() => clearInterval(tick));
+
+const editing = ref<number | null>(null);
+const newPrice = ref('');
+const startEdit = (i: FeedItem) => {
+    editing.value = i.id;
+    newPrice.value = String((i.myOffer ?? 0) / 100);
+};
+const savePrice = (i: FeedItem) =>
+    router.put(`/usta/takliflar/${i.myOfferId}`, { price: Number(newPrice.value.replace(/\D/g, '')) }, { preserveScroll: true, onSuccess: () => (editing.value = null) });
 
 const showAllDistricts = ref(false);
 const showFilters = ref(false); // mobil
@@ -165,10 +175,17 @@ const urgent = (i: FeedItem) => i.open && !i.myOffer && left(i) < 60;
                 </div>
 
                 <div class="flex flex-col gap-1.5 max-lg:flex-col-reverse max-lg:gap-2.5 lg:flex-[1_1_200px]">
-                    <Button v-if="i.myOffer" variant="secondary" icon="check" class="h-11">
-                        <span class="max-lg:hidden">{{ trans('feed.sent', { mln: millions(i.myOffer) }) }}</span>
-                        <span class="lg:hidden">{{ trans('feed.sent_full', { sum: group(i.myOffer) }) }}</span>
-                    </Button>
+                    <form v-if="i.myOffer && editing === i.id" class="flex gap-1.5" @submit.prevent="savePrice(i)">
+                        <input v-model="newPrice" class="inp h-11 min-w-0 flex-1" inputmode="numeric" :aria-label="trans('feed.edit_price')" />
+                        <Button type="submit" class="h-11">{{ trans('action.save') }}</Button>
+                    </form>
+                    <template v-else-if="i.myOffer">
+                        <Button variant="secondary" icon="check" class="h-11">
+                            <span class="max-lg:hidden">{{ trans('feed.sent', { mln: millions(i.myOffer) }) }}</span>
+                            <span class="lg:hidden">{{ trans('feed.sent_full', { sum: group(i.myOffer) }) }}</span>
+                        </Button>
+                        <button v-if="i.open && i.myOfferId" type="button" class="text-[13px] font-semibold text-brand underline lg:text-center" @click="startEdit(i)">{{ trans('feed.edit_price') }}</button>
+                    </template>
                     <Button v-else-if="!i.open" variant="secondary" class="h-11 opacity-55" disabled>{{ trans('feed.full') }}</Button>
                     <Button v-else class="h-11" :href="`/usta/sorovlar/${i.id}/taklif`">{{ trans('feed.send') }}</Button>
                     <span class="muted text-[13px] lg:text-center">{{ trans('feed.lead_price') }} <b class="text-ink">{{ money(i.leadPrice, locale) }}</b></span>

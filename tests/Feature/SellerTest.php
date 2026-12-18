@@ -384,6 +384,23 @@ describe('telegram and timer', function () {
         expect($this->telegram->sent)->toHaveCount(1)->and($this->telegram->sent[0]['text'])->toContain($req->number);
     });
 
+    it('lets the seller change the price of a sent offer while the request is open', function () {
+        $req = openRequest();
+        $offer = app(OfferService::class)->submit($this->akmal, $req, offerData());
+        $this->actingAs($this->akmal->user);
+
+        $this->get('/usta/sorovlar')->assertInertia(fn ($p) => $p->where('items', fn ($i) => collect($i)->firstWhere('id', $req->id)['myOfferId'] === $offer->id));
+        $this->put("/usta/takliflar/{$offer->id}", ['price' => 50])->assertSessionHasErrors('price');
+        $this->put("/usta/takliflar/{$offer->id}", ['price' => 7_900_000])->assertSessionHas('status');
+        expect($offer->fresh()->price_tiyin)->toBe(Money::fromSom(7_900_000))->and(AuditLog::where('event', 'offer.price_changed')->count())->toBe(1);
+
+        $this->actingAs(Seller::firstWhere('brand_name', 'DreamHouse Mebel')->user)->put("/usta/takliflar/{$offer->id}", ['price' => 7_000_000])->assertNotFound();
+
+        $req->update(['status' => 'closed']);
+        $this->actingAs($this->akmal->user)->put("/usta/takliflar/{$offer->id}", ['price' => 7_000_000])->assertSessionHasErrors('offer');
+        expect($offer->fresh()->price_tiyin)->toBe(Money::fromSom(7_900_000));
+    });
+
     it('lets the buyer close their own open request early, and only theirs', function () {
         $req = openRequest();
         $buyer = User::find($req->buyer_id);

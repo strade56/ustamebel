@@ -8,6 +8,8 @@ use App\Domain\Offers\OfferService;
 use App\Domain\Users\UserNotifier;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\RequestCard;
+use App\Models\AuditLog;
+use App\Models\Offer;
 use App\Models\PortfolioItem;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -15,6 +17,7 @@ use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -47,6 +50,26 @@ class OfferController extends Controller
             'quotaLeft' => $pricing->quotaLeft($seller),
             'warranty' => $seller->warranty_months,
         ]);
+    }
+
+    /** Yuborilgan taklif narxini o‘zgartirish: xaridor hali tanlamagan va so‘rov ochiq bo‘lsa. Lid to‘lovi o‘zgarmaydi. */
+    public function update(Request $request, Offer $offer): RedirectResponse
+    {
+        $seller = FeedController::seller($request);
+        abort_unless($offer->seller_id === $seller->id, 404);
+        $data = $request->validate(['price' => ['required', 'integer', 'min:100000', 'max:2000000000']]);
+
+        $req = ServiceRequest::find($offer->request_id);
+        if ($offer->status !== 'sent' || ! $req?->acceptsOffers()) {
+            throw ValidationException::withMessages(['offer' => __('offer.error.not_editable')]);
+        }
+        $new = Money::fromSom((int) $data['price']);
+        if ($new !== $offer->price_tiyin) {
+            AuditLog::record('offer.price_changed', $offer, ['meta' => ['from' => $offer->price_tiyin, 'to' => $new]]);
+            $offer->update(['price_tiyin' => $new]);
+        }
+
+        return back()->with('status', __('offer.price_saved'));
     }
 
     public function store(Request $request, ServiceRequest $serviceRequest, OfferService $offers, UserNotifier $notifier): RedirectResponse
