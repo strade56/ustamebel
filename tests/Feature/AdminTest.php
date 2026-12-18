@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\Dispute;
 use App\Models\Offer;
 use App\Models\Plan;
+use App\Models\Refund;
 use App\Models\Seller;
 use App\Models\SellerCertificate;
 use App\Models\SellerReport;
@@ -124,6 +125,18 @@ it('validates settings and keeps the escrow split at 100%', function () {
     $this->actingAs($this->mod)->post('/admin/sozlamalar', $payload)->assertSessionHasNoErrors();
     expect($plan->fresh()->commission_bps)->toBe(650)->and(Setting::get('escrow_split_bps'))->toBe([3000, 5000, 2000])
         ->and(Setting::get('lead_price_matrix')[0]['price'])->toBe(21000);
+});
+
+it('lists refunds for moderators and lets them retry a failed one', function () {
+    $d = adDispute($this);
+    $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'full_refund', 'justification' => 'Xaridor haq, to‘liq qaytariladi']);
+    $refund = Refund::where('order_id', $d->order_id)->sole();
+    $refund->update(['status' => 'failed', 'attempts' => 5, 'error' => 'x']);
+
+    $this->actingAs($this->buyer)->get('/admin/qaytarishlar')->assertForbidden();
+    $this->actingAs($this->mod)->get('/admin/qaytarishlar')->assertInertia(fn ($p) => $p->component('Admin/Refunds')->has('rows', 1)->where('rows.0.retry', true)->where('admin.counts.refunds', 1));
+    $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qayta")->assertRedirect();
+    expect($refund->refresh()->status)->toBe('pending')->and($refund->attempts)->toBe(0);
 });
 
 it('lets a logged-in user report a master once, and moderators review it', function () {

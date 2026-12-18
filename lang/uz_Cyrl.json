@@ -1268,5 +1268,14 @@
     "notify.review_reminder": "UstaMebel: #:number — иш якунланди. Устага шарҳ қолдиринг, бу бошқа харидорларга ёрдам беради: :url",
     "payment.unavailable": "Бу тўлов усули ҳозирча мавжуд эмас. Бошқа усулни танланг.",
     "dispute.admin.confirm": "Қарор якуний ва қайтариб бўлмайди. Харидорга: :buyer, устага: :seller. Тасдиқлайсизми?",
-    "usernotice.refunded": "Пул қайтарилди: :amount. Тўлов қилган картангизга тушади."
+    "usernotice.refunded": "Пул қайтарилди: :amount. Тўлов қилган картангизга тушади.",
+    "admin.nav.refunds": "Қайтаришлар",
+    "admin.refunds.title": "Харидорга қайтаришлар",
+    "admin.refunds.sub": "Қўлда кўриш керак бўлганлар юқорида. Кутилаётганлар ҳар соат автоматик юборилади.",
+    "admin.refunds.empty": "Қайтаришлар йўқ.",
+    "admin.refunds.status.pending": "Кутилмоқда",
+    "admin.refunds.status.refunded": "Қайтарилди",
+    "admin.refunds.status.failed": "Қўлда кўриш керак",
+    "admin.refunds.attempts": ":n та уриниш",
+    "admin.refunds.retry": "Қайта уриниш"
 }

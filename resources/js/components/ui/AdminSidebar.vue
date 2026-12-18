@@ -7,7 +7,7 @@ import type { NavItem } from './BottomNav.vue';
 
 const props = defineProps<{
     user: { name: string; initials: string; role: string };
-    counts?: { verification?: number; disputes?: number; reports?: number; certificates?: number };
+    counts?: { verification?: number; disputes?: number; reports?: number; certificates?: number; refunds?: number };
 }>();
 
 const items = computed<NavItem[]>(() => [
@@ -15,6 +15,7 @@ const items = computed<NavItem[]>(() => [
     { href: '/admin/nizolar', label: trans('admin.nav.disputes'), icon: 'scale', badge: props.counts?.disputes, badgeTone: 'danger' },
     { href: '/admin/shikoyatlar', label: trans('admin.nav.reports'), icon: 'alert', badge: props.counts?.reports, badgeTone: 'danger' },
     { href: '/admin/sertifikatlar', label: trans('admin.nav.certificates'), icon: 'file', badge: props.counts?.certificates, badgeTone: 'accent' },
+    { href: '/admin/qaytarishlar', label: trans('admin.nav.refunds'), icon: 'wallet', badge: props.counts?.refunds, badgeTone: 'danger' },
     { href: '/admin/moliya', label: trans('admin.nav.finance'), icon: 'chart' },
     { href: '/admin/sozlamalar', label: trans('admin.nav.settings'), icon: 'gear' },
 ]);

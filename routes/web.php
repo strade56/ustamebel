@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\CertificateController as AdminCertificateController;
 use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\FinanceController as AdminFinanceController;
+use App\Http\Controllers\Admin\RefundController as AdminRefundController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
@@ -178,6 +179,8 @@ Route::middleware(['auth', 'role:moderator|admin'])->prefix('admin')->name('admi
     Route::get('/sertifikatlar', [AdminCertificateController::class, 'index'])->name('certificates');
     Route::get('/sertifikatlar/{certificate}/fayl', [AdminCertificateController::class, 'file'])->name('certificates.file');
     Route::post('/sertifikatlar/{certificate}', [AdminCertificateController::class, 'decide'])->middleware('throttle:60,1')->name('certificates.decide');
+    Route::get('/qaytarishlar', [AdminRefundController::class, 'index'])->name('refunds');
+    Route::post('/qaytarishlar/{refund}/qayta', [AdminRefundController::class, 'retry'])->middleware('throttle:30,1')->name('refunds.retry');
     Route::get('/moliya', [AdminFinanceController::class, 'index'])->name('finance');
     Route::get('/moliya/eksport.xlsx', [AdminFinanceController::class, 'export'])->middleware('throttle:10,1')->name('finance.export');
     Route::get('/sozlamalar', [AdminSettingsController::class, 'index'])->name('settings');
