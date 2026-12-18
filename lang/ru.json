@@ -1253,5 +1253,9 @@
     "track.cancel": "Отменить заказ",
     "track.cancel_confirm": "Аванс не оплачен — заказ будет отменён. Продолжить?",
     "order.done.cancelled": "Заказ отменён",
-    "notify.buyer_cancelled": "UstaMebel: #:number — заказчик отменил заказ до оплаты аванса. :url"
+    "notify.buyer_cancelled": "UstaMebel: #:number — заказчик отменил заказ до оплаты аванса. :url",
+    "feed.withdraw": "Отозвать",
+    "feed.withdraw_confirm": "Предложение исчезнет у заказчика. Оплата лида не возвращается, и повторно отправить предложение по этой заявке нельзя. Продолжить?",
+    "offer.withdrawn": "Предложение отозвано.",
+    "usernotice.offer_withdrawn": "Мастер :seller отозвал предложение по заявке :number."
 }

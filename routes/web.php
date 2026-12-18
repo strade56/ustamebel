@@ -94,6 +94,7 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::get('/sorovlar/{serviceRequest}/taklif', [OfferController::class, 'create'])->name('offers.create');
     Route::post('/sorovlar/{serviceRequest}/taklif', [OfferController::class, 'store'])->middleware('throttle:20,1')->name('offers.store');
     Route::put('/takliflar/{offer}', [OfferController::class, 'update'])->middleware('throttle:20,1')->name('offers.update');
+    Route::delete('/takliflar/{offer}', [OfferController::class, 'withdraw'])->middleware('throttle:20,1')->name('offers.withdraw');
     Route::get('/buyurtmalar', [SellerOrderController::class, 'index'])->name('orders');
     Route::post('/buyurtmalar/{order}/yopish', [SellerOrderController::class, 'submit'])->middleware('throttle:20,1')->name('orders.submit');
     Route::post('/buyurtmalar/{order}/ican', [SellerOrderController::class, 'ican'])->middleware('throttle:20,1')->name('orders.ican');

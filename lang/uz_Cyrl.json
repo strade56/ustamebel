@@ -1253,5 +1253,9 @@
     "track.cancel": "Буюртмани бекор қилиш",
     "track.cancel_confirm": "Аванс тўланмаган — буюртма бекор қилинади. Давом этасизми?",
     "order.done.cancelled": "Буюртма бекор қилинди",
-    "notify.buyer_cancelled": "UstaMebel: #:number — харидор аванс тўлашдан олдин буюртмани бекор қилди. :url"
+    "notify.buyer_cancelled": "UstaMebel: #:number — харидор аванс тўлашдан олдин буюртмани бекор қилди. :url",
+    "feed.withdraw": "Қайтариб олиш",
+    "feed.withdraw_confirm": "Таклиф харидорга кўринмай қолади. Лид тўлови қайтарилмайди ва бу сўровга қайта таклиф юбора олмайсиз. Давом этасизми?",
+    "offer.withdrawn": "Таклиф қайтариб олинди.",
+    "usernotice.offer_withdrawn": ":seller :number сўрови бўйича таклифини қайтариб олди."
 }

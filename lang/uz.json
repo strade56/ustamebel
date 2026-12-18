@@ -1253,5 +1253,9 @@
     "track.cancel": "Buyurtmani bekor qilish",
     "track.cancel_confirm": "Avans to‘lanmagan — buyurtma bekor qilinadi. Davom etasizmi?",
     "order.done.cancelled": "Buyurtma bekor qilindi",
-    "notify.buyer_cancelled": "UstaMebel: #:number — xaridor avans to‘lashdan oldin buyurtmani bekor qildi. :url"
+    "notify.buyer_cancelled": "UstaMebel: #:number — xaridor avans to‘lashdan oldin buyurtmani bekor qildi. :url",
+    "feed.withdraw": "Qaytarib olish",
+    "feed.withdraw_confirm": "Taklif xaridorga ko‘rinmay qoladi. Lid to‘lovi qaytarilmaydi va bu so‘rovga qayta taklif yubora olmaysiz. Davom etasizmi?",
+    "offer.withdrawn": "Taklif qaytarib olindi.",
+    "usernotice.offer_withdrawn": ":seller :number so‘rovi bo‘yicha taklifini qaytarib oldi."
 }

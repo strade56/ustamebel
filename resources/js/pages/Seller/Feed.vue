@@ -58,6 +58,8 @@ const startEdit = (i: FeedItem) => {
 const savePrice = (i: FeedItem) =>
     router.put(`/usta/takliflar/${i.myOfferId}`, { price: Number(newPrice.value.replace(/\D/g, '')) }, { preserveScroll: true, onSuccess: () => (editing.value = null) });
 
+const withdraw = (i: FeedItem) => confirm(trans('feed.withdraw_confirm')) && router.delete(`/usta/takliflar/${i.myOfferId}`, { preserveScroll: true });
+
 const showAllDistricts = ref(false);
 const showFilters = ref(false); // mobil
 const VISIBLE = 6;
@@ -184,7 +186,10 @@ const urgent = (i: FeedItem) => i.open && !i.myOffer && left(i) < 60;
                             <span class="max-lg:hidden">{{ trans('feed.sent', { mln: millions(i.myOffer) }) }}</span>
                             <span class="lg:hidden">{{ trans('feed.sent_full', { sum: group(i.myOffer) }) }}</span>
                         </Button>
-                        <button v-if="i.open && i.myOfferId" type="button" class="text-[13px] font-semibold text-brand underline lg:text-center" @click="startEdit(i)">{{ trans('feed.edit_price') }}</button>
+                        <div v-if="i.open && i.myOfferId" class="flex flex-wrap gap-x-4 gap-y-1 lg:justify-center">
+                            <button type="button" class="text-[13px] font-semibold text-brand underline" @click="startEdit(i)">{{ trans('feed.edit_price') }}</button>
+                            <button type="button" class="text-[13px] font-semibold text-brand underline" @click="withdraw(i)">{{ trans('feed.withdraw') }}</button>
+                        </div>
                     </template>
                     <Button v-else-if="!i.open" variant="secondary" class="h-11 opacity-55" disabled>{{ trans('feed.full') }}</Button>
                     <Button v-else class="h-11" :href="`/usta/sorovlar/${i.id}/taklif`">{{ trans('feed.send') }}</Button>

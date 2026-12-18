@@ -403,6 +403,20 @@ describe('telegram and timer', function () {
         expect($offer->fresh()->price_tiyin)->toBe(Money::fromSom(7_900_000));
     });
 
+    it('lets the seller withdraw a sent offer, without refund or a second try', function () {
+        $req = openRequest();
+        $offer = app(OfferService::class)->submit($this->akmal, $req, offerData());
+        $wallet = $this->ledger->balance(Ledger::leadWallet($this->akmal->id));
+
+        $this->actingAs(Seller::firstWhere('brand_name', 'DreamHouse Mebel')->user)->delete("/usta/takliflar/{$offer->id}")->assertNotFound();
+        $this->actingAs($this->akmal->user)->delete("/usta/takliflar/{$offer->id}")->assertSessionHas('status');
+        expect($offer->fresh()->status)->toBe('withdrawn')->and($this->ledger->balance(Ledger::leadWallet($this->akmal->id)))->toBe($wallet);
+
+        $this->delete("/usta/takliflar/{$offer->id}")->assertSessionHasErrors('offer');
+        $this->post("/usta/sorovlar/{$req->id}/taklif", ['price' => 8_000_000, 'duration_days' => 10])->assertSessionHasErrors('offer');
+        $this->actingAs(User::find($req->buyer_id))->get("/sorov/{$req->id}/takliflar")->assertInertia(fn ($p) => $p->has('offers', 0));
+    });
+
     it('lets the buyer close their own open request early, and only theirs', function () {
         $req = openRequest();
         $buyer = User::find($req->buyer_id);

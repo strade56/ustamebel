@@ -75,6 +75,24 @@ class OfferController extends Controller
         return back()->with('status', __('offer.price_saved'));
     }
 
+    /** Taklifni qaytarib olish: lid to‘lovi qaytarilmaydi, so‘rovdagi o‘rin ham bo‘shamaydi (qayta yuborib bo‘lmaydi). */
+    public function withdraw(Request $request, Offer $offer, UserNotifier $notifier): RedirectResponse
+    {
+        $seller = FeedController::seller($request);
+        abort_unless($offer->seller_id === $seller->id, 404);
+        $req = ServiceRequest::find($offer->request_id);
+        if ($offer->status !== 'sent' || ! $req?->acceptsOffers()) {
+            throw ValidationException::withMessages(['offer' => __('offer.error.not_editable')]);
+        }
+        $offer->update(['status' => 'withdrawn']);
+        AuditLog::record('offer.withdrawn', $offer, ['meta' => ['request' => $req->number]]);
+        if ($buyer = User::find($req->buyer_id)) {
+            $notifier->notify($buyer, 'offer_withdrawn', ['seller' => $seller->brand_name, 'number' => $req->number]);
+        }
+
+        return back()->with('status', __('offer.withdrawn'));
+    }
+
     public function store(Request $request, ServiceRequest $serviceRequest, OfferService $offers, UserNotifier $notifier): RedirectResponse
     {
         $seller = FeedController::seller($request);
