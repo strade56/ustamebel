@@ -1227,5 +1227,8 @@
     "masters.type": "Направление",
     "masters.all_types": "Все направления",
     "masters.rating": "Рейтинг",
-    "masters.any_rating": "Любой"
+    "masters.any_rating": "Любой",
+    "request.close": "Закрыть запрос",
+    "request.close_confirm": "Закрыть запрос? Мастера больше не смогут присылать предложения.",
+    "request.closed_by_you": "Запрос закрыт."
 }

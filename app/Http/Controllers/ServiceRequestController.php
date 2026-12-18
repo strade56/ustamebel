@@ -106,6 +106,18 @@ class ServiceRequestController extends Controller
         return to_route('requests.offers', $req);
     }
 
+    /** Xaridor so‘rovni muddatidan oldin yopadi: ustalar endi taklif yubora olmaydi. Buyurtma ochilgan so‘rov yopilmaydi. */
+    public function close(Request $request, ServiceRequest $serviceRequest): RedirectResponse
+    {
+        abort_unless($serviceRequest->buyer_id === $request->user()->id, 404);
+        if ($serviceRequest->status === 'open' && ! Order::where('request_id', $serviceRequest->id)->exists()) {
+            $serviceRequest->update(['status' => 'closed']);
+            AuditLog::record('request.closed', $serviceRequest, ['meta' => ['reason' => 'buyer']]);
+        }
+
+        return back()->with('status', __('request.closed_by_you'));
+    }
+
     public function offers(Request $request, ServiceRequest $serviceRequest): Response|RedirectResponse
     {
         abort_unless($serviceRequest->buyer_id === $request->user()?->id, 404);
@@ -130,6 +142,7 @@ class ServiceRequestController extends Controller
                 'high' => $serviceRequest->budget_high_tiyin,
                 'closesAt' => $serviceRequest->closes_at->toIso8601String(),
                 'open' => $serviceRequest->acceptsOffers(),
+                'closable' => $serviceRequest->status === 'open',
                 'offersCount' => $serviceRequest->offers_count,
                 'measureDate' => __('date.day_month', ['d' => $serviceRequest->preferred_date->day, 'm' => __('date.month.'.$serviceRequest->preferred_date->month)]),
                 // Mos ustalar: tekshirilgan + shu tumanda ishlaydi + shu turni qiladi (PLAN §4)

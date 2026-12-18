@@ -1227,5 +1227,8 @@
     "masters.type": "Йўналиш",
     "masters.all_types": "Барча йўналишлар",
     "masters.rating": "Рейтинг",
-    "masters.any_rating": "Исталган"
+    "masters.any_rating": "Исталган",
+    "request.close": "Сўровни ёпиш",
+    "request.close_confirm": "Сўровни ёпасизми? Усталар энди таклиф юбора олмайди.",
+    "request.closed_by_you": "Сўров ёпилди."
 }

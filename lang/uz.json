@@ -1227,5 +1227,8 @@
     "masters.type": "Yo‘nalish",
     "masters.all_types": "Barcha yo‘nalishlar",
     "masters.rating": "Reyting",
-    "masters.any_rating": "Istalgan"
+    "masters.any_rating": "Istalgan",
+    "request.close": "So‘rovni yopish",
+    "request.close_confirm": "So‘rovni yopasizmi? Ustalar endi taklif yubora olmaydi.",
+    "request.closed_by_you": "So‘rov yopildi."
 }

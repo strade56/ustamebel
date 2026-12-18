@@ -54,6 +54,7 @@ Route::get('/kalkulyator/{type?}', [CalculatorController::class, 'show'])->name(
 Route::post('/narx-hisobi', [CalculatorController::class, 'store'])->middleware('throttle:30,1')->name('estimates.store');
 Route::get('/sorov/yangi', [ServiceRequestController::class, 'create'])->name('requests.create');
 Route::post('/sorov', [ServiceRequestController::class, 'store'])->middleware('throttle:sms-verify')->name('requests.store');
+Route::post('/sorov/{serviceRequest}/yopish', [ServiceRequestController::class, 'close'])->middleware(['auth', 'throttle:20,1'])->name('requests.close');
 Route::get('/sorov/{serviceRequest}/takliflar', [ServiceRequestController::class, 'offers'])->middleware('auth')->name('requests.offers');
 Route::middleware('auth')->group(function () {
     Route::post('/takliflar/{offer}/tanlash', [OrderController::class, 'select'])->middleware('throttle:10,1')->name('offers.select');

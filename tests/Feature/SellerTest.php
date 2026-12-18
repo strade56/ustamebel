@@ -5,6 +5,7 @@ use App\Domain\Ledger\LedgerException;
 use App\Domain\Offers\LeadPricing;
 use App\Domain\Offers\OfferService;
 use App\Jobs\NotifySellersOfRequest;
+use App\Models\AuditLog;
 use App\Models\District;
 use App\Models\FurnitureType;
 use App\Models\Lead;
@@ -345,6 +346,26 @@ describe('telegram and timer', function () {
         $req->update(['invited_seller_id' => $this->akmal->id]);
         $this->actingAs($this->akmal->user)->get('/usta/sorovlar')->assertInertia(fn ($p) => $p
             ->where('items', fn ($i) => collect($i)->firstWhere('id', $req->id)['invited'] === true));
+    });
+
+    it('lets the buyer close their own open request early, and only theirs', function () {
+        $req = openRequest();
+        $buyer = User::find($req->buyer_id);
+
+        $this->post("/sorov/{$req->id}/yopish")->assertRedirect('/kirish');
+        $this->actingAs($this->akmal->user)->post("/sorov/{$req->id}/yopish")->assertNotFound();
+        expect($req->fresh()->status)->toBe('open');
+
+        $this->actingAs($buyer)->get("/sorov/{$req->id}/takliflar")->assertInertia(fn ($p) => $p->where('request.closable', true));
+        $this->post("/sorov/{$req->id}/yopish")->assertRedirect()->assertSessionHas('status');
+        expect($req->fresh()->status)->toBe('closed')->and(AuditLog::where('event', 'request.closed')->count())->toBe(1);
+        $this->get("/sorov/{$req->id}/takliflar")->assertInertia(fn ($p) => $p->where('request.closable', false)->where('request.open', false));
+
+        // usta yopilgan so‘rovni lentada ko‘radi, lekin taklif yubora olmaydi
+        $this->actingAs($this->akmal->user)->get('/usta/sorovlar')->assertInertia(fn ($p) => $p
+            ->where('items', fn ($i) => collect($i)->firstWhere('id', $req->id)['open'] === false));
+        $this->post("/usta/sorovlar/{$req->id}/taklif", ['price' => 8_000_000, 'duration_days' => 20])->assertSessionHasErrors('offer');
+        expect(Offer::where('request_id', $req->id)->count())->toBe(0);
     });
 
     it('closes expired requests on schedule', function () {
