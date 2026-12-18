@@ -1243,5 +1243,6 @@
     "account.telegram_disconnect": "Телеграмни узиш",
     "account.telegram_off": "Telegram узилди.",
     "account.telegram_off_confirm": "Telegram хабарлари тўхтатилсинми?",
-    "usernotice.first_offer": "Сўровингиз (:number) бўйича биринчи таклиф келди: :url"
+    "usernotice.first_offer": "Сўровингиз (:number) бўйича биринчи таклиф келди: :url",
+    "sellernotice.request_closed": "Харидор :number сўровини ёпди — жавоб кутиш шарт эмас."
 }

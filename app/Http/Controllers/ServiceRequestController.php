@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Sellers\SellerNotifier;
 use App\Http\Controllers\Auth\PhoneLoginController;
 use App\Jobs\NotifySellersOfRequest;
 use App\Models\AuditLog;
@@ -107,12 +108,15 @@ class ServiceRequestController extends Controller
     }
 
     /** Xaridor so‘rovni muddatidan oldin yopadi: ustalar endi taklif yubora olmaydi. Buyurtma ochilgan so‘rov yopilmaydi. */
-    public function close(Request $request, ServiceRequest $serviceRequest): RedirectResponse
+    public function close(Request $request, ServiceRequest $serviceRequest, SellerNotifier $notifier): RedirectResponse
     {
         abort_unless($serviceRequest->buyer_id === $request->user()->id, 404);
         if ($serviceRequest->status === 'open' && ! Order::where('request_id', $serviceRequest->id)->exists()) {
             $serviceRequest->update(['status' => 'closed']);
             AuditLog::record('request.closed', $serviceRequest, ['meta' => ['reason' => 'buyer']]);
+            // Taklif yuborgan ustalarga: so‘rov yopildi, kutish shart emas
+            $serviceRequest->offers()->where('status', 'sent')->with('seller.user')->get()
+                ->each(fn ($offer) => $notifier->notify($offer->seller, 'request_closed', ['number' => $serviceRequest->number]));
         }
 
         return back()->with('status', __('request.closed_by_you'));

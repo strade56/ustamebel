@@ -1243,5 +1243,6 @@
     "account.telegram_disconnect": "Telegramni uzish",
     "account.telegram_off": "Telegram uzildi.",
     "account.telegram_off_confirm": "Telegram xabarlari to‘xtatilsinmi?",
-    "usernotice.first_offer": "So‘rovingiz (:number) bo‘yicha birinchi taklif keldi: :url"
+    "usernotice.first_offer": "So‘rovingiz (:number) bo‘yicha birinchi taklif keldi: :url",
+    "sellernotice.request_closed": "Xaridor :number so‘rovini yopdi — javob kutish shart emas."
 }

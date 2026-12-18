@@ -360,6 +360,15 @@ describe('telegram and timer', function () {
             ->where('items', fn ($i) => collect($i)->firstWhere('id', $req->id)['invited'] === true));
     });
 
+    it('tells sellers who already offered when the buyer closes the request', function () {
+        $req = openRequest();
+        app(OfferService::class)->submit($this->akmal, $req, offerData());
+
+        $this->actingAs(User::find($req->buyer_id))->post("/sorov/{$req->id}/yopish")->assertRedirect();
+        $notice = $this->akmal->notices()->where('kind', 'request_closed')->sole();
+        expect($notice->params['number'])->toBe($req->number);
+    });
+
     it('lets the buyer close their own open request early, and only theirs', function () {
         $req = openRequest();
         $buyer = User::find($req->buyer_id);
