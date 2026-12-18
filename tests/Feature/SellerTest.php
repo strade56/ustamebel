@@ -369,6 +369,21 @@ describe('telegram and timer', function () {
         expect($notice->params['number'])->toBe($req->number);
     });
 
+    it('reminds the buyer once when an offered request is about to expire', function () {
+        $req = openRequest();
+        User::find($req->buyer_id)->update(['telegram_chat_id' => '555']);
+        app(OfferService::class)->submit($this->akmal, $req, offerData());
+        $this->telegram->sent = [];
+
+        $this->artisan('requests:close');
+        expect($this->telegram->sent)->toHaveCount(0);
+
+        $req->update(['closes_at' => now()->addHours(2)]);
+        $this->artisan('requests:close');
+        $this->artisan('requests:close');
+        expect($this->telegram->sent)->toHaveCount(1)->and($this->telegram->sent[0]['text'])->toContain($req->number);
+    });
+
     it('lets the buyer close their own open request early, and only theirs', function () {
         $req = openRequest();
         $buyer = User::find($req->buyer_id);

@@ -1244,5 +1244,6 @@
     "account.telegram_off": "Telegram uzildi.",
     "account.telegram_off_confirm": "Telegram xabarlari to‘xtatilsinmi?",
     "usernotice.first_offer": "So‘rovingiz (:number) bo‘yicha birinchi taklif keldi: :url",
-    "sellernotice.request_closed": "Xaridor :number so‘rovini yopdi — javob kutish shart emas."
+    "sellernotice.request_closed": "Xaridor :number so‘rovini yopdi — javob kutish shart emas.",
+    "usernotice.request_expiring": "So‘rovingiz (:number) muddati tugashiga 3 soatdan kam qoldi. Takliflarni ko‘rib, birini tanlang: :url"
 }

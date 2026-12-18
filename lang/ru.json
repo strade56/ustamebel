@@ -1244,5 +1244,6 @@
     "account.telegram_off": "Telegram отключён.",
     "account.telegram_off_confirm": "Отключить уведомления в Telegram?",
     "usernotice.first_offer": "По вашей заявке (:number) пришло первое предложение: :url",
-    "sellernotice.request_closed": "Заказчик закрыл заявку :number — ответа ждать не нужно."
+    "sellernotice.request_closed": "Заказчик закрыл заявку :number — ответа ждать не нужно.",
+    "usernotice.request_expiring": "Срок вашей заявки (:number) истекает менее чем через 3 часа. Посмотрите предложения и выберите одно: :url"
 }

@@ -1244,5 +1244,6 @@
     "account.telegram_off": "Telegram узилди.",
     "account.telegram_off_confirm": "Telegram хабарлари тўхтатилсинми?",
     "usernotice.first_offer": "Сўровингиз (:number) бўйича биринчи таклиф келди: :url",
-    "sellernotice.request_closed": "Харидор :number сўровини ёпди — жавоб кутиш шарт эмас."
+    "sellernotice.request_closed": "Харидор :number сўровини ёпди — жавоб кутиш шарт эмас.",
+    "usernotice.request_expiring": "Сўровингиз (:number) муддати тугашига 3 соатдан кам қолди. Таклифларни кўриб, бирини танланг: :url"
 }

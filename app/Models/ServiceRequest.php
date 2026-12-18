@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
@@ -50,6 +51,12 @@ class ServiceRequest extends Model implements HasMedia
     public function offers(): HasMany
     {
         return $this->hasMany(Offer::class, 'request_id');
+    }
+
+    /** @return HasOne<Order, $this> */
+    public function order(): HasOne
+    {
+        return $this->hasOne(Order::class, 'request_id');
     }
 
     /** Taklif qabul qiladimi: ochiq, muddati o‘tmagan, 5 ta taklif to‘lmagan. */
