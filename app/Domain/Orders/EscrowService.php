@@ -131,6 +131,19 @@ class EscrowService
         });
     }
 
+    /** Xaridor avans to‘lanmasdan buyurtmadan voz kechdi: bekor, kutilayotgan to‘lovlar ham bekor (kech kelgan webhook ta’sir qilmasin). */
+    public function cancelByBuyer(Order $order, User $buyer): void
+    {
+        DB::transaction(function () use ($order, $buyer) {
+            $order = $this->lock($order);
+            $this->ensure($order, $buyer, 'awaiting_advance', true, 'order.cancel');
+            $order->payments()->whereIn('status', ['created', 'pending'])->update(['status' => 'cancelled']);
+            $this->machine->transition($order, 'cancelled', $buyer, 'buyer_cancelled');
+            $this->refundAll($order);
+            $this->notifier->send($order->seller->user, $order, 'buyer_cancelled');
+        });
+    }
+
     /** Avans 24 soatda to‘lanmadi — tizim bekor qiladi. */
     public function cancelUnpaid(Order $order): void
     {

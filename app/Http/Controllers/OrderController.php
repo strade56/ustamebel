@@ -69,6 +69,11 @@ class OrderController extends Controller
         return $this->act($request, $order, fn () => $escrow->rejectEstimate($order, $request->user(), $reason), 'order.done.rejected');
     }
 
+    public function cancel(Request $request, Order $order, EscrowService $escrow): RedirectResponse
+    {
+        return $this->act($request, $order, fn () => $escrow->cancelByBuyer($order, $request->user()), 'order.done.cancelled');
+    }
+
     public function confirmStage(Request $request, Order $order, OrderStage $stage, EscrowService $escrow): RedirectResponse
     {
         return $this->act($request, $order, fn () => $escrow->confirm($order, $stage, $request->user()), "order.done.confirmed_{$stage->code}");

@@ -64,6 +64,9 @@ const more = computed(() => photos.value.length - shown.value.length);
                 <Button :href="`${base}/tolov/${focus.stage}`" :block="!desktop" :class="desktop && 'h-[52px] px-7'">
                     {{ trans('track.pay_btn', { sum: sum(focus.amount) }) }}
                 </Button>
+                <Button v-if="order.status === 'awaiting_advance'" variant="secondary" :block="!desktop" :disabled="busy" :class="desktop && 'h-[52px]'" @click="post(`${base}/bekor`, trans('track.cancel_confirm'))">
+                    {{ trans('track.cancel') }}
+                </Button>
             </template>
             <template v-else-if="focus.kind === 'estimate'">
                 <Button :block="!desktop" icon="check" :loading="busy" :class="desktop && 'h-[52px] px-7'" @click="post(`${base}/smeta/tasdiq`)">

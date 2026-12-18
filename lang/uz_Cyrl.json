@@ -1249,5 +1249,9 @@
     "feed.edit_price": "Нархни ўзгартириш",
     "offer.price_saved": "Таклиф нархи янгиланди.",
     "offer.error.not_editable": "Бу таклифни энди ўзгартириб бўлмайди: сўров ёпилган ёки харидор танлаб бўлган.",
-    "usernotice.offer_price_changed": ":seller таклиф нархини ўзгартирди: :price. Кўриш: :url"
+    "usernotice.offer_price_changed": ":seller таклиф нархини ўзгартирди: :price. Кўриш: :url",
+    "track.cancel": "Буюртмани бекор қилиш",
+    "track.cancel_confirm": "Аванс тўланмаган — буюртма бекор қилинади. Давом этасизми?",
+    "order.done.cancelled": "Буюртма бекор қилинди",
+    "notify.buyer_cancelled": "UstaMebel: #:number — харидор аванс тўлашдан олдин буюртмани бекор қилди. :url"
 }

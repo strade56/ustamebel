@@ -74,6 +74,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/buyurtma/{order}/sharh', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('reviews.store');
     Route::middleware('throttle:20,1')->group(function () {
         Route::post('/buyurtma/{order}/smeta/tasdiq', [OrderController::class, 'approveEstimate'])->name('orders.estimate.approve');
+        Route::post('/buyurtma/{order}/bekor', [OrderController::class, 'cancel'])->name('orders.cancel');
         Route::post('/buyurtma/{order}/smeta/rad', [OrderController::class, 'rejectEstimate'])->name('orders.estimate.reject');
         Route::post('/buyurtma/{order}/bosqich/{stage:code}/tasdiq', [OrderController::class, 'confirmStage'])->scopeBindings()->name('orders.stage.confirm');
         Route::post('/buyurtma/{order}/tolov/{stage:code}', [PaymentController::class, 'start'])->scopeBindings()->name('payments.start');

@@ -1249,5 +1249,9 @@
     "feed.edit_price": "Narxni o‘zgartirish",
     "offer.price_saved": "Taklif narxi yangilandi.",
     "offer.error.not_editable": "Bu taklifni endi o‘zgartirib bo‘lmaydi: so‘rov yopilgan yoki xaridor tanlab bo‘lgan.",
-    "usernotice.offer_price_changed": ":seller taklif narxini o‘zgartirdi: :price. Ko‘rish: :url"
+    "usernotice.offer_price_changed": ":seller taklif narxini o‘zgartirdi: :price. Ko‘rish: :url",
+    "track.cancel": "Buyurtmani bekor qilish",
+    "track.cancel_confirm": "Avans to‘lanmagan — buyurtma bekor qilinadi. Davom etasizmi?",
+    "order.done.cancelled": "Buyurtma bekor qilindi",
+    "notify.buyer_cancelled": "UstaMebel: #:number — xaridor avans to‘lashdan oldin buyurtmani bekor qildi. :url"
 }

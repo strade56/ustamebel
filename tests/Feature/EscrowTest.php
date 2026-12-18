@@ -159,6 +159,23 @@ describe('escrow flow', function () {
         expect($this->ledger->balance(Ledger::sellerBalance($this->akmal->id)))->toBe(0);
     });
 
+    it('lets the buyer cancel before the advance is paid, and only then', function () {
+        $o = $this->order;
+        $this->post("/buyurtma/{$o->id}/bekor")->assertRedirect('/kirish');
+        $this->actingAs($this->akmal->user)->post("/buyurtma/{$o->id}/bekor")->assertSessionHasErrors('order');
+        expect($o->fresh()->status)->toBe('awaiting_advance');
+
+        $this->actingAs($this->buyer)->post("/buyurtma/{$o->id}/bekor")->assertRedirect()->assertSessionHas('status');
+        expect($o->fresh()->status)->toBe('cancelled')->and(ledgerBalanced())->toBeTrue();
+        $this->post("/buyurtma/{$o->id}/bekor")->assertSessionHasErrors('order');
+    });
+
+    it('refuses cancelling once the advance is paid', function () {
+        payStage($this->order, 'advance');
+        $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/bekor")->assertSessionHasErrors('order');
+        expect($this->order->fresh()->status)->not->toBe('cancelled');
+    });
+
     it('refunds the advance when the buyer rejects the estimate', function () {
         toEstimate($this->order);
         $refundsBefore = $this->ledger->balance(Ledger::REFUNDS);
