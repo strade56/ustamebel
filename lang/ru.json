@@ -1262,5 +1262,7 @@
     "request.reopened": "Заявка снова открыта на 24 часа.",
     "request.error.not_reopenable": "Эту заявку нельзя открыть повторно.",
     "orders.requests": "Мои заявки",
-    "orders.request_open": "Открыта"
+    "orders.request_open": "Открыта",
+    "notify.order_selected": "UstaMebel: #:number — заказчик выбрал ваше предложение! Ожидается оплата аванса. :url",
+    "sellernotice.offer_not_chosen": "Заказчик выбрал другого мастера по заявке :number."
 }

@@ -1262,5 +1262,7 @@
     "request.reopened": "Сўров яна 24 соатга очилди.",
     "request.error.not_reopenable": "Бу сўровни қайта очиб бўлмайди.",
     "orders.requests": "Сўровларим",
-    "orders.request_open": "Очиқ"
+    "orders.request_open": "Очиқ",
+    "notify.order_selected": "UstaMebel: #:number — харидор таклифингизни танлади! Аванс тўлови кутилмоқда. :url",
+    "sellernotice.offer_not_chosen": "Харидор :number сўрови бўйича бошқа устани танлади."
 }

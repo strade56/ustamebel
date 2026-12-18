@@ -19,7 +19,7 @@ class SellerNotifier
         $user = $seller->user;
         $group = match (true) {
             str_starts_with($kind, 'certificate') => 'certificates',
-            $kind === 'request_closed' => 'requests',
+            in_array($kind, ['request_closed', 'offer_not_chosen'], true) => 'requests',
             default => 'questions',
         };
         if (! $user->telegram_chat_id || ! $seller->wantsTelegram($group)) {

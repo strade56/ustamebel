@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Orders\EscrowService;
+use App\Domain\Orders\OrderNotifier;
 use App\Domain\Orders\OrderService;
 use App\Domain\Orders\OrderStateMachine;
 use App\Domain\Orders\OrderTransitionException;
+use App\Domain\Sellers\SellerNotifier;
 use App\Http\Presenters\OrderPage;
 use App\Models\DisputeEvent;
 use App\Models\Message;
@@ -24,10 +26,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
-    public function select(Request $request, Offer $offer, OrderService $orders): RedirectResponse
+    public function select(Request $request, Offer $offer, OrderService $orders, OrderNotifier $notifier, SellerNotifier $sellers): RedirectResponse
     {
         abort_unless($offer->request->buyer_id === $request->user()->id, 404);
         $order = $orders->select($offer, $request->user());
+
+        // Tanlangan ustaga — yangi buyurtma; qolganlarga — tanlanmagani haqida (kabinet bildirishnomasi)
+        $notifier->send($order->seller->user, $order, 'order_selected');
+        Offer::with('seller.user')->where('request_id', $order->request_id)->where('status', 'rejected')->get()
+            ->each(fn (Offer $o) => $sellers->notify($o->seller, 'offer_not_chosen', ['number' => $order->request->number]));
 
         return to_route('orders.show', $order)->with('status', __('order.created', ['number' => $order->number]));
     }

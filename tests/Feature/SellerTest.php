@@ -439,6 +439,21 @@ describe('telegram and timer', function () {
         $this->actingAs($this->akmal->user)->get('/buyurtmalarim')->assertInertia(fn ($p) => $p->where('requests', fn ($r) => count($r) === 0));
     });
 
+    it('tells the chosen seller about the order and the others that they were not chosen', function () {
+        $req = openRequest();
+        $dream = Seller::firstWhere('brand_name', 'DreamHouse Mebel');
+        $dream->serviceAreas()->syncWithoutDetaching([$req->district_id]);
+        $dream->furnitureTypes()->syncWithoutDetaching([$req->furniture_type_id]);
+        $mine = app(OfferService::class)->submit($this->akmal, $req, offerData());
+        app(OfferService::class)->submit($dream, $req->fresh(), offerData());
+        $this->akmal->user->update(['telegram_chat_id' => '777']);
+
+        $this->actingAs(User::find($req->buyer_id))->post("/takliflar/{$mine->id}/tanlash")->assertRedirect();
+        expect(collect($this->telegram->sent)->pluck('chat')->all())->toContain('777')
+            ->and($dream->notices()->where('kind', 'offer_not_chosen')->count())->toBe(1)
+            ->and($this->akmal->notices()->where('kind', 'offer_not_chosen')->count())->toBe(0);
+    });
+
     it('lets the buyer close their own open request early, and only theirs', function () {
         $req = openRequest();
         $buyer = User::find($req->buyer_id);

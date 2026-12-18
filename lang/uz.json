@@ -1262,5 +1262,7 @@
     "request.reopened": "So‘rov yana 24 soatga ochildi.",
     "request.error.not_reopenable": "Bu so‘rovni qayta ochib bo‘lmaydi.",
     "orders.requests": "So‘rovlarim",
-    "orders.request_open": "Ochiq"
+    "orders.request_open": "Ochiq",
+    "notify.order_selected": "UstaMebel: #:number — xaridor taklifingizni tanladi! Avans to‘lovi kutilmoqda. :url",
+    "sellernotice.offer_not_chosen": "Xaridor :number so‘rovi bo‘yicha boshqa ustani tanladi."
 }
