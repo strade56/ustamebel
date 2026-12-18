@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Webhooks;
 
 use App\Domain\Orders\EscrowService;
 use App\Domain\Payments\PaymentService;
+use App\Domain\Refunds\RefundService;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\ProviderTransaction;
@@ -31,7 +32,7 @@ class PaymeController extends Controller
         -31051 => ['Платёж недоступен для оплаты', 'To‘lov qabul qilinmaydi', 'Payment is not available'],
     ];
 
-    public function __construct(private PaymentService $payments, private EscrowService $escrow) {}
+    public function __construct(private PaymentService $payments, private EscrowService $escrow, private RefundService $refunds) {}
 
     public function __invoke(Request $request): JsonResponse
     {
@@ -150,8 +151,13 @@ class PaymeController extends Controller
             $tx->update(['state' => -1, 'cancel_time' => $this->now(), 'reason' => $reason]);
             $this->payments->fail($tx->payment()->firstOrFail(), "P-$reason", __("payment.payme_reason.$reason"));
         } elseif ($tx->state === 2) {
-            // shortcut: bajarilgan to‘lovni Payme orqali qaytarish yo‘q — pul escrowda, qaytarish faqat nizo qarori bilan (9-bosqich)
-            throw new PaymeError(-31007);
+            // Bajarilgan to‘lovni faqat bizda shu to‘lov uchun to‘liq qaytarish qarori bo‘lsa bekor qilamiz (nizo/bekor); aks holda xizmat/pul escrowda — -31007
+            $refund = $this->refunds->pendingFullFor($tx->payment()->firstOrFail());
+            if (! $refund) {
+                throw new PaymeError(-31007);
+            }
+            $tx->update(['state' => -2, 'cancel_time' => $this->now(), 'reason' => (int) ($p['reason'] ?? 10)]);
+            $this->refunds->settle($refund, 'payme-'.$tx->id);
         }
 
         return ['transaction' => (string) $tx->id, 'cancel_time' => $tx->cancel_time, 'state' => $tx->state];

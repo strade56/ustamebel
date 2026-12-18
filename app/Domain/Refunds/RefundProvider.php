@@ -10,7 +10,7 @@ interface RefundProvider
     /**
      * @return string provayderdagi havola
      *
-     * @throws RefundFailed
+     * @throws RefundFailed|RefundAwaiting
      */
     public function refund(Refund $refund): string;
 }

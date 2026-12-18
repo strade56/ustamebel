@@ -6,6 +6,7 @@ use App\Domain\Ledger\Ledger;
 use App\Domain\Users\UserNotifier;
 use App\Models\AuditLog;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Refund;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
@@ -51,31 +52,45 @@ class RefundService
 
     public function process(int $id): bool
     {
-        $refund = DB::transaction(function () use ($id) {
+        return DB::transaction(function () use ($id) {
             $refund = Refund::whereKey($id)->lockForUpdate()->first();
             if (! $refund || $refund->status !== 'pending') {
                 return null;
             }
             try {
                 $ref = $this->provider->refund($refund);
+            } catch (RefundAwaiting $e) {
+                $refund->update(['error' => $e->getMessage()]);
+
+                return false;
             } catch (RefundFailed $e) {
                 $attempts = $refund->attempts + 1;
-                $refund->update(['attempts' => $attempts, 'error' => $e->getMessage(), 'status' => $attempts >= self::MAX_ATTEMPTS ? 'failed' : 'pending']);
+                $final = $e instanceof RefundNeedsManual || $attempts >= self::MAX_ATTEMPTS;
+                $refund->update(['attempts' => $attempts, 'error' => $e->getMessage(), 'status' => $final ? 'failed' : 'pending']);
 
-                return null;
+                return false;
             }
-            $this->ledger->transfer("refund:{$refund->id}:paid", 'refund.paid', Ledger::REFUNDS, Ledger::clearing($refund->payment->provider), $refund->amount_tiyin, $refund);
-            $refund->update(['status' => 'refunded', 'external_ref' => $ref, 'error' => null, 'refunded_at' => now()]);
-            AuditLog::record('refund.paid', $refund, ['meta' => ['order_id' => $refund->order_id, 'amount' => $refund->amount_tiyin]]);
+            $this->settle($refund, $ref);
 
-            return $refund;
+            return true;
         });
+    }
 
-        if ($refund) {
+    /** Provayder qaytarishni bajargan: refunds:payable → clearing:{provider}. Tranzaksiya ichida chaqiriladi (jarayon yoki Payme CancelTransaction). */
+    public function settle(Refund $refund, string $ref): void
+    {
+        $this->ledger->transfer("refund:{$refund->id}:paid", 'refund.paid', Ledger::REFUNDS, Ledger::clearing($refund->payment->provider), $refund->amount_tiyin, $refund);
+        $refund->update(['status' => 'refunded', 'external_ref' => $ref, 'error' => null, 'refunded_at' => now()]);
+        AuditLog::record('refund.paid', $refund, ['meta' => ['order_id' => $refund->order_id, 'amount' => $refund->amount_tiyin]]);
+        DB::afterCommit(function () use ($refund) {
             $buyer = $refund->order->buyer;
             $this->notifier->notify($buyer, 'refunded', ['amount' => Money::format($refund->amount_tiyin, $buyer->locale)]);
-        }
+        });
+    }
 
-        return (bool) $refund;
+    /** Payme CancelTransaction (bajarilgan to‘lov): faqat shu to‘lov uchun to‘liq summali kutilayotgan qaytarish bo‘lsa ruxsat. */
+    public function pendingFullFor(Payment $payment): ?Refund
+    {
+        return Refund::where('payment_id', $payment->id)->where('status', 'pending')->where('amount_tiyin', $payment->amount_tiyin)->lockForUpdate()->first();
     }
 }

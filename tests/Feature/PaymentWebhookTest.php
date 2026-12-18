@@ -1,19 +1,29 @@
 <?php
 
 use App\Domain\Ledger\Ledger;
+use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\OrderService;
 use App\Domain\Payments\ClickGateway;
 use App\Domain\Payments\Gateways;
 use App\Domain\Payments\PaymeGateway;
 use App\Domain\Payments\PaymentService;
+use App\Domain\Refunds\ClickRefundProvider;
+use App\Domain\Refunds\PaymeRefundProvider;
+use App\Domain\Refunds\RefundFailed;
+use App\Domain\Refunds\RefundNeedsManual;
+use App\Domain\Refunds\RefundService;
+use App\Domain\Users\UserNotifier;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\ProviderTransaction;
+use App\Models\Refund;
 use App\Models\Seller;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     $this->seed(DatabaseSeeder::class);
@@ -96,6 +106,28 @@ describe('Payme Merchant API', function () {
         expect(ProviderTransaction::sole()->method)->toBe('CheckTransaction'); // oxirgi chaqiruv saqlanadi
     });
 
+    it('lets Payme cancel a performed transaction only when a full refund is queued', function () {
+        $p = startPayment('payme');
+        payme('CreateTransaction', ['id' => 'pm-9', 'time' => 1, 'amount' => $p->amount_tiyin, 'account' => ['payment_id' => $p->id]]);
+        payme('PerformTransaction', ['id' => 'pm-9']);
+        $ledger = app(Ledger::class);
+        $refundsBefore = $ledger->balance(Ledger::REFUNDS);
+
+        expect(payme('CancelTransaction', ['id' => 'pm-9', 'reason' => 5])['error']['code'])->toBe(-31007);
+
+        DB::transaction(fn () => app(EscrowService::class)->refundAll($this->order->refresh()));
+        $refund = Refund::sole();
+        expect((new RefundService($ledger, new PaymeRefundProvider, app(UserNotifier::class)))->processPending())->toBe(0) // Payme: kabinetda bajariladi, so‘rov pending
+            ->and($refund->refresh()->status)->toBe('pending')->and($refund->attempts)->toBe(0)->and($refund->error)->not->toBeNull();
+
+        $r = payme('CancelTransaction', ['id' => 'pm-9', 'reason' => 5])['result'];
+        expect($r['state'])->toBe(-2)->and($r['cancel_time'])->toBeGreaterThan(0)
+            ->and($refund->refresh()->status)->toBe('refunded')
+            ->and($ledger->balance(Ledger::REFUNDS))->toBe($refundsBefore)
+            ->and(payme('CancelTransaction', ['id' => 'pm-9', 'reason' => 5])['result']['state'])->toBe(-2)
+            ->and(payme('CheckTransaction', ['id' => 'pm-9'])['result']['state'])->toBe(-2);
+    });
+
     it('cancels a pending transaction and shows the failure to the buyer', function () {
         $p = startPayment('payme');
         payme('CreateTransaction', ['id' => 'pm-3', 'time' => 1, 'amount' => $p->amount_tiyin, 'account' => ['payment_id' => $p->id]]);
@@ -166,5 +198,51 @@ describe('Click SHOP API', function () {
             ->and(ClickGateway::tiyin('2580000.5'))->toBe(258_000_050)
             ->and(ClickGateway::tiyin('2580000'))->toBe(258_000_000)
             ->and(ClickGateway::tiyin('1e5'))->toBeNull();
+    });
+});
+
+describe('Click refund adapter', function () {
+    function clickRefund(): Refund
+    {
+        $p = startPayment('click');
+        $prep = click('prepare', $p);
+        click('complete', $p, ['merchant_prepare_id' => (string) $prep['merchant_prepare_id']]);
+        DB::transaction(fn () => app(EscrowService::class)->refundAll(test()->order->refresh()));
+
+        return Refund::sole()->load('payment');
+    }
+
+    beforeEach(fn () => config(['payments.click.merchant_user_id' => '321', 'payments.click.refund_enabled' => true]));
+
+    it('calls DELETE with the signed Auth header and marks the refund paid', function () {
+        Http::fake(['api.click.uz/*' => Http::response(['error_code' => 0, 'error_note' => 'Success', 'payment_id' => 42])]);
+        $refund = clickRefund();
+        $service = new RefundService(app(Ledger::class), new ClickRefundProvider, app(UserNotifier::class));
+
+        expect($service->processPending())->toBe(1)->and($refund->refresh()->status)->toBe('refunded')->and($refund->external_ref)->toBe('click-42');
+        Http::assertSent(fn ($r) => $r->method() === 'DELETE' && str_ends_with($r->url(), '/payment/reversal/777/42')
+            && preg_match('/^321:[0-9a-f]{40}:\d{10}$/', $r->header('Auth')[0]) === 1);
+    });
+
+    it('does not retry an uncertain result and refuses partial or disabled reversals', function () {
+        Http::fake(['api.click.uz/*' => Http::response('oops', 502)]);
+        $refund = clickRefund();
+        $service = new RefundService(app(Ledger::class), new ClickRefundProvider, app(UserNotifier::class));
+
+        expect($service->processPending())->toBe(0)->and($refund->refresh()->status)->toBe('failed')->and($refund->attempts)->toBe(1);
+        Http::assertSentCount(1);
+
+        config(['payments.click.refund_enabled' => false]);
+        $refund->update(['status' => 'pending']);
+        expect(fn () => (new ClickRefundProvider)->refund($refund))->toThrow(RefundFailed::class)
+            ->and(fn () => (new ClickRefundProvider)->refund($refund))->not->toThrow(RefundNeedsManual::class);
+    });
+
+    it('declines a definite Click rejection after counting the attempt', function () {
+        Http::fake(['api.click.uz/*' => Http::response(['error_code' => -8, 'error_note' => 'denied'])]);
+        $refund = clickRefund();
+        $service = new RefundService(app(Ledger::class), new ClickRefundProvider, app(UserNotifier::class));
+
+        expect($service->processPending())->toBe(0)->and($refund->refresh()->status)->toBe('pending')->and($refund->attempts)->toBe(1)->and($refund->error)->toContain('-8');
     });
 });
