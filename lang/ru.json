@@ -1242,5 +1242,6 @@
     "account.telegram_connect": "Подключить Telegram",
     "account.telegram_disconnect": "Отключить Telegram",
     "account.telegram_off": "Telegram отключён.",
-    "account.telegram_off_confirm": "Отключить уведомления в Telegram?"
+    "account.telegram_off_confirm": "Отключить уведомления в Telegram?",
+    "usernotice.first_offer": "По вашей заявке (:number) пришло первое предложение: :url"
 }

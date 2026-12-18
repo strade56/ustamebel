@@ -1242,5 +1242,6 @@
     "account.telegram_connect": "Telegramni ulash",
     "account.telegram_disconnect": "Telegramni uzish",
     "account.telegram_off": "Telegram uzildi.",
-    "account.telegram_off_confirm": "Telegram xabarlari to‘xtatilsinmi?"
+    "account.telegram_off_confirm": "Telegram xabarlari to‘xtatilsinmi?",
+    "usernotice.first_offer": "So‘rovingiz (:number) bo‘yicha birinchi taklif keldi: :url"
 }

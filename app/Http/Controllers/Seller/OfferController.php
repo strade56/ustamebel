@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Seller;
 use App\Domain\Ledger\Ledger;
 use App\Domain\Offers\LeadPricing;
 use App\Domain\Offers\OfferService;
+use App\Domain\Users\UserNotifier;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\RequestCard;
 use App\Models\PortfolioItem;
 use App\Models\ServiceRequest;
+use App\Models\User;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,7 +49,7 @@ class OfferController extends Controller
         ]);
     }
 
-    public function store(Request $request, ServiceRequest $serviceRequest, OfferService $offers): RedirectResponse
+    public function store(Request $request, ServiceRequest $serviceRequest, OfferService $offers, UserNotifier $notifier): RedirectResponse
     {
         $seller = FeedController::seller($request);
         $data = $request->validate([
@@ -64,6 +66,11 @@ class OfferController extends Controller
             'comment' => $data['comment'] ?? null,
             'portfolio_item_ids' => array_map('intval', $data['portfolio_item_ids'] ?? []),
         ]);
+
+        // Xaridorga faqat birinchi taklif haqida xabar (spam bo‘lmasligi uchun)
+        if ($serviceRequest->fresh()?->offers_count === 1 && ($buyer = User::find($serviceRequest->buyer_id))) {
+            $notifier->notify($buyer, 'first_offer', ['number' => $serviceRequest->number, 'url' => url("/sorov/{$serviceRequest->id}/takliflar")]);
+        }
 
         return to_route('seller.feed')->with('status', __('offer.sent', ['number' => $serviceRequest->number]));
     }

@@ -217,6 +217,18 @@ describe('seller pages', function () {
         $this->get('/usta/sorovlar')->assertRedirect('/kirish');
     });
 
+    it('notifies the buyer on Telegram only about the first offer', function () {
+        $req = openRequest();
+        User::find($req->buyer_id)->update(['telegram_chat_id' => '555']);
+
+        $this->post("/usta/sorovlar/{$req->id}/taklif", ['price' => 8_100_000, 'duration_days' => 14])->assertSessionHasNoErrors();
+        expect($this->telegram->sent)->toHaveCount(1)->and($this->telegram->sent[0]['chat'])->toBe('555')
+            ->and($this->telegram->sent[0]['text'])->toContain($req->number);
+
+        $this->post("/usta/sorovlar/{$req->id}/taklif", ['price' => 8_000_000, 'duration_days' => 10]);
+        expect($this->telegram->sent)->toHaveCount(1);
+    });
+
     it('sends an offer from the form', function () {
         $req = openRequest();
         $photos = $this->akmal->portfolio()->limit(2)->pluck('id')->all();
