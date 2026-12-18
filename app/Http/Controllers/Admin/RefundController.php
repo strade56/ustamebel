@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Refunds\RefundService;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Refund;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,8 +31,25 @@ class RefundController extends Controller
                     'error' => $r->error,
                     'date' => $r->created_at?->format('d.m.Y H:i'),
                     'retry' => $r->status === 'failed' && $r->payment_id !== null,
+                    'manual' => $r->status === 'failed',
                 ]),
         ]);
+    }
+
+    /** Moderator pulni boshqa yo‘l bilan (bank o‘tkazmasi, kabinet) qaytarganini tasdiqlaydi: ledger yopiladi, izoh audit_log'da. */
+    public function manual(Request $request, Refund $refund, RefundService $refunds): RedirectResponse
+    {
+        $data = $request->validate(['note' => ['required', 'string', 'min:5', 'max:300']]);
+        DB::transaction(function () use ($request, $refund, $refunds, $data) {
+            $refund = Refund::whereKey($refund->id)->lockForUpdate()->firstOrFail();
+            if ($refund->status !== 'failed') {
+                return;
+            }
+            $refunds->settle($refund->load('payment', 'order.buyer'), 'manual:'.$request->user()->id);
+            AuditLog::record('refund.manual', $refund, ['actor_id' => $request->user()->id, 'meta' => ['note' => $data['note'], 'amount' => $refund->amount_tiyin]]);
+        });
+
+        return back()->with('status', __('admin.refunds.manual_done'));
     }
 
     /** Qo‘lda qayta urinish: failed → pending, urinishlar noldan (refunds:process keyingi soatda oladi). */

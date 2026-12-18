@@ -1277,5 +1277,8 @@
     "admin.refunds.status.refunded": "Қайтарилди",
     "admin.refunds.status.failed": "Қўлда кўриш керак",
     "admin.refunds.attempts": ":n та уриниш",
-    "admin.refunds.retry": "Қайта уриниш"
+    "admin.refunds.retry": "Қайта уриниш",
+    "admin.refunds.manual": "Қўлда қайтарилди",
+    "admin.refunds.manual_prompt": "Пул қандай қайтарилганини ёзинг (камида 5 белги):",
+    "admin.refunds.manual_done": "Қайтариш қўлда ёпилди."
 }

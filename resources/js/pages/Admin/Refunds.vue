@@ -8,10 +8,14 @@ import Badge from '@/components/ui/Badge.vue';
 import { money, type Locale } from '@/lib/format';
 
 defineProps<{
-    rows: { id: number; order: string; buyer: string; amount: number; provider: string | null; status: 'pending' | 'refunded' | 'failed'; attempts: number; error: string | null; date: string; retry: boolean }[];
+    rows: { id: number; order: string; buyer: string; amount: number; provider: string | null; status: 'pending' | 'refunded' | 'failed'; attempts: number; error: string | null; date: string; retry: boolean; manual: boolean }[];
 }>();
 const locale = computed(() => usePage().props.locale as Locale);
 const kind = { pending: 'warning', refunded: 'success', failed: 'danger' } as const;
+const manual = (id: number) => {
+    const note = window.prompt(trans('admin.refunds.manual_prompt'));
+    if (note && note.trim().length >= 5) router.post(`/admin/qaytarishlar/${id}/qolda`, { note }, { preserveScroll: true });
+};
 const retry = (id: number) => router.post(`/admin/qaytarishlar/${id}/qayta`, {}, { preserveScroll: true });
 </script>
 
@@ -30,7 +34,10 @@ const retry = (id: number) => router.post(`/admin/qaytarishlar/${id}/qayta`, {},
                 <span class="muted text-[13px]">{{ r.order }} · {{ r.buyer }} · {{ r.provider ?? '—' }} · {{ r.date }}</span>
             </div>
             <p v-if="r.error" class="text-[13.5px] text-danger">{{ r.error }} ({{ trans('admin.refunds.attempts', { n: String(r.attempts) }) }})</p>
-            <button v-if="r.retry" type="button" class="btn btn-s h-11 self-start" @click="retry(r.id)">{{ trans('admin.refunds.retry') }}</button>
+            <div v-if="r.manual" class="flex flex-wrap gap-2">
+                <button v-if="r.retry" type="button" class="btn btn-s h-11" @click="retry(r.id)">{{ trans('admin.refunds.retry') }}</button>
+                <button type="button" class="btn btn-s h-11" @click="manual(r.id)">{{ trans('admin.refunds.manual') }}</button>
+            </div>
         </article>
     </AdminLayout>
 </template>

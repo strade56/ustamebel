@@ -180,6 +180,7 @@ Route::middleware(['auth', 'role:moderator|admin'])->prefix('admin')->name('admi
     Route::get('/sertifikatlar/{certificate}/fayl', [AdminCertificateController::class, 'file'])->name('certificates.file');
     Route::post('/sertifikatlar/{certificate}', [AdminCertificateController::class, 'decide'])->middleware('throttle:60,1')->name('certificates.decide');
     Route::get('/qaytarishlar', [AdminRefundController::class, 'index'])->name('refunds');
+    Route::post('/qaytarishlar/{refund}/qolda', [AdminRefundController::class, 'manual'])->middleware('throttle:30,1')->name('refunds.manual');
     Route::post('/qaytarishlar/{refund}/qayta', [AdminRefundController::class, 'retry'])->middleware('throttle:30,1')->name('refunds.retry');
     Route::get('/moliya', [AdminFinanceController::class, 'index'])->name('finance');
     Route::get('/moliya/eksport.xlsx', [AdminFinanceController::class, 'export'])->middleware('throttle:10,1')->name('finance.export');

@@ -79,7 +79,7 @@ class RefundService
     /** Provayder qaytarishni bajargan: refunds:payable → clearing:{provider}. Tranzaksiya ichida chaqiriladi (jarayon yoki Payme CancelTransaction). */
     public function settle(Refund $refund, string $ref): void
     {
-        $this->ledger->transfer("refund:{$refund->id}:paid", 'refund.paid', Ledger::REFUNDS, Ledger::clearing($refund->payment->provider), $refund->amount_tiyin, $refund);
+        $this->ledger->transfer("refund:{$refund->id}:paid", 'refund.paid', Ledger::REFUNDS, Ledger::clearing($refund->payment_id ? $refund->payment->provider : 'manual'), $refund->amount_tiyin, $refund);
         $refund->update(['status' => 'refunded', 'external_ref' => $ref, 'error' => null, 'refunded_at' => now()]);
         AuditLog::record('refund.paid', $refund, ['meta' => ['order_id' => $refund->order_id, 'amount' => $refund->amount_tiyin]]);
         DB::afterCommit(function () use ($refund) {

@@ -139,6 +139,25 @@ it('lists refunds for moderators and lets them retry a failed one', function () 
     expect($refund->refresh()->status)->toBe('pending')->and($refund->attempts)->toBe(0);
 });
 
+it('settles a failed refund manually with a note and keeps the ledger balanced', function () {
+    $d = adDispute($this);
+    $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'full_refund', 'justification' => 'Xaridor haq, to‘liq qaytariladi']);
+    $refund = Refund::where('order_id', $d->order_id)->sole();
+    $ledger = app(Ledger::class);
+    $before = $ledger->balance(Ledger::REFUNDS);
+
+    $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi'])->assertRedirect(); // pending — tegilmaydi
+    expect($refund->refresh()->status)->toBe('pending');
+
+    $refund->update(['status' => 'failed']);
+    $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'x'])->assertSessionHasErrors('note');
+    $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi 18.12'])->assertRedirect();
+    expect($refund->refresh()->status)->toBe('refunded')->and($ledger->balance(Ledger::REFUNDS))->toBe($before - $refund->amount_tiyin)
+        ->and(AuditLog::where('event', 'refund.manual')->count())->toBe(1);
+    $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi 18.12']); // takroran ta’sir qilmaydi
+    expect($ledger->balance(Ledger::REFUNDS))->toBe($before - $refund->amount_tiyin);
+});
+
 it('lets a logged-in user report a master once, and moderators review it', function () {
     $buyer = User::firstWhere('phone', '998934562108');
     $seller = Seller::firstWhere('brand_name', 'Akmal Mebel');
