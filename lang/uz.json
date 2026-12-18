@@ -1248,5 +1248,6 @@
     "usernotice.request_expiring": "So‘rovingiz (:number) muddati tugashiga 3 soatdan kam qoldi. Takliflarni ko‘rib, birini tanlang: :url",
     "feed.edit_price": "Narxni o‘zgartirish",
     "offer.price_saved": "Taklif narxi yangilandi.",
-    "offer.error.not_editable": "Bu taklifni endi o‘zgartirib bo‘lmaydi: so‘rov yopilgan yoki xaridor tanlab bo‘lgan."
+    "offer.error.not_editable": "Bu taklifni endi o‘zgartirib bo‘lmaydi: so‘rov yopilgan yoki xaridor tanlab bo‘lgan.",
+    "usernotice.offer_price_changed": ":seller taklif narxini o‘zgartirdi: :price. Ko‘rish: :url"
 }

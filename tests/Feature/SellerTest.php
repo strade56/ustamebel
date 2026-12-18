@@ -391,7 +391,9 @@ describe('telegram and timer', function () {
 
         $this->get('/usta/sorovlar')->assertInertia(fn ($p) => $p->where('items', fn ($i) => collect($i)->firstWhere('id', $req->id)['myOfferId'] === $offer->id));
         $this->put("/usta/takliflar/{$offer->id}", ['price' => 50])->assertSessionHasErrors('price');
+        User::find($req->buyer_id)->update(['telegram_chat_id' => '555']);
         $this->put("/usta/takliflar/{$offer->id}", ['price' => 7_900_000])->assertSessionHas('status');
+        expect($this->telegram->sent)->toHaveCount(1)->and($this->telegram->sent[0]['text'])->toContain($this->akmal->brand_name);
         expect($offer->fresh()->price_tiyin)->toBe(Money::fromSom(7_900_000))->and(AuditLog::where('event', 'offer.price_changed')->count())->toBe(1);
 
         $this->actingAs(Seller::firstWhere('brand_name', 'DreamHouse Mebel')->user)->put("/usta/takliflar/{$offer->id}", ['price' => 7_000_000])->assertNotFound();

@@ -53,7 +53,7 @@ class OfferController extends Controller
     }
 
     /** Yuborilgan taklif narxini o‘zgartirish: xaridor hali tanlamagan va so‘rov ochiq bo‘lsa. Lid to‘lovi o‘zgarmaydi. */
-    public function update(Request $request, Offer $offer): RedirectResponse
+    public function update(Request $request, Offer $offer, UserNotifier $notifier): RedirectResponse
     {
         $seller = FeedController::seller($request);
         abort_unless($offer->seller_id === $seller->id, 404);
@@ -67,6 +67,9 @@ class OfferController extends Controller
         if ($new !== $offer->price_tiyin) {
             AuditLog::record('offer.price_changed', $offer, ['meta' => ['from' => $offer->price_tiyin, 'to' => $new]]);
             $offer->update(['price_tiyin' => $new]);
+            if ($buyer = User::find($req->buyer_id)) {
+                $notifier->notify($buyer, 'offer_price_changed', ['seller' => $seller->brand_name, 'price' => Money::format($new, $buyer->locale), 'url' => url("/sorov/{$req->id}/takliflar")]);
+            }
         }
 
         return back()->with('status', __('offer.price_saved'));
