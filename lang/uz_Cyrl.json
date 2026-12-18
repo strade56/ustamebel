@@ -1267,5 +1267,6 @@
     "sellernotice.offer_not_chosen": "Харидор :number сўрови бўйича бошқа устани танлади.",
     "notify.review_reminder": "UstaMebel: #:number — иш якунланди. Устага шарҳ қолдиринг, бу бошқа харидорларга ёрдам беради: :url",
     "payment.unavailable": "Бу тўлов усули ҳозирча мавжуд эмас. Бошқа усулни танланг.",
-    "dispute.admin.confirm": "Қарор якуний ва қайтариб бўлмайди. Харидорга: :buyer, устага: :seller. Тасдиқлайсизми?"
+    "dispute.admin.confirm": "Қарор якуний ва қайтариб бўлмайди. Харидорга: :buyer, устага: :seller. Тасдиқлайсизми?",
+    "usernotice.refunded": "Пул қайтарилди: :amount. Тўлов қилган картангизга тушади."
 }

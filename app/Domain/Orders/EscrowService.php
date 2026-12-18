@@ -3,6 +3,7 @@
 namespace App\Domain\Orders;
 
 use App\Domain\Ledger\Ledger;
+use App\Domain\Refunds\RefundService;
 use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\OrderStage;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class EscrowService
 {
-    public function __construct(private Ledger $ledger, private OrderStateMachine $machine, private OrderNotifier $notifier, private MeasurerAssigner $measurers) {}
+    public function __construct(private Ledger $ledger, private OrderStateMachine $machine, private OrderNotifier $notifier, private MeasurerAssigner $measurers, private RefundService $refunds) {}
 
     /** To‘lov tushdi (provayder callback’i yoki sandbox). Idempotent. */
     public function fund(Payment $payment): void
@@ -195,12 +196,13 @@ class EscrowService
         return $fee;
     }
 
-    /** Escrowdagi butun qoldiq xaridorga qaytariladi (provayderda qaytarish — alohida jarayon). */
+    /** Escrowdagi butun qoldiq xaridorga qaytariladi (provayderga yuborish — RefundService, refunds:process). */
     public function refundAll(Order $order): void
     {
         $left = $this->ledger->balance(Ledger::escrow($order->id));
         if ($left > 0) {
             $this->ledger->transfer("order:{$order->id}:refund", 'order.refund', Ledger::escrow($order->id), Ledger::REFUNDS, $left, $order);
+            $this->refunds->queue($order, $left);
             AuditLog::record('order.refunded', $order, ['meta' => ['amount' => $left]]);
         }
     }

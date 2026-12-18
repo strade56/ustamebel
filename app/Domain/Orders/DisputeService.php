@@ -3,6 +3,7 @@
 namespace App\Domain\Orders;
 
 use App\Domain\Ledger\Ledger;
+use App\Domain\Refunds\RefundService;
 use App\Models\AuditLog;
 use App\Models\Dispute;
 use App\Models\Order;
@@ -15,7 +16,7 @@ class DisputeService
 {
     public const SLA_HOURS = 48;
 
-    public function __construct(private OrderStateMachine $machine, private Ledger $ledger, private OrderNotifier $notifier, private EscrowService $escrow) {}
+    public function __construct(private OrderStateMachine $machine, private Ledger $ledger, private OrderNotifier $notifier, private EscrowService $escrow, private RefundService $refunds) {}
 
     /**
      * @param  list<string>  $reasons
@@ -83,6 +84,7 @@ class DisputeService
             $this->machine->transition($order, $to, $moderator, 'dispute_resolved');
             if ($refund > 0) {
                 $this->ledger->transfer("dispute:{$dispute->id}:refund", 'dispute.refund', Ledger::escrow($order->id), Ledger::REFUNDS, $refund, $order);
+                $this->refunds->queue($order, $refund);
             }
             if ($release > 0) {
                 $this->escrow->payoutSeller($order, $release, "dispute:{$dispute->id}:release", 'dispute.release', $order, ['dispute' => $dispute->id]);

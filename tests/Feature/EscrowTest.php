@@ -13,12 +13,16 @@ use App\Domain\Payments\PaymentService;
 use App\Domain\Payouts\PayoutFailed;
 use App\Domain\Payouts\PayoutProvider;
 use App\Domain\Payouts\UnconfiguredPayoutProvider;
+use App\Domain\Refunds\RefundService;
+use App\Domain\Refunds\UnconfiguredRefundProvider;
+use App\Domain\Users\UserNotifier;
 use App\Models\AuditLog;
 use App\Models\Dispute;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Payout;
+use App\Models\Refund;
 use App\Models\Seller;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -209,6 +213,36 @@ describe('escrow flow', function () {
         expect($this->order->refresh()->status)->toBe('cancelled')
             ->and($this->ledger->balance(Ledger::escrow($this->order->id)))->toBe(0)
             ->and($this->ledger->balance(Ledger::REFUNDS) - $refundsBefore)->toBe(Money::fromSom(2_580_000));
+    });
+
+    it('queues the refund per payment and sends it to the provider only in process()', function () {
+        toEstimate($this->order);
+        $this->escrow->rejectEstimate($this->order, $this->buyer, 'qimmat');
+        $refund = Refund::where('order_id', $this->order->id)->sole();
+        $amount = Money::fromSom(2_580_000);
+        $refundsBefore = $this->ledger->balance(Ledger::REFUNDS) - $amount;
+        $clearingBefore = $this->ledger->balance(Ledger::clearing('payme'));
+
+        expect($refund->status)->toBe('pending')->and($refund->amount_tiyin)->toBe($amount);
+
+        expect(app(RefundService::class)->processPending())->toBe(1);
+        expect($refund->refresh()->status)->toBe('refunded')->and($refund->external_ref)->not->toBeNull()
+            ->and($this->ledger->balance(Ledger::REFUNDS))->toBe($refundsBefore)
+            ->and($this->ledger->balance(Ledger::clearing('payme')))->not->toBe($clearingBefore);
+        expect(app(RefundService::class)->processPending())->toBe(0);
+    });
+
+    it('keeps the refund pending when the provider fails and gives up after the attempt limit', function () {
+        toEstimate($this->order);
+        $this->escrow->rejectEstimate($this->order, $this->buyer);
+        $service = new RefundService($this->ledger, new UnconfiguredRefundProvider, app(UserNotifier::class));
+
+        foreach (range(1, RefundService::MAX_ATTEMPTS) as $i) {
+            expect($service->processPending())->toBe(0);
+        }
+        $refund = Refund::where('order_id', $this->order->id)->sole();
+        expect($refund->status)->toBe('failed')->and($refund->attempts)->toBe(RefundService::MAX_ATTEMPTS)
+            ->and($this->ledger->balance(Ledger::REFUNDS))->toBe($refund->amount_tiyin);
     });
 
     it('lets only the buyer approve and only at the right moment', function () {

@@ -7,6 +7,9 @@ use App\Domain\Orders\StubCuttingMapExporter;
 use App\Domain\Payouts\FakePayoutProvider;
 use App\Domain\Payouts\PayoutProvider;
 use App\Domain\Payouts\UnconfiguredPayoutProvider;
+use App\Domain\Refunds\FakeRefundProvider;
+use App\Domain\Refunds\RefundProvider;
+use App\Domain\Refunds\UnconfiguredRefundProvider;
 use App\Services\Sms\EskizSmsSender;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsSender;
@@ -37,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
             : new LogTelegramNotifier);
         // Prodda soxta provayder ishlatilmaydi: haqiqiysi ulanmaguncha yechish xato bilan tugaydi va balans qaytadi
         $this->app->bind(PayoutProvider::class, fn () => $this->app->isProduction() ? new UnconfiguredPayoutProvider : new FakePayoutProvider);
+        $this->app->bind(RefundProvider::class, fn () => $this->app->isProduction() ? new UnconfiguredRefundProvider : new FakeRefundProvider);
         $this->app->bind(CuttingMapExporter::class, StubCuttingMapExporter::class);
     }
 
