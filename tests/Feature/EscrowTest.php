@@ -19,9 +19,12 @@ use App\Models\Seller;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Services\Sms\SmsSender;
+use App\Services\Telegram\LogTelegramNotifier;
+use App\Services\Telegram\TelegramNotifier;
 use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -246,6 +249,21 @@ describe('timers', function () {
         $this->artisan(OrderTimers::class)->assertSuccessful();
 
         expect($this->order->refresh()->status)->toBe('cancelled');
+    });
+
+    it('reminds the buyer once to review a closed order after two days', function () {
+        $tg = new LogTelegramNotifier;
+        app()->instance(TelegramNotifier::class, $tg);
+        $this->buyer->update(['telegram_chat_id' => '321']);
+        DB::table('orders')->where('id', $this->order->id)->update(['status' => 'closed', 'closed_at' => now()->subDay()]);
+
+        $this->artisan(OrderTimers::class);
+        expect($tg->sent)->toHaveCount(0);
+
+        DB::table('orders')->where('id', $this->order->id)->update(['closed_at' => now()->subDays(3)]);
+        $this->artisan(OrderTimers::class);
+        $this->artisan(OrderTimers::class);
+        expect($tg->sent)->toHaveCount(1)->and($tg->sent[0]['text'])->toContain("/buyurtma/{$this->order->id}/sharh");
     });
 
     it('reminds the buyer once after 72 hours and never confirms by itself', function () {

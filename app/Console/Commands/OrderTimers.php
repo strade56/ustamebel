@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderStage;
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Buyurtma taymerlari (PLAN §2):
@@ -47,6 +48,15 @@ class OrderTimers extends Command
                 $notifier->send($o->buyer, $o, 'late');
                 $notifier->send($o->seller->user, $o, 'late');
                 AuditLog::record('order.late', $o);
+            });
+
+        // Yopilganiga 2 kun bo‘lgan, sharhsiz buyurtma: xaridorga bir marta eslatma
+        Order::with('buyer')->where('status', 'closed')->whereDoesntHave('review')
+            ->whereBetween('closed_at', [$now->copy()->subDays(14), $now->copy()->subDays(2)])
+            ->each(function (Order $o) use ($notifier) {
+                if (Cache::add("review-remind:{$o->id}", 1, now()->addDays(30))) {
+                    $notifier->send($o->buyer, $o, 'review_reminder', ['url' => route('reviews.create', $o)]);
+                }
             });
 
         $moderators = User::role(['moderator', 'admin'])->get();

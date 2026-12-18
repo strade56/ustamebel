@@ -1264,5 +1264,6 @@
     "orders.requests": "Мои заявки",
     "orders.request_open": "Открыта",
     "notify.order_selected": "UstaMebel: #:number — заказчик выбрал ваше предложение! Ожидается оплата аванса. :url",
-    "sellernotice.offer_not_chosen": "Заказчик выбрал другого мастера по заявке :number."
+    "sellernotice.offer_not_chosen": "Заказчик выбрал другого мастера по заявке :number.",
+    "notify.review_reminder": "UstaMebel: #:number — работа завершена. Оставьте отзыв мастеру — это поможет другим заказчикам: :url"
 }
