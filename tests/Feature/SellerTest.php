@@ -417,6 +417,21 @@ describe('telegram and timer', function () {
         $this->actingAs(User::find($req->buyer_id))->get("/sorov/{$req->id}/takliflar")->assertInertia(fn ($p) => $p->has('offers', 0));
     });
 
+    it('lets the buyer reopen an expired request that is not full', function () {
+        $req = openRequest();
+        $buyer = User::find($req->buyer_id);
+        $this->actingAs($buyer)->post("/sorov/{$req->id}/qayta-ochish")->assertSessionHasErrors('request'); // hali ochiq
+
+        $req->update(['status' => 'closed', 'closes_at' => now()->subHour()]);
+        $this->get("/sorov/{$req->id}/takliflar")->assertInertia(fn ($p) => $p->where('request.reopenable', true));
+        $this->actingAs($this->akmal->user)->post("/sorov/{$req->id}/qayta-ochish")->assertNotFound();
+        $this->actingAs($buyer)->post("/sorov/{$req->id}/qayta-ochish")->assertSessionHas('status');
+        expect($req->fresh()->status)->toBe('open')->and($req->fresh()->acceptsOffers())->toBeTrue();
+
+        $req->update(['status' => 'closed', 'offers_count' => ServiceRequest::MAX_OFFERS]);
+        $this->post("/sorov/{$req->id}/qayta-ochish")->assertSessionHasErrors('request');
+    });
+
     it('lets the buyer close their own open request early, and only theirs', function () {
         $req = openRequest();
         $buyer = User::find($req->buyer_id);

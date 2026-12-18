@@ -58,6 +58,7 @@ Route::post('/sorov', [ServiceRequestController::class, 'store'])->middleware('t
 Route::post('/sorov/{serviceRequest}/yopish', [ServiceRequestController::class, 'close'])->middleware(['auth', 'throttle:20,1'])->name('requests.close');
 Route::get('/sorov/{serviceRequest}/takliflar', [ServiceRequestController::class, 'offers'])->middleware('auth')->name('requests.offers');
 Route::middleware('auth')->group(function () {
+    Route::post('/sorov/{serviceRequest}/qayta-ochish', [ServiceRequestController::class, 'reopen'])->middleware('throttle:10,1')->name('requests.reopen');
     Route::get('/hisob', [AccountController::class, 'show'])->name('account');
     Route::put('/hisob', [AccountController::class, 'update'])->middleware('throttle:20,1')->name('account.update');
     Route::get('/hisob/telegram', [TelegramController::class, 'connect'])->middleware('throttle:10,1')->name('account.telegram');

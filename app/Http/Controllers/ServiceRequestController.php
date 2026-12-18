@@ -122,6 +122,19 @@ class ServiceRequestController extends Controller
         return back()->with('status', __('request.closed_by_you'));
     }
 
+    /** Muddati o‘tgan (5 taklifga yetmagan) so‘rovni yana 24 soatga qayta ochish — 7 kungacha. */
+    public function reopen(Request $request, ServiceRequest $serviceRequest): RedirectResponse
+    {
+        abort_unless($serviceRequest->buyer_id === $request->user()->id, 404);
+        if (! $serviceRequest->reopenable()) {
+            return back()->withErrors(['request' => __('request.error.not_reopenable')]);
+        }
+        $serviceRequest->update(['status' => 'open', 'closes_at' => now()->addHours(ServiceRequest::OPEN_HOURS)]);
+        AuditLog::record('request.reopened', $serviceRequest);
+
+        return back()->with('status', __('request.reopened'));
+    }
+
     public function offers(Request $request, ServiceRequest $serviceRequest): Response|RedirectResponse
     {
         abort_unless($serviceRequest->buyer_id === $request->user()?->id, 404);
@@ -147,6 +160,7 @@ class ServiceRequestController extends Controller
                 'closesAt' => $serviceRequest->closes_at->toIso8601String(),
                 'open' => $serviceRequest->acceptsOffers(),
                 'closable' => $serviceRequest->status === 'open',
+                'reopenable' => $serviceRequest->reopenable(),
                 'offersCount' => $serviceRequest->offers_count,
                 'measureDate' => __('date.day_month', ['d' => $serviceRequest->preferred_date->day, 'm' => __('date.month.'.$serviceRequest->preferred_date->month)]),
                 // Mos ustalar: tekshirilgan + shu tumanda ishlaydi + shu turni qiladi (PLAN §4)

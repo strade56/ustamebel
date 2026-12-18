@@ -59,6 +59,13 @@ class ServiceRequest extends Model implements HasMedia
         return $this->hasOne(Order::class, 'request_id');
     }
 
+    /** Qayta ochish mumkinmi: yopilgan, buyurtma yo‘q, o‘rinlar to‘lmagan, 7 kundan eski emas. */
+    public function reopenable(): bool
+    {
+        return $this->status === 'closed' && $this->offers_count < self::MAX_OFFERS
+            && $this->created_at->gt(now()->subDays(7)) && ! $this->order()->exists();
+    }
+
     /** Taklif qabul qiladimi: ochiq, muddati o‘tmagan, 5 ta taklif to‘lmagan. */
     public function acceptsOffers(): bool
     {

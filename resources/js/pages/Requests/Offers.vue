@@ -23,10 +23,11 @@ interface Offer extends OfferSummary {
 }
 
 const closeRequest = () => confirm(trans('request.close_confirm')) && router.post(`/sorov/${props.request.id}/yopish`, {}, { preserveScroll: true });
+const reopenRequest = () => router.post(`/sorov/${props.request.id}/qayta-ochish`, {}, { preserveScroll: true });
 const props = defineProps<{
     request: {
         id: number; number: string; type: string; dims: string | null; district: string;
-        low: number | null; high: number | null; closesAt: string; open: boolean; offersCount: number; measureDate: string; matched: number; closable: boolean;
+        low: number | null; high: number | null; closesAt: string; open: boolean; offersCount: number; measureDate: string; matched: number; closable: boolean; reopenable: boolean;
     };
     offers: Offer[];
 }>();
@@ -105,6 +106,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
             </p>
         </div>
 
+        <button v-if="request.reopenable" type="button" class="btn btn-s h-11 self-start" @click="reopenRequest">{{ trans('request.reopen') }}</button>
         <button v-if="request.closable" type="button" class="muted self-start text-[13px] underline" @click="closeRequest">{{ trans('request.close') }}</button>
 
         <p v-if="error" role="alert" class="rounded-btn bg-danger-bg px-3.5 py-3 text-[13.5px] text-danger">{{ error }}</p>
