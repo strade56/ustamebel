@@ -1260,5 +1260,7 @@
     "usernotice.offer_withdrawn": "Мастер :seller отозвал предложение по заявке :number.",
     "request.reopen": "Открыть заявку ещё на 24 часа",
     "request.reopened": "Заявка снова открыта на 24 часа.",
-    "request.error.not_reopenable": "Эту заявку нельзя открыть повторно."
+    "request.error.not_reopenable": "Эту заявку нельзя открыть повторно.",
+    "orders.requests": "Мои заявки",
+    "orders.request_open": "Открыта"
 }

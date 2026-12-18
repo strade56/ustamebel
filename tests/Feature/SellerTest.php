@@ -432,6 +432,13 @@ describe('telegram and timer', function () {
         $this->post("/sorov/{$req->id}/qayta-ochish")->assertSessionHasErrors('request');
     });
 
+    it('lists the buyer\'s requests that have no order yet', function () {
+        $req = openRequest();
+        $this->actingAs(User::find($req->buyer_id))->get('/buyurtmalarim')->assertInertia(fn ($p) => $p
+            ->where('requests', fn ($r) => collect($r)->firstWhere('id', $req->id)['open'] === true));
+        $this->actingAs($this->akmal->user)->get('/buyurtmalarim')->assertInertia(fn ($p) => $p->where('requests', fn ($r) => count($r) === 0));
+    });
+
     it('lets the buyer close their own open request early, and only theirs', function () {
         $req = openRequest();
         $buyer = User::find($req->buyer_id);

@@ -13,6 +13,7 @@ use App\Models\Offer;
 use App\Models\Order;
 use App\Models\OrderStage;
 use App\Models\Review;
+use App\Models\ServiceRequest;
 use App\Models\StageEvidence;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,19 @@ class OrderController extends Controller
         $orders = Order::with('stages', 'seller.district', 'request.furnitureType')
             ->where('buyer_id', $request->user()->id)->latest('id')->get();
 
+        // Hali buyurtmaga aylanmagan so‘rovlar (taklif kutayotgan yoki muddati o‘tgan) — takliflar sahifasiga havola
+        $requests = ServiceRequest::with('furnitureType', 'district')->where('buyer_id', $request->user()->id)
+            ->whereDoesntHave('order')->latest('id')->limit(20)->get();
+
         return Inertia::render('Orders/Index', [
+            'requests' => $requests->map(fn (ServiceRequest $r) => [
+                'id' => $r->id,
+                'number' => $r->number,
+                'type' => $r->furnitureType->localizedName(),
+                'district' => $r->district->localizedName(),
+                'open' => $r->acceptsOffers(),
+                'offers' => $r->offers_count,
+            ]),
             'orders' => $orders->map(fn (Order $o) => [
                 'id' => $o->id,
                 'number' => $o->number,

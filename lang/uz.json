@@ -1260,5 +1260,7 @@
     "usernotice.offer_withdrawn": ":seller :number so‘rovi bo‘yicha taklifini qaytarib oldi.",
     "request.reopen": "So‘rovni yana 24 soatga ochish",
     "request.reopened": "So‘rov yana 24 soatga ochildi.",
-    "request.error.not_reopenable": "Bu so‘rovni qayta ochib bo‘lmaydi."
+    "request.error.not_reopenable": "Bu so‘rovni qayta ochib bo‘lmaydi.",
+    "orders.requests": "So‘rovlarim",
+    "orders.request_open": "Ochiq"
 }

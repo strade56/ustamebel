@@ -1260,5 +1260,7 @@
     "usernotice.offer_withdrawn": ":seller :number сўрови бўйича таклифини қайтариб олди.",
     "request.reopen": "Сўровни яна 24 соатга очиш",
     "request.reopened": "Сўров яна 24 соатга очилди.",
-    "request.error.not_reopenable": "Бу сўровни қайта очиб бўлмайди."
+    "request.error.not_reopenable": "Бу сўровни қайта очиб бўлмайди.",
+    "orders.requests": "Сўровларим",
+    "orders.request_open": "Очиқ"
 }
