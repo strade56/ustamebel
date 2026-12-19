@@ -10,6 +10,7 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
 import { group, km, millions, money, moneyRange, type Locale } from '@/lib/format';
 import { leftText, minutesLeft } from '@/lib/countdown';
+import { ask } from '@/lib/confirm';
 
 export interface FeedItem {
     id: number;
@@ -58,7 +59,7 @@ const startEdit = (i: FeedItem) => {
 const savePrice = (i: FeedItem) =>
     router.put(`/usta/takliflar/${i.myOfferId}`, { price: Number(newPrice.value.replace(/\D/g, '')) }, { preserveScroll: true, onSuccess: () => (editing.value = null) });
 
-const withdraw = (i: FeedItem) => confirm(trans('feed.withdraw_confirm')) && router.delete(`/usta/takliflar/${i.myOfferId}`, { preserveScroll: true });
+const withdraw = async (i: FeedItem) => (await ask(trans('feed.withdraw_confirm'))) && router.delete(`/usta/takliflar/${i.myOfferId}`, { preserveScroll: true });
 
 const showAllDistricts = ref(false);
 const showFilters = ref(false); // mobil

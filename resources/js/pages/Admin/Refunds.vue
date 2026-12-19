@@ -6,15 +6,16 @@ import { computed } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
 import { money, type Locale } from '@/lib/format';
+import { askText } from '@/lib/confirm';
 
 defineProps<{
     rows: { id: number; order: string; buyer: string; amount: number; provider: string | null; status: 'pending' | 'sending' | 'refunded' | 'failed'; attempts: number; error: string | null; date: string; retry: boolean; manual: boolean }[];
 }>();
 const locale = computed(() => usePage().props.locale as Locale);
 const kind = { pending: 'warning', sending: 'warning', refunded: 'success', failed: 'danger' } as const;
-const manual = (id: number) => {
-    const note = window.prompt(trans('admin.refunds.manual_prompt'));
-    if (note && note.trim().length >= 5) router.post(`/admin/qaytarishlar/${id}/qolda`, { note }, { preserveScroll: true });
+const manual = async (id: number) => {
+    const note = await askText(trans('admin.refunds.manual_prompt'));
+    if (note && note.length >= 5) router.post(`/admin/qaytarishlar/${id}/qolda`, { note }, { preserveScroll: true });
 };
 const retry = (id: number) => router.post(`/admin/qaytarishlar/${id}/qayta`, {}, { preserveScroll: true });
 </script>

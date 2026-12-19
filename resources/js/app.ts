@@ -1,6 +1,7 @@
 import '../css/app.css';
 import { createApp, h, type DefineComponent } from 'vue';
 import { createInertiaApp, router } from '@inertiajs/vue3';
+import ConfirmHost from '@/components/ConfirmHost.vue';
 import { getActiveLanguage, i18nVue, loadLanguageAsync } from 'laravel-vue-i18n';
 
 createInertiaApp({
@@ -11,7 +12,7 @@ createInertiaApp({
     },
     setup({ el, App, props, plugin }) {
         const locale = (props.initialPage.props.locale as string) ?? 'uz';
-        createApp({ render: () => h(App, props) })
+        createApp({ render: () => [h(App, props), h(ConfirmHost)] })
             .use(plugin)
             .use(i18nVue, {
                 lang: locale,

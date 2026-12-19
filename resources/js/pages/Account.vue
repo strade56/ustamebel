@@ -5,11 +5,12 @@ import { trans } from 'laravel-vue-i18n';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import Badge from '@/components/ui/Badge.vue';
+import { ask } from '@/lib/confirm';
 
 const props = defineProps<{ account: { name: string; phone: string; telegram: boolean; bot: boolean } }>();
 const form = useForm({ name: props.account.name });
 const save = () => form.put('/hisob', { preserveScroll: true });
-const disconnect = () => confirm(trans('account.telegram_off_confirm')) && router.delete('/hisob/telegram', { preserveScroll: true });
+const disconnect = async () => (await ask(trans('account.telegram_off_confirm'))) && router.delete('/hisob/telegram', { preserveScroll: true });
 </script>
 
 <template>

@@ -14,6 +14,7 @@ import OfferCard, { type OfferSummary } from '@/components/ui/OfferCard.vue';
 import { group, money, moneyRange, type Locale } from '@/lib/format';
 import { minutesLeft } from '@/lib/countdown';
 import { bestId, SORTS, sortOffers, type SortKey } from '@/lib/offers';
+import { ask } from '@/lib/confirm';
 
 interface Offer extends OfferSummary {
     material: string | null;
@@ -22,7 +23,7 @@ interface Offer extends OfferSummary {
     responseMinutes: number | null;
 }
 
-const closeRequest = () => confirm(trans('request.close_confirm')) && router.post(`/sorov/${props.request.id}/yopish`, {}, { preserveScroll: true });
+const closeRequest = async () => (await ask(trans('request.close_confirm'))) && router.post(`/sorov/${props.request.id}/yopish`, {}, { preserveScroll: true });
 const reopenRequest = () => router.post(`/sorov/${props.request.id}/qayta-ochish`, {}, { preserveScroll: true });
 const props = defineProps<{
     request: {
@@ -65,9 +66,9 @@ const response = (m: number | null) => (m === null ? '—' : m < 60 ? trans('off
 const measurement = (o: Offer) => `${o.measurementFee ? money(o.measurementFee, locale.value) : trans('offers.free')} · ${props.request.measureDate}`;
 
 const selecting = ref<number | null>(null);
-function select(id: number) {
+async function select(id: number) {
     const o = props.offers.find((x) => x.id === id);
-    if (!o || !confirm(trans('offers.confirm_select', { name: o.master.name, price: money(o.price, locale.value) }))) return;
+    if (!o || !(await ask(trans('offers.confirm_select', { name: o.master.name, price: money(o.price, locale.value) })))) return;
     router.post(`/takliflar/${id}/tanlash`, {}, { preserveScroll: true, onStart: () => (selecting.value = id), onFinish: () => (selecting.value = null) });
 }
 const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];

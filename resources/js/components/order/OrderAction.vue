@@ -9,6 +9,7 @@ import Icon from '@/components/ui/Icon.vue';
 import { money, type Locale } from '@/lib/format';
 import type { Focus } from '@/lib/order';
 import type { OrderView } from '@/types/order';
+import { ask } from '@/lib/confirm';
 
 const props = defineProps<{ order: OrderView; focus: Focus; desktop?: boolean }>();
 
@@ -17,8 +18,8 @@ const busy = ref(false);
 const sum = (t: number) => money(t, locale.value);
 const base = computed(() => `/buyurtma/${props.order.id}`);
 
-function post(url: string, ask?: string) {
-    if (ask && !confirm(ask)) return;
+async function post(url: string, question?: string) {
+    if (question && !(await ask(question))) return;
     router.post(url, {}, { preserveScroll: true, onStart: () => (busy.value = true), onFinish: () => (busy.value = false) });
 }
 

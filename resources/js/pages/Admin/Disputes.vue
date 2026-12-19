@@ -5,6 +5,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import { money, type Locale } from '@/lib/format';
+import { ask as askConfirm } from '@/lib/confirm';
 
 interface Row { id: number; number: string; status: string; hours: number; late: boolean; order: string; type: string; seller: string; frozen: number }
 interface FileRef { name: string; url: string; image: boolean }
@@ -24,11 +25,11 @@ const errors = computed(() => Object.values(form.errors));
 const hoursText = (h: number, late: boolean) => (late ? trans('verify.sla_late') : trans('dispute.admin.hours', { n: String(h) }));
 const go = (id: number) => router.get('/admin/nizolar', { nizo: id }, { preserveScroll: true, preserveState: false });
 // Pul qarori qaytarib bo‘lmaydi: kim qancha olishini ko‘rsatib tasdiq so‘raymiz
-const submit = () => {
+const submit = async () => {
     if (!props.selected) return;
     const buyer = form.decision === 'full_refund' ? frozenSom.value : form.decision === 'release' ? 0 : buyerSom.value;
-    const ask = trans('dispute.admin.confirm', { buyer: money(buyer * 100, locale.value), seller: money((frozenSom.value - buyer) * 100, locale.value) });
-    if (confirm(ask)) form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
+    const question = trans('dispute.admin.confirm', { buyer: money(buyer * 100, locale.value), seller: money((frozenSom.value - buyer) * 100, locale.value) });
+    if (await askConfirm(question)) form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
 };
 const extend = () => props.selected && router.post(`/admin/nizolar/${props.selected.id}/uzaytirish`, {}, { preserveScroll: true });
 const DECISIONS = ['full_refund', 'partial', 'release'] as const;

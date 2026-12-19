@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
 import Icon, { type IconName } from '@/components/ui/Icon.vue';
+import { ask } from '@/lib/confirm';
 
 type Option = { id: number; name: string };
 type DocStatus = 'missing' | 'pending' | 'approved' | 'needs_info' | 'rejected';
@@ -102,7 +103,7 @@ const cert = useForm({ title: '', issuer: '', year: '' as string | number, file:
 const sendCert = () => cert.post('/usta/sertifikatlar', { forceFormData: true, preserveScroll: true, onSuccess: () => cert.reset() });
 const replyText = reactive<Record<number, string>>({});
 const sendReply = (id: number) => router.put(`/usta/sharhlar/${id}/javob`, { reply: replyText[id] }, { preserveScroll: true, onSuccess: () => delete replyText[id] });
-const removeReply = (id: number) => confirm(trans('review.reply_delete_confirm')) && router.delete(`/usta/sharhlar/${id}/javob`, { preserveScroll: true });
+const removeReply = async (id: number) => (await ask(trans('review.reply_delete_confirm'))) && router.delete(`/usta/sharhlar/${id}/javob`, { preserveScroll: true });
 const NOTIFY = ['requests', 'questions', 'certificates'];
 const notify = useForm({ on: [...props.notifyOn] });
 const saveNotify = () => notify.put('/usta/bildirishnomalar/sozlamalar', { preserveScroll: true });
@@ -120,10 +121,10 @@ const hrs = useForm({ work_days: [...props.hours.days], work_from: props.hours.f
 const saveHours = () => hrs.put('/usta/profil/soatlar', { preserveScroll: true });
 const replies = reactive<Record<number, string>>({});
 const reply = (id: number) => router.put(`/usta/savollar/${id}`, { answer: replies[id] }, { preserveScroll: true, onSuccess: () => delete replies[id] });
-const removeQuestion = (id: number) => confirm(trans('question.delete_confirm')) && router.delete(`/usta/savollar/${id}`, { preserveScroll: true });
-const removeCert = (id: number) => confirm(trans('certificate.delete_confirm')) && router.delete(`/usta/sertifikatlar/${id}`, { preserveScroll: true });
-function removePhoto(id: number) {
-    if (confirm(trans('profile.portfolio_delete_confirm'))) router.delete(`/usta/portfolio/${id}`, { preserveScroll: true });
+const removeQuestion = async (id: number) => (await ask(trans('question.delete_confirm'))) && router.delete(`/usta/savollar/${id}`, { preserveScroll: true });
+const removeCert = async (id: number) => (await ask(trans('certificate.delete_confirm'))) && router.delete(`/usta/sertifikatlar/${id}`, { preserveScroll: true });
+async function removePhoto(id: number) {
+    if (await ask(trans('profile.portfolio_delete_confirm'))) router.delete(`/usta/portfolio/${id}`, { preserveScroll: true });
 }
 </script>
 

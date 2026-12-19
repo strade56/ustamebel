@@ -9,6 +9,7 @@ import StageTimeline, { type TimelineStage } from '@/components/ui/StageTimeline
 import { money, type Locale } from '@/lib/format';
 import { doneCount } from '@/lib/order';
 import type { OrderDispute, OrderView } from '@/types/order';
+import { ask } from '@/lib/confirm';
 
 const props = defineProps<{ order: OrderView; dispute: OrderDispute }>();
 const locale = computed(() => usePage().props.locale as Locale);
@@ -24,8 +25,8 @@ const form = useForm<{ body: string; files: File[] }>({ body: '', files: [] });
 function submit() {
     form.post(`/nizo/${props.dispute.id}/dalil`, { forceFormData: true, preserveScroll: true, onSuccess: () => ((adding.value = false), form.reset()) });
 }
-function withdraw() {
-    if (confirm(trans('dispute.withdraw_confirm'))) router.post(`/nizo/${props.dispute.id}/yopish`, {}, { preserveScroll: true });
+async function withdraw() {
+    if (await ask(trans('dispute.withdraw_confirm'))) router.post(`/nizo/${props.dispute.id}/yopish`, {}, { preserveScroll: true });
 }
 const eventText = (e: OrderDispute['events'][number]) => {
     const files = [e.photos ? trans('dispute.n_photos', { n: String(e.photos)}) : '', e.videos ? trans('dispute.n_videos', { n: String(e.videos)}) : ''].filter(Boolean).join(', ');
