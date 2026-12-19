@@ -209,7 +209,7 @@ class PaymeController extends Controller
     private function payable(array $p): Payment
     {
         $field = config('payments.payme.account_field');
-        $payment = Payment::where('provider', 'payme')->find($p['account'][$field] ?? null);
+        $payment = Payment::where('provider', 'payme')->lockForUpdate()->find($p['account'][$field] ?? null); // ARCH-05: parallel CreateTransaction poygasi
         if (! $payment) {
             throw new PaymeError(-31050, $field);
         }
