@@ -10,6 +10,7 @@ use App\Models\District;
 use App\Models\FurnitureType;
 use App\Models\Lead;
 use App\Models\Offer;
+use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Seller;
 use App\Models\SellerDocument;
@@ -483,4 +484,27 @@ describe('telegram and timer', function () {
 
         expect($old->fresh()->status)->toBe('closed')->and($fresh->fresh()->status)->toBe('open');
     });
+});
+
+it('tops up the lead wallet through the sandbox and ignores a failed payment', function () {
+    config(['payments.sandbox' => true]);
+    $user = User::find($this->akmal->user_id);
+    $before = $this->ledger->balance(Ledger::leadWallet($this->akmal->id));
+
+    $this->actingAs($user)->post('/usta/moliya/toldirish', ['amount' => 10_000, 'provider' => 'payme'])->assertSessionHasErrors('amount');
+    $this->actingAs($user)->post('/usta/moliya/toldirish', ['amount' => 300_000, 'provider' => 'installment'])->assertSessionHasErrors('provider');
+    $this->actingAs($user)->post('/usta/moliya/toldirish', ['amount' => 300_000, 'provider' => 'payme'])->assertRedirect();
+    $p = Payment::where('purpose', 'lead_topup')->sole();
+    expect($p->seller_id)->toBe($this->akmal->id)->and($p->order_id)->toBeNull();
+
+    $this->actingAs(User::firstWhere('phone', '998934562108'))->get("/tolov/sinov/{$p->id}")->assertNotFound();
+    $this->actingAs($user)->get("/tolov/sinov/{$p->id}")->assertOk();
+    $this->actingAs($user)->post("/tolov/sinov/{$p->id}", ['outcome' => 'fail'])->assertRedirect('/usta/moliya');
+    expect($p->refresh()->status)->toBe('failed')->and($this->ledger->balance(Ledger::leadWallet($this->akmal->id)))->toBe($before);
+
+    $this->actingAs($user)->post('/usta/moliya/toldirish', ['amount' => 300_000, 'provider' => 'click']);
+    $p2 = Payment::where('purpose', 'lead_topup')->latest('id')->first();
+    $this->actingAs($user)->post("/tolov/sinov/{$p2->id}", ['outcome' => 'success'])->assertRedirect('/usta/moliya');
+    $this->actingAs($user)->post("/tolov/sinov/{$p2->id}", ['outcome' => 'success']); // takror — ikki marta tushmaydi
+    expect($p2->refresh()->status)->toBe('paid')->and($this->ledger->balance(Ledger::leadWallet($this->akmal->id)) - $before)->toBe(Money::fromSom(300_000));
 });

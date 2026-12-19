@@ -5,6 +5,7 @@ use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\OrderService;
 use App\Domain\Payments\ClickGateway;
 use App\Domain\Payments\Gateways;
+use App\Domain\Payments\LeadTopupService;
 use App\Domain\Payments\PaymeGateway;
 use App\Domain\Payments\PaymentService;
 use App\Domain\Refunds\ClickRefundProvider;
@@ -126,6 +127,19 @@ describe('Payme Merchant API', function () {
             ->and($ledger->balance(Ledger::REFUNDS))->toBe($refundsBefore)
             ->and(payme('CancelTransaction', ['id' => 'pm-9', 'reason' => 5])['result']['state'])->toBe(-2)
             ->and(payme('CheckTransaction', ['id' => 'pm-9'])['result']['state'])->toBe(-2);
+    });
+
+    it('credits the lead wallet when a topup is paid through Payme', function () {
+        $akmal = Seller::firstWhere('brand_name', 'Akmal Mebel');
+        $p = app(LeadTopupService::class)->start($akmal, 200_000, 'payme');
+        $before = app(Ledger::class)->balance(Ledger::leadWallet($akmal->id));
+
+        expect(payme('CheckPerformTransaction', ['amount' => $p->amount_tiyin, 'account' => ['payment_id' => $p->id]])['result']['allow'])->toBeTrue();
+        payme('CreateTransaction', ['id' => 'pm-t1', 'time' => 1, 'amount' => $p->amount_tiyin, 'account' => ['payment_id' => $p->id]]);
+        expect(payme('PerformTransaction', ['id' => 'pm-t1'])['result']['state'])->toBe(2)
+            ->and(payme('PerformTransaction', ['id' => 'pm-t1'])['result']['state'])->toBe(2)
+            ->and(app(Ledger::class)->balance(Ledger::leadWallet($akmal->id)) - $before)->toBe($p->amount_tiyin)
+            ->and(payme('CancelTransaction', ['id' => 'pm-t1', 'reason' => 5])['error']['code'])->toBe(-31007);
     });
 
     it('cancels a pending transaction and shows the failure to the buyer', function () {

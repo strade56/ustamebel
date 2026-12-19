@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Domain\Offers\SubscriptionService;
+use App\Domain\Payments\Gateways;
+use App\Domain\Payments\LeadTopupService;
 use App\Domain\Payouts\PayoutService;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\SellerFinance;
@@ -12,6 +14,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /** Moliya: balans, yechish, tarif (PLAN §7.6). */
 class FinanceController extends Controller
@@ -27,6 +31,24 @@ class FinanceController extends Controller
         $payout = $payouts->request(FeedController::seller($request));
 
         return back()->with($payout->status === 'paid' ? 'status' : 'error', __('finance.payout.'.$payout->status, ['amount' => Money::format($payout->amount_tiyin, $request->user()->locale)]));
+    }
+
+    /** Lid hamyonini Payme/Click orqali to‘ldirish. */
+    public function topup(Request $request, LeadTopupService $topups, Gateways $gateways): HttpResponse
+    {
+        $data = $request->validate(['amount' => ['required', 'integer'], 'provider' => ['required', 'in:payme,click']]);
+        $payment = $topups->start(FeedController::seller($request), (int) $data['amount'], $data['provider']);
+
+        try {
+            $url = $gateways->for($payment->provider)->checkoutUrl($payment, route('seller.finance'));
+        } catch (RuntimeException $e) {
+            $payment->update(['status' => 'cancelled']);
+            report($e);
+
+            return back()->withErrors(['amount' => __('payment.unavailable')]);
+        }
+
+        return Inertia::location($url);
     }
 
     public function plan(Request $request, SubscriptionService $subscriptions): RedirectResponse

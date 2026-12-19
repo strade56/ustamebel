@@ -104,6 +104,7 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::get('/hisobotlar/eksport.csv', [SellerReportController::class, 'csv'])->middleware('throttle:10,1')->name('reports.csv');
     Route::get('/moliya', [FinanceController::class, 'show'])->name('finance');
     Route::post('/moliya/yechish', [FinanceController::class, 'withdraw'])->middleware('throttle:10,1')->name('finance.withdraw');
+    Route::post('/moliya/toldirish', [FinanceController::class, 'topup'])->middleware('throttle:10,1')->name('finance.topup');
     Route::put('/moliya/tarif', [FinanceController::class, 'plan'])->middleware('throttle:10,1')->name('finance.plan');
     Route::get('/profil', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profil', [ProfileController::class, 'update'])->middleware('throttle:30,1')->name('profile.update');

@@ -1280,5 +1280,11 @@
     "admin.refunds.retry": "Повторить",
     "admin.refunds.manual": "Возвращено вручную",
     "admin.refunds.manual_prompt": "Укажите, как возвращены деньги (минимум 5 символов):",
-    "admin.refunds.manual_done": "Возврат закрыт вручную."
+    "admin.refunds.manual_done": "Возврат закрыт вручную.",
+    "finance.topup.title": "Пополнение лид-кошелька",
+    "finance.topup.balance": "Сейчас: :sum",
+    "finance.topup.via": "Оплатить через :provider",
+    "finance.topup.range": "Сумма должна быть от :min до :max.",
+    "finance.topup.done": "Кошелёк пополнен.",
+    "finance.topup.failed": "Платёж не прошёл. Кошелёк не пополнен."
 }

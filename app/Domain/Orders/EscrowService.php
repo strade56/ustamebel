@@ -3,6 +3,7 @@
 namespace App\Domain\Orders;
 
 use App\Domain\Ledger\Ledger;
+use App\Domain\Payments\LeadTopupService;
 use App\Domain\Refunds\RefundService;
 use App\Models\AuditLog;
 use App\Models\Order;
@@ -19,11 +20,16 @@ use Illuminate\Support\Facades\DB;
  */
 class EscrowService
 {
-    public function __construct(private Ledger $ledger, private OrderStateMachine $machine, private OrderNotifier $notifier, private MeasurerAssigner $measurers, private RefundService $refunds) {}
+    public function __construct(private Ledger $ledger, private OrderStateMachine $machine, private OrderNotifier $notifier, private MeasurerAssigner $measurers, private RefundService $refunds, private LeadTopupService $topups) {}
 
     /** To‘lov tushdi (provayder callback’i yoki sandbox). Idempotent. */
     public function fund(Payment $payment): void
     {
+        if ($payment->isTopup()) {
+            $this->topups->fund($payment);
+
+            return;
+        }
         DB::transaction(function () use ($payment) {
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             if ($payment->status === 'paid') {

@@ -6,6 +6,7 @@ import { computed, ref } from 'vue';
 import SellerLayout from '@/components/SellerLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
+import Chip from '@/components/ui/Chip.vue';
 import { group, money, type Locale } from '@/lib/format';
 
 interface Plan {
@@ -43,6 +44,9 @@ const locale = computed(() => usePage().props.locale as Locale);
 const pct = (bps: number) => String(bps / 100).replace('.', ',');
 const busy = ref(false);
 const withdraw = () => router.post('/usta/moliya/yechish', {}, { preserveScroll: true, onStart: () => (busy.value = true), onFinish: () => (busy.value = false) });
+const AMOUNTS = [100_000, 300_000, 500_000, 1_000_000];
+const topAmount = ref(AMOUNTS[1]);
+const topup = (provider: 'payme' | 'click') => router.post('/usta/moliya/toldirish', { amount: topAmount.value, provider }, { preserveScroll: true });
 const choose = (code: string) => router.put('/usta/moliya/tarif', { plan: code }, { preserveScroll: true });
 const canWithdraw = computed(() => !!props.card && props.balance >= props.minPayout * 100);
 const planText = (p: Plan) =>
@@ -92,6 +96,20 @@ const errors = computed(() => usePage().props.errors as Record<string, string>);
                 <span class="muted text-[12.5px]">{{ trans('finance.leads_sub', { n: String(leads.count), w: String(leads.wins) }) }}</span>
             </div>
         </div>
+
+        <section class="card flex flex-col gap-3 p-5 max-lg:mx-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 class="text-[19px]">{{ trans('finance.topup.title') }}</h2>
+                <span class="muted text-[13px]">{{ trans('finance.topup.balance', { sum: money(leadBalance, locale) }) }}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <Chip v-for="a in AMOUNTS" :key="a" :active="topAmount === a" @click="topAmount = a">{{ money(a * 100, locale) }}</Chip>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <Button variant="secondary" @click="topup('payme')">{{ trans('finance.topup.via', { provider: 'Payme' }) }}</Button>
+                <Button variant="secondary" @click="topup('click')">{{ trans('finance.topup.via', { provider: 'Click' }) }}</Button>
+            </div>
+        </section>
 
         <div class="flex flex-wrap items-start gap-5 max-lg:px-4 max-lg:pb-4">
             <div class="card min-w-0 flex-[999_1_560px] overflow-x-auto px-6 py-[22px] max-lg:px-4">

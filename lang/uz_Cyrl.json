@@ -1280,5 +1280,11 @@
     "admin.refunds.retry": "Қайта уриниш",
     "admin.refunds.manual": "Қўлда қайтарилди",
     "admin.refunds.manual_prompt": "Пул қандай қайтарилганини ёзинг (камида 5 белги):",
-    "admin.refunds.manual_done": "Қайтариш қўлда ёпилди."
+    "admin.refunds.manual_done": "Қайтариш қўлда ёпилди.",
+    "finance.topup.title": "Лид ҳамёнини тўлдириш",
+    "finance.topup.balance": "Ҳозир: :sum",
+    "finance.topup.via": ":provider орқали тўлаш",
+    "finance.topup.range": "Сумма :min дан :max гача бўлиши керак.",
+    "finance.topup.done": "Ҳамён тўлдирилди.",
+    "finance.topup.failed": "Тўлов амалга ошмади. Ҳамён тўлдирилмади."
 }

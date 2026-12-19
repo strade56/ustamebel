@@ -87,7 +87,7 @@ class PaymentController extends Controller
                 'provider' => $payment->provider,
                 'amount' => $payment->amount_tiyin,
                 'months' => $payment->months,
-                'order' => $payment->order->number,
+                'order' => $payment->order_id ? $payment->order->number : __('finance.topup.title'),
                 'payable' => $this->payments->acceptsFunds($payment),
             ],
         ]);
@@ -97,6 +97,9 @@ class PaymentController extends Controller
     {
         $this->sandboxGuard($request, $payment);
         $outcome = $request->validate(['outcome' => ['required', Rule::in(['success', 'fail'])]])['outcome'];
+        if ($payment->isTopup()) {
+            return $this->sandboxTopup($payment, $outcome, $escrow);
+        }
         $order = $payment->order;
         $stage = $payment->stage()->firstOrFail();
 
@@ -113,8 +116,25 @@ class PaymentController extends Controller
         return to_route('orders.show', $order)->with('status', __('payment.done'));
     }
 
+    private function sandboxTopup(Payment $payment, string $outcome, EscrowService $escrow): RedirectResponse
+    {
+        if ($this->payments->acceptsFunds($payment)) {
+            if ($outcome === 'fail') {
+                $this->payments->fail($payment, 'P-51', __('payment.sandbox_fail_note', ['provider' => __("payment.provider.{$payment->provider}")]));
+
+                return to_route('seller.finance')->with('error', __('finance.topup.failed'));
+            }
+            $escrow->fund($payment);
+
+            return to_route('seller.finance')->with('status', __('finance.topup.done'));
+        }
+
+        return to_route('seller.finance');
+    }
+
     private function sandboxGuard(Request $request, Payment $payment): void
     {
-        abort_unless(config('payments.sandbox') && $payment->order->buyer_id === $request->user()->id, 404);
+        $owner = $payment->isTopup() ? $payment->seller->user_id : $payment->order->buyer_id;
+        abort_unless(config('payments.sandbox') && $owner === $request->user()->id, 404);
     }
 }

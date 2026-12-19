@@ -1280,5 +1280,11 @@
     "admin.refunds.retry": "Qayta urinish",
     "admin.refunds.manual": "Qo‘lda qaytarildi",
     "admin.refunds.manual_prompt": "Pul qanday qaytarilganini yozing (kamida 5 belgi):",
-    "admin.refunds.manual_done": "Qaytarish qo‘lda yopildi."
+    "admin.refunds.manual_done": "Qaytarish qo‘lda yopildi.",
+    "finance.topup.title": "Lid hamyonini to‘ldirish",
+    "finance.topup.balance": "Hozir: :sum",
+    "finance.topup.via": ":provider orqali to‘lash",
+    "finance.topup.range": "Summa :min dan :max gacha bo‘lishi kerak.",
+    "finance.topup.done": "Hamyon to‘ldirildi.",
+    "finance.topup.failed": "To‘lov amalga oshmadi. Hamyon to‘ldirilmadi."
 }

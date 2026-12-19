@@ -55,7 +55,7 @@ class PaymentService
             return;
         }
         $payment->update(['status' => 'failed', 'failed_at' => now(), 'error_code' => $code, 'error_note' => $note]);
-        AuditLog::record('payment.failed', $payment->order, ['meta' => ['payment_id' => $payment->id, 'code' => $code]]);
+        AuditLog::record('payment.failed', $payment->order_id ? $payment->order : $payment, ['meta' => ['payment_id' => $payment->id, 'code' => $code]]);
     }
 
     /** Bosqich hozir to‘lanishi mumkinmi (pul kutilyapti, nizo yo‘q). */
@@ -68,6 +68,9 @@ class PaymentService
     /** Callback paytida qayta tekshiruv: to‘lov hali faol va bosqich pul kutyapti. */
     public function acceptsFunds(Payment $payment): bool
     {
+        if ($payment->isTopup()) {
+            return $payment->isPayable();
+        }
         $stage = $payment->stage()->firstOrFail();
 
         return $payment->isPayable() && $this->isPayable($payment->order()->firstOrFail(), $stage);

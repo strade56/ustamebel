@@ -20,6 +20,17 @@ class Payment extends Model
         return $this->belongsTo(Order::class);
     }
 
+    /** @return BelongsTo<Seller, $this> */
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Seller::class);
+    }
+
+    public function isTopup(): bool
+    {
+        return $this->purpose === 'lead_topup';
+    }
+
     /** @return BelongsTo<OrderStage, $this> */
     public function stage(): BelongsTo
     {
