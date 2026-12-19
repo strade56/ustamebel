@@ -14,6 +14,7 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -147,4 +148,14 @@ it('lists finished reports for the day and the schedule', function () {
     $this->actingAs($this->jasur)->get('/olchovchi/dalolatnomalar')->assertInertia(fn ($p) => $p->has('reports', 1)->where('reports.0.skew', true)->where('reports.0.size', '2410 × 2615 × 620'));
     $this->actingAs($this->jasur)->get('/olchovchi/jadval')->assertOk()->assertInertia(fn ($p) => $p->has('days', 0));
     $this->actingAs($this->jasur)->get('/olchovchi/profil')->assertOk();
+});
+
+it('stops the measurer seeing the order once measuring is over', function () {
+    $o = mtPayAdvance($this->order);
+    $m = $o->measurer;
+    expect(app(OrderStateMachine::class)->roles($o, $m))->toBe(['measurer']);
+
+    DB::table('orders')->where('id', $o->id)->update(['status' => 'production']);
+    expect(app(OrderStateMachine::class)->roles($o->refresh(), $m))->toBe([]);
+    $this->actingAs($m)->get(route('orders.show', $o))->assertNotFound();
 });

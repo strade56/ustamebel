@@ -115,7 +115,8 @@ class OrderStateMachine
         return array_keys(array_filter([
             'buyer' => $actor->id === $order->buyer_id,
             'seller' => $actor->id === $order->seller->user_id,
-            'measurer' => $order->measurer_id !== null && $actor->id === $order->measurer_id,
+            // O‘lchovchi faqat o‘lchash bosqichida ko‘radi (SEC-11)
+            'measurer' => $order->status === 'measuring' && $order->measurer_id !== null && $actor->id === $order->measurer_id,
             'moderator' => $actor->hasAnyRole(['moderator', 'admin']),
         ]));
     }

@@ -62,6 +62,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('sms', fn (Request $r) => [
             Limit::perHour(5)->by('sms:'.(Phone::normalize($r->input('phone')) ?? 'x')),
             Limit::perHour(20)->by('sms-ip:'.$r->ip()),
+            // Taqsimlangan IP bilan SMS byudjetini yoqib yuborishdan himoya (SEC-07); CAPTCHA hali yo‘q
+            Limit::perMinute(60)->by('sms-global'),
         ]);
         // Tasdiqlash: IP bo‘yicha va (bo‘lsa) telefon bo‘yicha — botnet bitta raqamni ko‘p IP dan terib bo‘lmasin
         RateLimiter::for('sms-verify', fn (Request $r) => array_filter([
