@@ -22,7 +22,7 @@ class PaymentController extends Controller
 {
     public function __construct(private PaymentService $payments) {}
 
-    public function show(Request $request, Order $order, OrderStage $stage): Response|RedirectResponse
+    public function show(Request $request, Order $order, OrderStage $stage, Gateways $gateways): Response|RedirectResponse
     {
         abort_unless($order->buyer_id === $request->user()->id, 404);
         if (! $this->payments->isPayable($order, $stage)) {
@@ -39,7 +39,7 @@ class PaymentController extends Controller
                 'amount' => $stage->amount_tiyin,
                 'bps' => $order->split_bps[array_search($stage->code, OrderStage::PAID, true)] ?? null,
             ],
-            'installment' => ['amount' => $remaining, 'plan' => $this->payments->installmentPlan($remaining)],
+            'installment' => ['amount' => $remaining, 'plan' => $this->payments->installmentPlan($remaining), 'available' => $gateways->available('installment')],
             'error' => $last?->status === 'failed' ? [
                 'provider' => $last->provider,
                 'code' => $last->error_code,
@@ -56,6 +56,11 @@ class PaymentController extends Controller
             'provider' => ['required', Rule::in(Payment::PROVIDERS)],
             'months' => ['nullable', 'required_if:provider,installment', Rule::in(PaymentService::MONTHS)],
         ]);
+
+        // start() oldingi faol to‘lovlarni bekor qiladi — shuning uchun provayderni avval tekshiramiz
+        if (! $gateways->available($data['provider'])) {
+            return back()->withErrors(['payment' => __('payment.unavailable')]);
+        }
 
         try {
             $payment = $this->payments->start($order, $stage, $request->user(), $data['provider'], isset($data['months']) ? (int) $data['months'] : null);

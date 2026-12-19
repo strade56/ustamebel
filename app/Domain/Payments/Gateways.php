@@ -6,6 +6,18 @@ use RuntimeException;
 
 class Gateways
 {
+    /** Provayder hozir ishlaydimi (prodda muddatli to‘lov hamkori yo‘q → false). */
+    public function available(string $provider): bool
+    {
+        try {
+            $this->for($provider);
+
+            return true;
+        } catch (RuntimeException) {
+            return false;
+        }
+    }
+
     public function for(string $provider): PaymentGateway
     {
         $payme = config('payments.payme');

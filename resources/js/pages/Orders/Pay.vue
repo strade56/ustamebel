@@ -12,7 +12,7 @@ import { group, money, type Locale } from '@/lib/format';
 const props = defineProps<{
     order: { id: number; number: string; total: number };
     stage: { code: string; position: number; amount: number; bps: number | null };
-    installment: { amount: number; plan: Record<string, number> };
+    installment: { amount: number; plan: Record<string, number>; available: boolean };
     error: { provider: string; code: string | null; note: string | null; at: string } | null;
 }>();
 
@@ -61,7 +61,7 @@ function submit(p?: 'payme' | 'click' | 'installment') {
             <Button variant="secondary" block :disabled="form.processing" @click="submit(error.provider === 'click' ? 'payme' : 'click')">
                 {{ trans('pay.via', { provider: error.provider === 'click' ? 'Payme' : 'Click' }) }}
             </Button>
-            <Button variant="ghost" block @click="(dismissed = true), pick('installment')">{{ trans('pay.choose_installment') }}</Button>
+            <Button v-if="installment.available" variant="ghost" block @click="(dismissed = true), pick('installment')">{{ trans('pay.choose_installment') }}</Button>
             <p class="muted text-center text-[12.5px] leading-[1.4]">{{ trans('pay.support') }}</p>
         </template>
 
@@ -89,7 +89,7 @@ function submit(p?: 'payme' | 'click' | 'installment') {
                     <span class="h-[30px] w-11 rounded-md bg-click text-center font-display text-[11px] leading-[30px] font-extrabold text-white" aria-hidden="true">Click</span>
                     <span class="flex-1"><b class="text-[15px]">Click</b><span class="muted block text-[12.5px]">{{ trans('pay.click_app') }}</span></span>
                 </label>
-                <div class="card flex flex-col gap-3 px-4 py-3.5" :class="form.provider === 'installment' && 'border-2 border-accent'">
+                <div v-if="installment.available" class="card flex flex-col gap-3 px-4 py-3.5" :class="form.provider === 'installment' && 'border-2 border-accent'">
                     <label class="flex cursor-pointer items-center gap-3">
                         <input type="radio" name="pm" value="installment" :checked="form.provider === 'installment'" class="m-0 size-5 accent-accent" @change="pick('installment')" />
                         <span class="flex h-[30px] w-11 items-center justify-center rounded-md bg-sand-200 text-walnut" aria-hidden="true"><Icon name="clock" :size="18" /></span>

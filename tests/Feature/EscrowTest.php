@@ -202,7 +202,10 @@ describe('escrow flow', function () {
 
         $this->actingAs($this->buyer)->post("/buyurtma/{$o->id}/tolov/advance", ['provider' => 'installment', 'months' => 6])
             ->assertSessionHasErrors('payment');
-        expect(Payment::where('order_id', $o->id)->where('status', 'cancelled')->count())->toBe(1);
+        // Provayder oldindan tekshiriladi: yangi Payment ochilmaydi, eski faol to‘lov bekor qilinmaydi
+        expect(Payment::where('order_id', $o->id)->count())->toBe(0);
+        $this->actingAs($this->buyer)->get("/buyurtma/{$o->id}/tolov/advance")
+            ->assertInertia(fn ($p) => $p->where('installment.available', false));
     });
 
     it('refunds the advance when the buyer rejects the estimate', function () {
