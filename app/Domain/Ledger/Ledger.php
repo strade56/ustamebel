@@ -26,19 +26,21 @@ class Ledger
     public function post(string $key, string $type, array $lines, ?Model $subject = null, array $meta = []): LedgerTransaction
     {
         $this->validate($lines);
+        $hash = $this->hash($type, $lines);
 
         if ($done = LedgerTransaction::firstWhere('idempotency_key', $key)) {
-            return $done;
+            return $this->same($done, $hash, $key);
         }
 
         try {
-            return DB::transaction(function () use ($key, $type, $lines, $subject, $meta) {
+            return DB::transaction(function () use ($key, $type, $lines, $subject, $meta, $hash) {
                 $tx = LedgerTransaction::create([
                     'idempotency_key' => $key,
                     'type' => $type,
                     'subject_type' => $subject?->getMorphClass(),
                     'subject_id' => $subject?->getKey(),
                     'meta' => $meta ?: null,
+                    'payload_hash' => $hash,
                 ]);
 
                 $codes = array_values(array_unique(array_column($lines, 'account')));
@@ -67,8 +69,26 @@ class Ledger
             });
         } catch (UniqueConstraintViolationException) {
             // Parallel so‘rov xuddi shu kalit bilan bizdan oldin yozdi — natija bir xil
-            return LedgerTransaction::where('idempotency_key', $key)->firstOrFail();
+            return $this->same(LedgerTransaction::where('idempotency_key', $key)->firstOrFail(), $hash, $key);
         }
+    }
+
+    /** @param list<array{account:string, side:string, amount:int}> $lines */
+    private function hash(string $type, array $lines): string
+    {
+        usort($lines, fn (array $a, array $b) => [$a['account'], $a['side'], $a['amount']] <=> [$b['account'], $b['side'], $b['amount']]);
+
+        return hash('sha256', json_encode([$type, $lines], JSON_THROW_ON_ERROR));
+    }
+
+    /** Kalit bir xil: mazmun ham bir xil bo‘lsa — avvalgi natija; boshqacha bo‘lsa — jimgina yutmaymiz. */
+    private function same(LedgerTransaction $done, string $hash, string $key): LedgerTransaction
+    {
+        if ($done->payload_hash !== null && $done->payload_hash !== $hash) {
+            throw LedgerException::idempotencyMismatch($key);
+        }
+
+        return $done;
     }
 
     /**

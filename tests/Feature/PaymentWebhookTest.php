@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Ledger\Ledger;
+use App\Domain\Ledger\LedgerException;
 use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\OrderService;
 use App\Domain\Payments\ClickGateway;
@@ -22,7 +23,9 @@ use App\Models\Refund;
 use App\Models\Seller;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Models\WebhookLog;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -258,5 +261,43 @@ describe('Click refund adapter', function () {
         $service = new RefundService(app(Ledger::class), new ClickRefundProvider, app(UserNotifier::class));
 
         expect($service->processPending())->toBe(0)->and($refund->refresh()->status)->toBe('pending')->and($refund->attempts)->toBe(1)->and($refund->error)->toContain('-8');
+    });
+});
+
+describe('Webhook ishonchliligi va ledger himoyasi', function () {
+    it('answers -32400 (HTTP 200) and logs when processing throws unexpectedly', function () {
+        $p = startPayment('payme');
+        $this->mock(EscrowService::class, fn ($m) => $m->shouldReceive('fund')->andThrow(new RuntimeException('boom')));
+        $acct = ['account' => [config('payments.payme.account_field') => (string) $p->id], 'amount' => $p->amount_tiyin];
+        $tx = payme('CreateTransaction', ['id' => 'tx-boom', 'time' => now()->getTimestampMs(), ...$acct])['result']['transaction'] ?? null;
+        expect($tx)->not->toBeNull();
+
+        $r = payme('PerformTransaction', ['id' => 'tx-boom']);
+
+        expect($r['error']['code'])->toBe(-32400)
+            ->and(WebhookLog::where('provider', 'payme')->where('status', 'exception')->count())->toBe(1)
+            ->and(WebhookLog::where('provider', 'payme')->where('status', 'ok')->count())->toBeGreaterThanOrEqual(1);
+    });
+
+    it('rejects an idempotency key reused with different content', function () {
+        $ledger = app(Ledger::class);
+        $ledger->transfer('k-same', 'lead.topup', 'clearing:payme', 'seller:1:lead_wallet', 1000);
+        expect($ledger->transfer('k-same', 'lead.topup', 'clearing:payme', 'seller:1:lead_wallet', 1000)->idempotency_key)->toBe('k-same');
+        expect(fn () => $ledger->transfer('k-same', 'lead.topup', 'clearing:payme', 'seller:1:lead_wallet', 2000))
+            ->toThrow(LedgerException::class);
+    });
+
+    it('forbids updating or deleting ledger and audit rows at the database level', function () {
+        app(Ledger::class)->transfer('k-imm', 'lead.topup', 'clearing:payme', 'seller:1:lead_wallet', 1000);
+        expect(fn () => DB::table('ledger_entries')->update(['amount_tiyin' => 1]))->toThrow(QueryException::class);
+        expect(fn () => DB::table('ledger_transactions')->delete())->toThrow(QueryException::class);
+        expect(fn () => DB::table('audit_log')->update(['event' => 'x']))->toThrow(QueryException::class);
+        expect(fn () => DB::table('webhook_logs')->delete())->not->toThrow(Throwable::class); // bo‘sh jadval: o‘chiriladigan qator yo‘q
+    });
+
+    it('ledger:verify passes on a clean ledger and fails when a balance drifts', function () {
+        $this->artisan('ledger:verify')->assertSuccessful();
+        DB::table('ledger_accounts')->where('code', DB::table('ledger_accounts')->value('code'))->update(['balance_tiyin' => DB::raw('balance_tiyin + 5')]);
+        $this->artisan('ledger:verify')->assertFailed();
     });
 });

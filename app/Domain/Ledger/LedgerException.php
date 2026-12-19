@@ -16,6 +16,11 @@ class LedgerException extends RuntimeException
         return new self("Hisob muzlatilgan: $code", 2);
     }
 
+    public static function idempotencyMismatch(string $key): self
+    {
+        return new self("Idempotentlik kaliti boshqa mazmun bilan qayta ishlatildi: $key", 3);
+    }
+
     public function isInsufficientFunds(): bool
     {
         return $this->getCode() === 1;

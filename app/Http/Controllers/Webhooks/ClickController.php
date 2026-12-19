@@ -8,9 +8,11 @@ use App\Domain\Payments\PaymentService;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\ProviderTransaction;
+use App\Models\WebhookLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Click SHOP API: Prepare (action=0) va Complete (action=1), docs.click.uz.
@@ -31,33 +33,35 @@ class ClickController extends Controller
     {
         $in = $request->all();
 
-        $error = DB::transaction(function () use ($in, &$tx) {
-            if (! $this->signed($in, false)) {
-                return -1;
-            }
-            if ((string) ($in['action'] ?? '') !== '0') {
-                return -3;
-            }
-            $payment = Payment::where('provider', 'click')->lockForUpdate()->find($in['merchant_trans_id'] ?? null);
-            if (! $payment) {
-                return -5;
-            }
-            if ($payment->status === 'paid') {
-                return -4;
-            }
-            if (! $this->payments->acceptsFunds($payment)) {
-                return -9;
-            }
-            if (ClickGateway::tiyin((string) ($in['amount'] ?? '')) !== $payment->amount_tiyin) {
-                return -2;
-            }
-            $tx = ProviderTransaction::firstOrCreate(
-                ['provider' => 'click', 'external_id' => (string) $in['click_trans_id']],
-                ['payment_id' => $payment->id, 'method' => 'prepare', 'state' => 1],
-            );
-            $payment->update(['status' => 'pending']);
+        $error = $this->guard(function () use ($in, &$tx) {
+            return DB::transaction(function () use ($in, &$tx) {
+                if (! $this->signed($in, false)) {
+                    return -1;
+                }
+                if ((string) ($in['action'] ?? '') !== '0') {
+                    return -3;
+                }
+                $payment = Payment::where('provider', 'click')->lockForUpdate()->find($in['merchant_trans_id'] ?? null);
+                if (! $payment) {
+                    return -5;
+                }
+                if ($payment->status === 'paid') {
+                    return -4;
+                }
+                if (! $this->payments->acceptsFunds($payment)) {
+                    return -9;
+                }
+                if (ClickGateway::tiyin((string) ($in['amount'] ?? '')) !== $payment->amount_tiyin) {
+                    return -2;
+                }
+                $tx = ProviderTransaction::firstOrCreate(
+                    ['provider' => 'click', 'external_id' => (string) $in['click_trans_id']],
+                    ['payment_id' => $payment->id, 'method' => 'prepare', 'state' => 1],
+                );
+                $payment->update(['status' => 'pending']);
 
-            return 0;
+                return 0;
+            });
         });
 
         return $this->reply($in, $error, ['merchant_prepare_id' => isset($tx) ? $tx->id : null]);
@@ -67,45 +71,47 @@ class ClickController extends Controller
     {
         $in = $request->all();
 
-        $error = DB::transaction(function () use ($in, &$tx) {
-            if (! $this->signed($in, true)) {
-                return -1;
-            }
-            if ((string) ($in['action'] ?? '') !== '1') {
-                return -3;
-            }
-            $payment = Payment::where('provider', 'click')->lockForUpdate()->find($in['merchant_trans_id'] ?? null);
-            if (! $payment) {
-                return -5;
-            }
-            $tx = ProviderTransaction::where('provider', 'click')->where('external_id', (string) ($in['click_trans_id'] ?? ''))
-                ->whereKey($in['merchant_prepare_id'] ?? null)->where('payment_id', $payment->id)->lockForUpdate()->first();
-            if (! $tx) {
-                return -6;
-            }
-            if ($payment->status === 'paid') {
-                return -4;
-            }
-            if ($tx->state === -1) {
-                return -9;
-            }
-            if (ClickGateway::tiyin((string) ($in['amount'] ?? '')) !== $payment->amount_tiyin) {
-                return -2;
-            }
-            // Click to‘lovni bekor qildi (kartadan yechilmadi va h.k.)
-            if ((int) ($in['error'] ?? 0) < 0) {
-                $tx->update(['state' => -1]);
-                $this->payments->fail($payment, 'C'.(int) $in['error'], (string) ($in['error_note'] ?? ''));
+        $error = $this->guard(function () use ($in, &$tx) {
+            return DB::transaction(function () use ($in, &$tx) {
+                if (! $this->signed($in, true)) {
+                    return -1;
+                }
+                if ((string) ($in['action'] ?? '') !== '1') {
+                    return -3;
+                }
+                $payment = Payment::where('provider', 'click')->lockForUpdate()->find($in['merchant_trans_id'] ?? null);
+                if (! $payment) {
+                    return -5;
+                }
+                $tx = ProviderTransaction::where('provider', 'click')->where('external_id', (string) ($in['click_trans_id'] ?? ''))
+                    ->whereKey($in['merchant_prepare_id'] ?? null)->where('payment_id', $payment->id)->lockForUpdate()->first();
+                if (! $tx) {
+                    return -6;
+                }
+                if ($payment->status === 'paid') {
+                    return -4;
+                }
+                if ($tx->state === -1) {
+                    return -9;
+                }
+                if (ClickGateway::tiyin((string) ($in['amount'] ?? '')) !== $payment->amount_tiyin) {
+                    return -2;
+                }
+                // Click to‘lovni bekor qildi (kartadan yechilmadi va h.k.)
+                if ((int) ($in['error'] ?? 0) < 0) {
+                    $tx->update(['state' => -1]);
+                    $this->payments->fail($payment, 'C'.(int) $in['error'], (string) ($in['error_note'] ?? ''));
 
-                return -9;
-            }
-            if (! $this->payments->acceptsFunds($payment)) {
-                return -9;
-            }
-            $this->escrow->fund($payment);
-            $tx->update(['state' => 2]);
+                    return -9;
+                }
+                if (! $this->payments->acceptsFunds($payment)) {
+                    return -9;
+                }
+                $this->escrow->fund($payment);
+                $tx->update(['state' => 2]);
 
-            return 0;
+                return 0;
+            });
         });
 
         return $this->reply($in, $error, ['merchant_confirm_id' => isset($tx) ? $tx->id : null]);
@@ -127,12 +133,26 @@ class ClickController extends Controller
         return hash_equals(md5(implode('', array_map('strval', $parts))), (string) ($in['sign_string'] ?? ''));
     }
 
+    /** Kutilmagan xato HTTP 500 bermasin: -7 qaytadi, Click qayta uradi; iz jurnalda (ARCH-04). */
+    private function guard(callable $run): int
+    {
+        try {
+            return $run();
+        } catch (Throwable $e) {
+            report($e);
+            WebhookLog::record('click', null, request()->all(), ['exception' => class_basename($e)], 'exception');
+
+            return -7;
+        }
+    }
+
     /**
      * @param  array<string, mixed>  $in
      * @param  array<string, int|null>  $extra
      */
     private function reply(array $in, int $error, array $extra): JsonResponse
     {
+        WebhookLog::record('click', isset($extra['merchant_prepare_id']) || (string) ($in['action'] ?? '') === '0' ? 'prepare' : 'complete', $in, ['error' => $error], $error === 0 ? 'ok' : 'error');
         $out = [
             'click_trans_id' => $in['click_trans_id'] ?? null,
             'merchant_trans_id' => $in['merchant_trans_id'] ?? null,

@@ -8,9 +8,11 @@ use App\Domain\Refunds\RefundService;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\ProviderTransaction;
+use App\Models\WebhookLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Payme Merchant API (JSON-RPC 2.0), developer.help.paycom.uz/metody-merchant-api.
@@ -23,6 +25,7 @@ class PaymeController extends Controller
         -32504 => ['Недостаточно привилегий', 'Ruxsat yo‘q', 'Insufficient privileges'],
         -32700 => ['Ошибка разбора JSON', 'JSON xato', 'Parse error'],
         -32600 => ['Неверный RPC-запрос', 'Noto‘g‘ri RPC so‘rov', 'Invalid RPC request'],
+        -32400 => ['Внутренняя ошибка', 'Ichki xato', 'Internal error'],
         -32601 => ['Метод не найден', 'Metod topilmadi', 'Method not found'],
         -31001 => ['Неверная сумма', 'Noto‘g‘ri summa', 'Wrong amount'],
         -31003 => ['Транзакция не найдена', 'Tranzaksiya topilmadi', 'Transaction not found'],
@@ -70,10 +73,18 @@ class PaymeController extends Controller
             $result = DB::transaction(fn () => $this->{$handler}($params));
         } catch (PaymeError $e) {
             $this->remember($params, $method, ['error' => $e->getCode()]);
+            WebhookLog::record('payme', $method, $params, ['error' => $e->getCode()], 'error');
 
             return $this->error($id, $e->getCode(), $e->data);
+        } catch (Throwable $e) {
+            // Kutilmagan xato: HTTP 500 emas, JSON-RPC -32400; Payme qayta uradi, jurnalda iz qoladi (ARCH-04)
+            report($e);
+            WebhookLog::record('payme', $method, $params, ['exception' => class_basename($e)], 'exception');
+
+            return $this->error($id, -32400);
         }
         $this->remember($params, $method, $result);
+        WebhookLog::record('payme', $method, $params, $result, 'ok');
 
         return response()->json(['jsonrpc' => '2.0', 'id' => $id, 'result' => $result]);
     }

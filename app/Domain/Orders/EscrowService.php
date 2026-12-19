@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Buyurtma puli (PLAN §3): to‘lov escrowga tushadi, bosqich xaridor tasdig‘i bilan ustaga chiqariladi.
@@ -50,7 +51,14 @@ class EscrowService
             ]]);
             $this->notifier->send($order->seller->user, $order, 'funded', ['amount' => Money::format($payment->amount_tiyin, $order->seller->user->locale)]);
 
-            $this->progress($order);
+            // Pul qabul qilindi (commit). Buyurtma o‘tishi xato bersa ham pul saqlanadi; orders:tick qayta urinadi (ARCH-04)
+            DB::afterCommit(function () use ($order) {
+                try {
+                    $this->progress($order->refresh());
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
         });
     }
 

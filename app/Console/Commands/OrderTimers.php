@@ -11,6 +11,7 @@ use App\Models\OrderStage;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 /**
  * Buyurtma taymerlari (PLAN §2):
@@ -28,6 +29,17 @@ class OrderTimers extends Command
     public function handle(EscrowService $escrow, OrderNotifier $notifier): void
     {
         $now = now();
+
+        // To‘lov tushgan, lekin buyurtma o‘tishi (fund() dan keyin) bajarilmay qolgan holatlarni qayta urinish (ARCH-04)
+        Order::whereIn('status', ['awaiting_advance', 'estimate_approval', 'production'])
+            ->whereHas('stages', fn ($q) => $q->whereNotNull('funded_at'))
+            ->lazyById()->each(function (Order $o) use ($escrow) {
+                try {
+                    $escrow->progress($o);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
 
         Order::with('buyer', 'seller.user')->where('status', 'awaiting_advance')
             ->whereHas('stages', fn ($q) => $q->where('code', 'advance')->whereNull('funded_at')->where('due_at', '<=', $now))
