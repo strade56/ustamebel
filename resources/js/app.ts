@@ -2,6 +2,7 @@ import '../css/app.css';
 import { createApp, h, type DefineComponent } from 'vue';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import ConfirmHost from '@/components/ConfirmHost.vue';
+import { watchErrors } from '@/lib/a11y';
 import { getActiveLanguage, i18nVue, loadLanguageAsync } from 'laravel-vue-i18n';
 
 createInertiaApp({
@@ -25,6 +26,7 @@ createInertiaApp({
             .mount(el);
 
         // Til almashtirilganda (POST /til/{locale} -> back; bir xil URL bo‘lgani uchun navigate emas, success) tarjimalarni va <html lang> ni yangilash
+        watchErrors();
         // Skip-link nishoni va xatoda birinchi noto‘g‘ri maydonga fokus (UX-10, UX-23)
         const markMain = () => document.querySelector('main')?.setAttribute('id', 'main');
         markMain();
