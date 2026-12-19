@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Refund;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Xaridorga qaytariladigan pul: ledgerga (escrow → refunds:payable) yozilgach `queue` to‘lovlar bo‘yicha so‘rov ochadi,
@@ -42,6 +43,7 @@ class RefundService
     /** Kutilayotgan barcha so‘rovlarni yuboradi. Qaytaradi: muvaffaqiyatli soni. */
     public function processPending(): int
     {
+        $this->releaseStuck();
         $n = 0;
         foreach (Refund::where('status', 'pending')->orderBy('id')->pluck('id') as $id) {
             $n += $this->process($id) ? 1 : 0;
@@ -50,30 +52,57 @@ class RefundService
         return $n;
     }
 
+    /**
+     * Uch bosqich (NEW-001): 1) 'sending' belgisi commit; 2) provayder chaqiruvi — tranzaksiyasiz, qator qulfisiz;
+     * 3) natija alohida tranzaksiyada. Jarayon 2-bosqichda uzilsa, qator 'sending' bo‘lib qoladi va qayta yuborilmaydi
+     * (ikki marta qaytarish xavfi yo‘q) — {@see self::releaseStuck()} uni qo‘lda hal qilishga o‘tkazadi.
+     */
     public function process(int $id): bool
     {
-        return DB::transaction(function () use ($id) {
+        $refund = DB::transaction(function () use ($id) {
             $refund = Refund::whereKey($id)->lockForUpdate()->first();
             if (! $refund || $refund->status !== 'pending') {
                 return null;
             }
-            try {
-                $ref = $this->provider->refund($refund);
-            } catch (RefundAwaiting $e) {
-                $refund->update(['error' => $e->getMessage()]);
+            $refund->update(['status' => 'sending']);
 
-                return false;
-            } catch (RefundFailed $e) {
-                $attempts = $refund->attempts + 1;
-                $final = $e instanceof RefundNeedsManual || $attempts >= self::MAX_ATTEMPTS;
-                $refund->update(['attempts' => $attempts, 'error' => $e->getMessage(), 'status' => $final ? 'failed' : 'pending']);
-
-                return false;
-            }
-            $this->settle($refund, $ref);
-
-            return true;
+            return $refund;
         });
+        if (! $refund) {
+            return false;
+        }
+
+        try {
+            $ref = $this->provider->refund($refund);
+        } catch (RefundAwaiting $e) {
+            $refund->update(['status' => 'pending', 'error' => $e->getMessage()]);
+
+            return false;
+        } catch (RefundFailed $e) {
+            $attempts = $refund->attempts + 1;
+            $final = $e instanceof RefundNeedsManual || $attempts >= self::MAX_ATTEMPTS;
+            $refund->update(['attempts' => $attempts, 'error' => $e->getMessage(), 'status' => $final ? 'failed' : 'pending']);
+
+            return false;
+        } catch (Throwable $e) {
+            // Natija noma‘lum: provayder pulni qaytargan bo‘lishi mumkin — qayta urinmaymiz, qo‘lda tekshiriladi
+            report($e);
+            $refund->update(['status' => 'failed', 'error' => 'Natija noma‘lum: provayder kabinetida tekshiring']);
+
+            return false;
+        }
+        DB::transaction(function () use ($refund, $ref) {
+            $this->settle($refund->load('payment', 'order.buyer'), $ref);
+        });
+
+        return true;
+    }
+
+    /** 'sending' holatida 1 soatdan ortiq qotib qolganlar (jarayon uzilgan) — qo‘lda tekshirish uchun failed. */
+    public function releaseStuck(): int
+    {
+        return Refund::where('status', 'sending')->where('updated_at', '<', now()->subHour())
+            ->update(['status' => 'failed', 'error' => 'Natija noma‘lum: provayder kabinetida tekshiring']);
     }
 
     /** Provayder qaytarishni bajargan: refunds:payable → clearing:{provider}. Tranzaksiya ichida chaqiriladi (jarayon yoki Payme CancelTransaction). */

@@ -9,6 +9,7 @@ use App\Models\Seller;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /** Balansdan kartaga yechish: avval ledger (pul "yo‘lda"), keyin provayder; xato bo‘lsa balansga qaytadi. */
 class PayoutService
@@ -41,6 +42,9 @@ class PayoutService
                 $this->ledger->transfer("payout:{$payout->id}:revert", 'payout.revert', Ledger::PAYOUTS, Ledger::sellerBalance($seller->id), $amount, $payout);
                 $payout->update(['status' => 'failed', 'error' => $e->getMessage()]);
             });
+        } catch (Throwable $e) {
+            // Natija noma‘lum: pul yuborilgan bo‘lishi mumkin — balans qaytarilmaydi, 'requested' holatida qoladi (qo‘lda tekshiruv)
+            report($e);
         }
         AuditLog::record('payout.'.$payout->status, $payout, ['meta' => ['seller_id' => $seller->id]]);
 
@@ -51,10 +55,15 @@ class PayoutService
     public function daily(): int
     {
         $n = 0;
-        foreach (Seller::whereNotNull('payout_card_last4')->get() as $seller) {
-            if ($this->ledger->balance(Ledger::sellerBalance($seller->id)) >= Money::fromSom(self::MIN_SOM)) {
-                $this->request($seller, null, 'auto');
-                $n++;
+        foreach (Seller::whereNotNull('payout_card_last4')->lazyById() as $seller) {
+            // Bitta ustaning xatosi qolganlarini to‘xtatmasin (ARCH-23)
+            try {
+                if ($this->ledger->balance(Ledger::sellerBalance($seller->id)) >= Money::fromSom(self::MIN_SOM)) {
+                    $this->request($seller, null, 'auto');
+                    $n++;
+                }
+            } catch (Throwable $e) {
+                report($e);
             }
         }
 

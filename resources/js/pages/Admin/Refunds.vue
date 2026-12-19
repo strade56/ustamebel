@@ -8,10 +8,10 @@ import Badge from '@/components/ui/Badge.vue';
 import { money, type Locale } from '@/lib/format';
 
 defineProps<{
-    rows: { id: number; order: string; buyer: string; amount: number; provider: string | null; status: 'pending' | 'refunded' | 'failed'; attempts: number; error: string | null; date: string; retry: boolean; manual: boolean }[];
+    rows: { id: number; order: string; buyer: string; amount: number; provider: string | null; status: 'pending' | 'sending' | 'refunded' | 'failed'; attempts: number; error: string | null; date: string; retry: boolean; manual: boolean }[];
 }>();
 const locale = computed(() => usePage().props.locale as Locale);
-const kind = { pending: 'warning', refunded: 'success', failed: 'danger' } as const;
+const kind = { pending: 'warning', sending: 'warning', refunded: 'success', failed: 'danger' } as const;
 const manual = (id: number) => {
     const note = window.prompt(trans('admin.refunds.manual_prompt'));
     if (note && note.trim().length >= 5) router.post(`/admin/qaytarishlar/${id}/qolda`, { note }, { preserveScroll: true });

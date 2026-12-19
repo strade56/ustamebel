@@ -13,6 +13,7 @@ use App\Domain\Payments\PaymentService;
 use App\Domain\Payouts\PayoutFailed;
 use App\Domain\Payouts\PayoutProvider;
 use App\Domain\Payouts\UnconfiguredPayoutProvider;
+use App\Domain\Refunds\RefundProvider;
 use App\Domain\Refunds\RefundService;
 use App\Domain\Refunds\UnconfiguredRefundProvider;
 use App\Domain\Users\UserNotifier;
@@ -415,4 +416,25 @@ describe('pages', function () {
         $this->actingAs($this->buyer)->get($url)->assertOk();
         $this->actingAs(User::firstWhere('phone', '998932104418'))->get($url)->assertNotFound();
     });
+});
+
+it('marks a refund failed (never retried) when the provider fails unexpectedly, and releases stuck sending refunds', function () {
+    $o = $this->order;
+    $refund = Refund::create(['order_id' => $o->id, 'amount_tiyin' => 1000]);
+    $boom = new class implements RefundProvider
+    {
+        public function refund(Refund $refund): string
+        {
+            throw new RuntimeException('network');
+        }
+    };
+    $svc = new RefundService($this->ledger, $boom, app(UserNotifier::class));
+
+    expect($svc->process($refund->id))->toBeFalse()
+        ->and($refund->refresh()->status)->toBe('failed')
+        ->and($refund->attempts)->toBe(0);
+
+    $stuck = Refund::create(['order_id' => $o->id, 'amount_tiyin' => 500, 'status' => 'sending']);
+    $stuck->forceFill(['updated_at' => now()->subHours(2)])->saveQuietly();
+    expect($svc->releaseStuck())->toBe(1)->and($stuck->refresh()->status)->toBe('failed');
 });
