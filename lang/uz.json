@@ -1317,5 +1317,6 @@
     "consent.title": "Shaxsiy axborotni qayta ishlashga rozilik",
     "consent.body": "UstaMebel buyurtmani rasmiylashtirish uchun ismingiz, telefon raqamingiz va manzilingizni qayta ishlaydi hamda ularni faqat tanlangan usta bilan bo‘lishadi. Davom etish uchun rozilik bering.",
     "consent.accept": "Roziman",
-    "consent.decline": "Rad etib chiqish"
+    "consent.decline": "Rad etib chiqish",
+    "order.error.price_changed": "Usta taklif narxini o‘zgartirdi. Sahifani yangilab, yangi narxni ko‘ring."
 }

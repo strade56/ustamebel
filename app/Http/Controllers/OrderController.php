@@ -29,7 +29,7 @@ class OrderController extends Controller
     public function select(Request $request, Offer $offer, OrderService $orders, OrderNotifier $notifier, SellerNotifier $sellers): RedirectResponse
     {
         abort_unless($offer->request->buyer_id === $request->user()->id, 404);
-        $order = $orders->select($offer, $request->user());
+        $order = $orders->select($offer, $request->user(), $request->integer('price') ?: null);
 
         // Tanlangan ustaga — yangi buyurtma; qolganlarga — tanlanmagani haqida (kabinet bildirishnomasi)
         $notifier->send($order->seller->user, $order, 'order_selected');

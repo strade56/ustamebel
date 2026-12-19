@@ -15,9 +15,9 @@ use Illuminate\Validation\ValidationException;
 class OrderService
 {
     /** Xaridor taklifni tanlaydi: buyurtma + 7 bosqich, qolgan takliflar rad etiladi, so‘rov "ordered". */
-    public function select(Offer $offer, User $buyer): Order
+    public function select(Offer $offer, User $buyer, ?int $expectedPrice = null): Order
     {
-        return DB::transaction(function () use ($offer, $buyer) {
+        return DB::transaction(function () use ($offer, $buyer, $expectedPrice) {
             $request = ServiceRequest::whereKey($offer->request_id)->lockForUpdate()->firstOrFail();
             $offer = Offer::with('seller.subscription.plan')->lockForUpdate()->findOrFail($offer->id);
             $fail = fn (string $key) => throw ValidationException::withMessages(['offer' => __($key)]);
@@ -27,6 +27,11 @@ class OrderService
             }
             if (! in_array($request->status, ['open', 'closed'], true) || $offer->status !== 'sent') {
                 $fail('order.error.already_ordered');
+            }
+
+            // Xaridor ko‘rgan narx o‘zgargan bo‘lsa, yangi narxga jim rozi bo‘lib qolmasin (SEC-16)
+            if ($expectedPrice !== null && $expectedPrice !== $offer->price_tiyin) {
+                $fail('order.error.price_changed');
             }
 
             $total = $offer->price_tiyin;

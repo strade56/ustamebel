@@ -69,7 +69,7 @@ const selecting = ref<number | null>(null);
 async function select(id: number) {
     const o = props.offers.find((x) => x.id === id);
     if (!o || !(await ask(trans('offers.confirm_select', { name: o.master.name, price: money(o.price, locale.value) })))) return;
-    router.post(`/takliflar/${id}/tanlash`, {}, { preserveScroll: true, onStart: () => (selecting.value = id), onFinish: () => (selecting.value = null) });
+    router.post(`/takliflar/${id}/tanlash`, { price: o.price }, { preserveScroll: true, onStart: () => (selecting.value = id), onFinish: () => (selecting.value = null) });
 }
 const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
 </script>

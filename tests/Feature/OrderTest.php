@@ -137,7 +137,10 @@ describe('selecting an offer', function () {
         $stranger = User::firstWhere('phone', '998932104418');
         $this->actingAs($stranger)->post("/takliflar/{$this->offer->id}/tanlash")->assertNotFound();
 
-        $this->actingAs($this->buyer)->post("/takliflar/{$this->offer->id}/tanlash")->assertRedirect()->assertSessionHas('status');
+        $this->actingAs($this->buyer)->post("/takliflar/{$this->offer->id}/tanlash", ['price' => $this->offer->price_tiyin + 1])->assertSessionHasErrors('offer');
+        expect(Order::count())->toBe(0);
+
+        $this->actingAs($this->buyer)->post("/takliflar/{$this->offer->id}/tanlash", ['price' => $this->offer->price_tiyin])->assertRedirect()->assertSessionHas('status');
         $order = Order::sole();
         $this->get("/sorov/{$this->req->id}/takliflar")->assertRedirect("/buyurtma/{$order->id}");
         $this->get("/buyurtma/{$order->id}")->assertOk()->assertInertia(fn ($p) => $p->component('Orders/Show')
