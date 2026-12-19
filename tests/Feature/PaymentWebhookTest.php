@@ -301,3 +301,31 @@ describe('Webhook ishonchliligi va ledger himoyasi', function () {
         $this->artisan('ledger:verify')->assertFailed();
     });
 });
+
+describe('payments:reconcile', function () {
+    it('funds a payment the provider already performed but that stayed open, and is idempotent', function () {
+        $p = startPayment('payme');
+        $p->transactions()->create(['provider' => 'payme', 'external_id' => 'tx-rec', 'method' => 'PerformTransaction', 'state' => 2]);
+        $before = app(Ledger::class)->balance(Ledger::escrow($this->order->id));
+
+        $this->artisan('payments:reconcile')->assertSuccessful();
+        expect($p->refresh()->status)->toBe('paid')
+            ->and(app(Ledger::class)->balance(Ledger::escrow($this->order->id)) - $before)->toBe($p->amount_tiyin);
+
+        $this->artisan('payments:reconcile')->assertSuccessful();
+        expect(app(Ledger::class)->balance(Ledger::escrow($this->order->id)) - $before)->toBe($p->amount_tiyin);
+    });
+
+    it('flags money received on a cancelled payment, and cancels stale untouched ones', function () {
+        $paid = startPayment('payme');
+        $paid->transactions()->create(['provider' => 'payme', 'external_id' => 'tx-bad', 'method' => 'PerformTransaction', 'state' => 2]);
+        $paid->update(['status' => 'cancelled']);
+        $this->artisan('payments:reconcile')->assertFailed();
+
+        $paid->transactions()->delete();
+        $stale = startPayment('click');
+        $stale->forceFill(['created_at' => now()->subHours(49)])->saveQuietly();
+        $this->artisan('payments:reconcile')->assertSuccessful();
+        expect($stale->refresh()->status)->toBe('cancelled');
+    });
+});

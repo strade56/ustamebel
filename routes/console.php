@@ -19,3 +19,6 @@ Schedule::command('refunds:process')->hourly()->withoutOverlapping();
 
 // Ledger yaxlitligi: nomuvofiqlikda Log::critical
 Schedule::command('ledger:verify')->dailyAt('03:00')->withoutOverlapping();
+
+// To‘lovlar muvofiqligi: yopilmay qolgan to‘lovlarni tiklash, ziddiyatlarni Log::critical ga yozish
+Schedule::command('payments:reconcile')->everyTenMinutes()->withoutOverlapping();
