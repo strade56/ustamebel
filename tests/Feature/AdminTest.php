@@ -146,15 +146,17 @@ it('settles a failed refund manually with a note and keeps the ledger balanced',
     $ledger = app(Ledger::class);
     $before = $ledger->balance(Ledger::REFUNDS);
 
-    $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi'])->assertRedirect(); // pending — tegilmaydi
+    $admin = User::firstWhere('phone', '998901112200');
+    $this->actingAs($admin)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi'])->assertRedirect(); // pending — tegilmaydi
     expect($refund->refresh()->status)->toBe('pending');
 
     $refund->update(['status' => 'failed']);
-    $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'x'])->assertSessionHasErrors('note');
-    $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi 18.12'])->assertRedirect();
+    $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi 18.12'])->assertForbidden(); // moderator yakka o‘zi yopa olmaydi
+    $this->actingAs($admin)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'x'])->assertSessionHasErrors('note');
+    $this->actingAs($admin)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi 18.12'])->assertRedirect();
     expect($refund->refresh()->status)->toBe('refunded')->and($ledger->balance(Ledger::REFUNDS))->toBe($before - $refund->amount_tiyin)
         ->and(AuditLog::where('event', 'refund.manual')->count())->toBe(1);
-    $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi 18.12']); // takroran ta’sir qilmaydi
+    $this->actingAs($admin)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi 18.12']); // takroran ta’sir qilmaydi
     expect($ledger->balance(Ledger::REFUNDS))->toBe($before - $refund->amount_tiyin);
 });
 

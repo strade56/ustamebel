@@ -15,7 +15,7 @@ use Inertia\Response;
 /** Xaridorga qaytarishlar: qo‘lda ko‘rish kerak bo‘lganlar (failed) yuqorida, kutilayotganlar, keyin bajarilganlar. */
 class RefundController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('Admin/Refunds', [
             'rows' => Refund::with('order.buyer', 'payment')
@@ -31,7 +31,7 @@ class RefundController extends Controller
                     'error' => $r->error,
                     'date' => $r->created_at?->format('d.m.Y H:i'),
                     'retry' => $r->status === 'failed' && $r->payment_id !== null,
-                    'manual' => $r->status === 'failed',
+                    'manual' => $r->status === 'failed' && $request->user()->hasRole('admin'),
                 ]),
         ]);
     }
