@@ -1313,5 +1313,9 @@
     "twofa.setup_hint": "Autentifikator ilovasiga (Google Authenticator, Authy) quyidagi kalitni kiriting, so‘ng ilovadagi 6 xonali kodni yozing.",
     "twofa.hint": "Autentifikator ilovasidagi 6 xonali kodni kiriting.",
     "twofa.code": "6 xonali kod",
-    "twofa.open_app": "Ilovada ochish"
+    "twofa.open_app": "Ilovada ochish",
+    "consent.title": "Shaxsiy axborotni qayta ishlashga rozilik",
+    "consent.body": "UstaMebel buyurtmani rasmiylashtirish uchun ismingiz, telefon raqamingiz va manzilingizni qayta ishlaydi hamda ularni faqat tanlangan usta bilan bo‘lishadi. Davom etish uchun rozilik bering.",
+    "consent.accept": "Roziman",
+    "consent.decline": "Rad etib chiqish"
 }

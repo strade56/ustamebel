@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\RefundController as AdminRefundController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
+use App\Http\Controllers\Auth\ConsentController;
 use App\Http\Controllers\Auth\PhoneLoginController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\CalculatorController;
@@ -63,6 +64,7 @@ Route::get('/sorov/{serviceRequest}/takliflar', [ServiceRequestController::class
 Route::middleware('auth')->group(function () {
     Route::post('/sorov/{serviceRequest}/qayta-ochish', [ServiceRequestController::class, 'reopen'])->middleware('throttle:10,1')->name('requests.reopen');
     Route::get('/hisob', [AccountController::class, 'show'])->name('account');
+    Route::post('/rozilik', [ConsentController::class, 'store'])->middleware('throttle:10,1')->name('consent');
     Route::get('/2fa', [TwoFactorController::class, 'show'])->name('2fa');
     Route::post('/2fa', [TwoFactorController::class, 'verify'])->middleware('throttle:5,1')->name('2fa.verify');
     Route::get('/usta-bolish', [OnboardingController::class, 'create'])->name('seller.onboarding');

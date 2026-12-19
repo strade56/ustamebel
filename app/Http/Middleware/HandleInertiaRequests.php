@@ -9,6 +9,7 @@ use App\Models\Seller;
 use App\Models\SellerCertificate;
 use App\Models\SellerReport;
 use App\Models\ServiceRequest;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -32,6 +33,7 @@ class HandleInertiaRequests extends Middleware
                     'roles' => $user->getRoleNames(),
                 ] : null,
             ],
+            'needsConsent' => $user !== null && $user->consent_version !== User::CONSENT_VERSION,
             // Sotuvchi kabineti yon paneli uchun (faqat sotuvchida)
             'seller' => fn () => $user?->seller ? $this->seller($user->seller) : null,
             // Admin yon paneli hisoblagichlari (faqat moderator/admin)

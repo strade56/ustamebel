@@ -15,13 +15,16 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
+    /** Rozilik matni o‘zgarsa, versiyani oshiring: hamma qayta rozilik beradi. */
+    public const CONSENT_VERSION = '1';
+
     protected $fillable = ['name', 'phone', 'locale', 'phone_verified_at', 'telegram_chat_id'];
 
     protected $hidden = ['remember_token', 'totp_secret'];
 
     protected function casts(): array
     {
-        return ['phone_verified_at' => 'datetime', 'totp_secret' => 'encrypted', 'totp_confirmed_at' => 'datetime'];
+        return ['phone_verified_at' => 'datetime', 'totp_secret' => 'encrypted', 'totp_confirmed_at' => 'datetime', 'consent_at' => 'datetime'];
     }
 
     /** @return HasOne<Seller, $this> */
