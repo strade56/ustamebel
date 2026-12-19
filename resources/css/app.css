@@ -88,7 +88,7 @@
     .card { @apply rounded-card border border-line bg-white; }
     .muted { @apply text-ink-muted; }
     .lbl { @apply text-[13px] leading-[1.3] font-semibold text-ink-label; }
-    .inp { @apply box-border h-12 w-full rounded-btn border border-line-strong bg-white px-3.5 text-base font-medium text-ink outline-none focus:border-2 focus:border-accent; }
+    .inp { @apply box-border h-12 w-full rounded-btn border border-line-strong bg-white px-3.5 text-base font-medium text-ink focus:border-accent focus:outline-2 focus:-outline-offset-1 focus:outline-accent; }
     .sec { @apply text-xs leading-none font-bold tracking-[.08em] text-oak uppercase; }
 
     .chip { @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-white px-3.5 text-sm font-semibold whitespace-nowrap text-ink; }

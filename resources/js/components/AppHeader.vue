@@ -28,6 +28,7 @@ onUnmounted(router.on('navigate', () => (open.value = false)));
 </script>
 
 <template>
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-btn focus:bg-white focus:px-4 focus:py-2">{{ trans('nav.skip') }}</a>
     <header class="lg:border-b lg:border-line lg:bg-white">
         <div class="mx-auto flex items-center gap-8 px-4 py-3.5 lg:h-[72px] lg:max-w-[1280px] lg:px-8 lg:py-0">
             <Link href="/" class="no-underline" :aria-label="trans('nav.home')"><Logo /></Link>

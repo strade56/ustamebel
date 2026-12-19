@@ -25,6 +25,11 @@ createInertiaApp({
             .mount(el);
 
         // Til almashtirilganda (POST /til/{locale} -> back; bir xil URL bo‘lgani uchun navigate emas, success) tarjimalarni va <html lang> ni yangilash
+        // Skip-link nishoni va xatoda birinchi noto‘g‘ri maydonga fokus (UX-10, UX-23)
+        const markMain = () => document.querySelector('main')?.setAttribute('id', 'main');
+        markMain();
+        router.on('navigate', () => queueMicrotask(markMain));
+        router.on('error', () => setTimeout(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 50));
         router.on('success', (event) => {
             const next = (event.detail.page.props.locale as string) ?? 'uz';
             if (next !== getActiveLanguage()) loadLanguageAsync(next);

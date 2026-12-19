@@ -327,3 +327,8 @@ it('limits open requests per buyer', function () {
     }
     $this->actingAs($user)->post('/sorov', requestPayload())->assertSessionHasErrors('address');
 });
+
+it('reports the masters total and pages the catalog', function () {
+    $this->get('/ustalar')->assertInertia(fn ($p) => $p->where('total', Seller::where('status', 'verified')->count())->has('masters'));
+    $this->get('/ustalar?soni=1000')->assertOk();
+});

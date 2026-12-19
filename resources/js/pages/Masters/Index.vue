@@ -9,6 +9,7 @@ import Select from '@/components/ui/Select.vue';
 
 const props = defineProps<{
     masters: MasterSummary[];
+    total: number;
     districts: { value: number; label: string }[];
     types: { value: number; label: string }[];
     filters: { q: string; district: number | ''; type: number | ''; rating: string; sort: string; certified: boolean };
@@ -24,11 +25,11 @@ const options = computed(() => [{ value: '', label: trans('masters.all_districts
 const picked = ref<number[]>([]);
 const toggle = (id: number) => (picked.value = picked.value.includes(id) ? picked.value.filter((x) => x !== id) : picked.value.length < 3 ? [...picked.value, id] : picked.value);
 const compareUrl = computed(() => `/ustalar/solishtirish?${picked.value.map((id) => `id[]=${id}`).join('&')}`);
-const go = () =>
-    router.get('/ustalar', { q: form.q || undefined, district: form.district || undefined, sort: form.sort === 'rating' ? undefined : form.sort, sertifikat: form.certified ? 1 : undefined, yonalish: form.type || undefined, reyting: form.rating || undefined }, { preserveState: true, preserveScroll: true, replace: true });
+const go = (more = false) =>
+    router.get('/ustalar', { soni: more ? props.masters.length + 24 : undefined, q: form.q || undefined, district: form.district || undefined, sort: form.sort === 'rating' ? undefined : form.sort, sertifikat: form.certified ? 1 : undefined, yonalish: form.type || undefined, reyting: form.rating || undefined }, { preserveState: true, preserveScroll: true, replace: true });
 let timer: ReturnType<typeof setTimeout>;
-watch(() => form.q, () => { clearTimeout(timer); timer = setTimeout(go, 300); });
-watch(() => [form.district, form.sort, form.certified, form.type, form.rating], go);
+watch(() => form.q, () => { clearTimeout(timer); timer = setTimeout(() => go(), 300); });
+watch(() => [form.district, form.sort, form.certified, form.type, form.rating], () => go());
 </script>
 
 <template>
@@ -37,10 +38,10 @@ watch(() => [form.district, form.sort, form.certified, form.type, form.rating], 
     <main class="mx-auto flex w-full max-w-[1200px] flex-col gap-5 px-4 py-6 lg:gap-8 lg:px-10 lg:py-12">
         <div class="flex flex-col gap-1.5">
             <h1 class="text-[26px] lg:text-[40px]">{{ trans('nav.masters') }}</h1>
-            <p class="muted">{{ trans('masters.count', { n: String(masters.length) }) }}</p>
+            <p class="muted">{{ trans('masters.count', { n: String(total) }) }}</p>
             <Link v-if="$page.props.auth?.user" href="/saralanganlar" class="self-start text-[14px] font-semibold underline">{{ trans('favorites.title') }}</Link>
         </div>
-        <form class="grid gap-3 sm:grid-cols-3 lg:max-w-[900px]" @submit.prevent="go">
+        <form class="grid gap-3 sm:grid-cols-3 lg:max-w-[900px]" @submit.prevent="go()">
             <label class="flex flex-col gap-2">
                 <span class="lbl">{{ trans('masters.search') }}</span>
                 <input v-model="form.q" type="search" maxlength="60" class="inp" :placeholder="trans('masters.search_ph')" />
@@ -63,6 +64,7 @@ watch(() => [form.district, form.sort, form.certified, form.type, form.rating], 
                 </label>
             </div>
         </div>
+        <button v-if="masters.length < total" type="button" class="btn btn-s h-11 self-center" @click="go(true)">{{ trans('masters.more') }}</button>
         <div v-if="picked.length" class="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-ink p-3 text-white shadow-lg">
             <span class="text-[14px]">{{ trans('compare.picked', { n: String(picked.length) }) }}</span>
             <div class="flex gap-2">
