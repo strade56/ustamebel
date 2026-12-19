@@ -15,6 +15,7 @@ use App\Services\Telegram\LogTelegramNotifier;
 use App\Services\Telegram\TelegramNotifier;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -318,9 +319,9 @@ it('derives response speed from real offers and hides it with fewer than three',
     $offer = DB::table('offers')->where('seller_id', $this->seller->id)->first();
     $req = (array) DB::table('requests')->where('id', $offer->request_id)->first();
     unset($req['id']);
-    $req['number'] = 'TEST-'.uniqid();
+    $req['number'] = 'T-'.substr(uniqid(), -10);
     $newReq = DB::table('requests')->insertGetId($req);
-    DB::table('offers')->insert([...(array) $offer, 'id' => null, 'request_id' => $newReq]);
+    DB::table('offers')->insert([...Arr::except((array) $offer, 'id'), 'request_id' => $newReq]);
     $retime();
 
     expect($resp())->toBe(['minutes' => 120, 'count' => 3]);
@@ -423,7 +424,8 @@ it('shows the recommendation share only from five reviews and quotes positive wr
         ->and($r['quotes'])->toHaveCount(1)->and($r['quotes'][0]['body'])->toContain('vaqtida');
 
     // 5 ta sharh: 4 ta ijobiy, 1 ta salbiy → 80%
-    DB::statement('PRAGMA defer_foreign_keys = ON'); // tayyor sharhlar uchun buyurtma yaratib o‘tirmaymiz; test tranzaksiyasi bekor qilinadi
+    // SQLite: FK tekshiruvi tranzaksiya oxirigacha kechiktiriladi; PostgreSQL: SET LOCAL replica (superuser) FK’ni o‘chiradi
+    DB::statement(DB::getDriverName() === 'pgsql' ? 'SET LOCAL session_replication_role = replica' : 'PRAGMA defer_foreign_keys = ON'); // tayyor sharhlar uchun buyurtma yaratib o‘tirmaymiz; test tranzaksiyasi bekor qilinadi
     foreach ([5, 4, 4, 2] as $i => $rating) {
         DB::table('reviews')->insert(['order_id' => 9000 + $i, 'seller_id' => $this->seller->id, 'buyer_id' => $this->buyer->id, 'rating' => $rating, 'quality' => 5, 'deadline' => 5, 'communication' => 5, 'cleanliness' => 5, 'created_at' => now(), 'updated_at' => now()]);
     }

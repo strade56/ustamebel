@@ -30,7 +30,7 @@ return new class extends Migration
         });
 
         if (DB::getDriverName() === 'pgsql') {
-            DB::unprepared("CREATE FUNCTION forbid_mutation() RETURNS trigger AS \$\$ BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; \$\$ LANGUAGE plpgsql");
+            DB::unprepared("CREATE OR REPLACE FUNCTION forbid_mutation() RETURNS trigger AS \$\$ BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; \$\$ LANGUAGE plpgsql");
             foreach (self::IMMUTABLE as $table) {
                 DB::unprepared("CREATE TRIGGER {$table}_immutable BEFORE UPDATE OR DELETE ON {$table} FOR EACH ROW EXECUTE FUNCTION forbid_mutation()");
             }

@@ -128,7 +128,7 @@ class MasterProfileController extends Controller
     {
         $done = DB::table('orders')->join('requests', 'requests.id', '=', 'orders.request_id')
             ->where('orders.seller_id', $seller->id)->where('orders.status', 'closed')
-            ->groupBy('requests.furniture_type_id')->pluck(DB::raw('count(*)'), 'requests.furniture_type_id');
+            ->groupBy('requests.furniture_type_id')->selectRaw('requests.furniture_type_id as t, count(*) as n')->pluck('n', 't'); // PostgreSQL: pluck(raw count(*)) ustun nomi 'count' bo‘ladi
         $rating = DB::table('reviews')->join('orders', 'orders.id', '=', 'reviews.order_id')->join('requests', 'requests.id', '=', 'orders.request_id')
             ->where('reviews.seller_id', $seller->id)->groupBy('requests.furniture_type_id')
             ->selectRaw('requests.furniture_type_id as t, avg(reviews.rating) as r')->pluck('r', 't');

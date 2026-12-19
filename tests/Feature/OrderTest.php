@@ -119,7 +119,7 @@ describe('selecting an offer', function () {
         $this->offer->update(['price_tiyin' => 1_000_001]);
         $order = makeOrder();
 
-        expect($order->stages()->sum('amount_tiyin'))->toBe(1_000_001);
+        expect((int) $order->stages()->sum('amount_tiyin'))->toBe(1_000_001);
     });
 
     it('selects only once and closes the request for new offers', function () {

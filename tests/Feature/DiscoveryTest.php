@@ -253,7 +253,7 @@ describe('so‘rov yuborish', function () {
     });
 
     it('ignores an estimate that belongs to someone else', function () {
-        $other = PriceEstimate::create(['user_id' => User::firstWhere('phone', '998932104418')->id, 'furniture_type_id' => 1, 'params' => PREVIEW, 'low_tiyin' => 1, 'high_tiyin' => 2, 'formula_version' => 1]);
+        $other = PriceEstimate::create(['user_id' => User::firstWhere('phone', '998932104418')->id, 'furniture_type_id' => FurnitureType::first()->id, 'params' => PREVIEW, 'low_tiyin' => 1, 'high_tiyin' => 2, 'formula_version' => 1]);
         $this->actingAs(User::firstWhere('phone', '998934562108'))->withSession(['estimate_id' => $other->id])
             ->get('/sorov/yangi')->assertInertia(fn ($p) => $p->where('estimate', null));
     });
