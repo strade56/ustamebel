@@ -550,3 +550,11 @@ describe('Usta ro‘yxatdan o‘tishi', function () {
         $this->actingAs($mod)->get('/usta-bolish')->assertForbidden();
     });
 });
+
+it('blocks a seller from offering on their own request (self-dealing)', function () {
+    $req = openRequest();
+    $req->update(['buyer_id' => $this->akmal->user_id]);
+
+    expect(fn () => app(OfferService::class)->submit($this->akmal, $req, offerData()))->toThrow(ValidationException::class);
+    expect(Offer::where('request_id', $req->id)->count())->toBe(0);
+});

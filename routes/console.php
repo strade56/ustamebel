@@ -11,5 +11,8 @@ Schedule::command('orders:tick')->everyFiveMinutes()->withoutOverlapping();
 // Ustalarga kunlik avtomatik yechish (ochiq savol 11: ikkala usul ham bor)
 Schedule::command('payouts:daily')->dailyAt('18:00')->withoutOverlapping();
 
+// Eski SMS kodlar tozalanadi
+Schedule::command('sms:prune')->daily()->withoutOverlapping();
+
 // Xaridorga qaytarishlar: provayder xatosida so‘rov navbatda qoladi (RefundService::MAX_ATTEMPTS gacha)
 Schedule::command('refunds:process')->hourly()->withoutOverlapping();

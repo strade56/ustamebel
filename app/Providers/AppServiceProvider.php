@@ -48,6 +48,12 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::preventLazyLoading(! $this->app->isProduction());
 
+        // Prodda xavfli sozlamalar bilan ishga tushmaymiz (SEC-04, SEC-13): soxta to‘lov va OTP'ni logga yozish
+        if ($this->app->isProduction() && ! $this->app->runningInConsole()) {
+            throw_if(config('payments.sandbox'), \RuntimeException::class, 'Prodda PAYMENTS_SANDBOX o‘chiq bo‘lishi shart.');
+            throw_if(config('services.sms.driver') !== 'eskiz', \RuntimeException::class, 'Prodda SMS_DRIVER=eskiz bo‘lishi shart (OTP logga yozilmasin).');
+        }
+
         // SMS: bir raqamga soatiga 5 ta, bir IP dan soatiga 20 ta
         RateLimiter::for('sms', fn (Request $r) => [
             Limit::perHour(5)->by('sms:'.(Phone::normalize($r->input('phone')) ?? 'x')),

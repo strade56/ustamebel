@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AuditLog;
+use App\Models\SmsCode;
 use Database\Seeders\DatabaseSeeder;
 
 function ptLang(string $l): array
@@ -89,4 +90,15 @@ it('keeps the generated Cyrillic file clean: no stray apostrophes or mixed-scrip
             expect(preg_match('/[A-Za-z]/', $w) && preg_match('/\p{Cyrillic}/u', $w))->toBeFalse("$k: $w");
         }
     }
+});
+
+it('sends security headers on every page', function () {
+    $this->get('/')->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('X-Frame-Options', 'SAMEORIGIN')->assertHeader('Referrer-Policy');
+});
+
+it('prunes sms codes older than a day', function () {
+    SmsCode::create(['phone' => '998901234567', 'code_hash' => 'x', 'expires_at' => now()->subDays(2)]);
+    SmsCode::create(['phone' => '998901234568', 'code_hash' => 'x', 'expires_at' => now()->addMinutes(5)]);
+    $this->artisan('sms:prune')->assertSuccessful();
+    expect(SmsCode::count())->toBe(1);
 });

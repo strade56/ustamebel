@@ -1302,5 +1302,7 @@
     "onboarding.types": "Mebel turlari",
     "onboarding.next": "Keyingi qadam: profilda pasport, litsenziya, ustaxona surati va bank rekvizitlarini yuklash.",
     "onboarding.submit": "Ariza yuborish",
-    "onboarding.done": "Ariza qabul qilindi. Endi hujjatlarni yuklang."
+    "onboarding.done": "Ariza qabul qilindi. Endi hujjatlarni yuklang.",
+    "offer.error.own": "O‘z so‘rovingizga taklif yubora olmaysiz",
+    "request.error.limit": "Ochiq so‘rovlar soni yoki kunlik limit tugadi. Avvalgi so‘rovlarni yoping yoki ertaga urinib ko‘ring."
 }

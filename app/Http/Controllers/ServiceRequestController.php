@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -73,6 +74,12 @@ class ServiceRequestController extends Controller
 
         // Kod faqat qolgan maydonlar to‘g‘ri bo‘lgandan keyin ishlatiladi — aks holda behuda yonib ketadi
         $user = $request->user() ?? $login->login($request, PhoneLoginController::phoneFrom($request), $data['code']);
+
+        // Spamga qarshi (SEC-08): bitta xaridorda ko‘pi bilan 3 ta ochiq va kuniga 5 ta so‘rov
+        if (ServiceRequest::where('buyer_id', $user->id)->where('status', 'open')->count() >= 3
+            || ServiceRequest::where('buyer_id', $user->id)->where('created_at', '>', now()->subDay())->count() >= 5) {
+            throw ValidationException::withMessages(['address' => __('request.error.limit')]);
+        }
 
         $req = DB::transaction(function () use ($data, $estimate, $user) {
             $req = ServiceRequest::create([

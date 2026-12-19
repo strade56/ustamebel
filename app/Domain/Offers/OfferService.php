@@ -27,6 +27,9 @@ class OfferService
             $request = ServiceRequest::with('furnitureType')->lockForUpdate()->findOrFail($request->id);
 
             $fail = fn (string $key) => throw ValidationException::withMessages(['offer' => __($key)]);
+            if ($request->buyer_id === $seller->user_id) {
+                $fail('offer.error.own');
+            }
             if (! $seller->isVerified()) {
                 $fail('offer.error.not_verified');
             }

@@ -317,3 +317,13 @@ it('lets any signed-in user edit their name and manage the telegram link', funct
     config(['services.telegram.bot' => 'ustamebel_bot']);
     $this->get('/hisob/telegram')->assertRedirectContains('https://t.me/ustamebel_bot?start=');
 });
+
+it('limits open requests per buyer', function () {
+    $user = User::factory()->create(['phone' => '998905550077']);
+    foreach (range(1, 3) as $_) {
+        ServiceRequest::create(['buyer_id' => $user->id, 'furniture_type_id' => FurnitureType::first()->id, 'district_id' => District::first()->id,
+            'address' => 'x', 'budget_low_tiyin' => 1, 'budget_high_tiyin' => 2, 'preferred_date' => today()->addDay(), 'preferred_slot' => '12-15',
+            'closes_at' => now()->addHours(5)]);
+    }
+    $this->actingAs($user)->post('/sorov', requestPayload())->assertSessionHasErrors('address');
+});

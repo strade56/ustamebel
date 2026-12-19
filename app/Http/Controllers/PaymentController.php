@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\OrderTransitionException;
+use App\Domain\Payments\FakePaymentGateway;
 use App\Domain\Payments\Gateways;
 use App\Domain\Payments\PaymentService;
 use App\Models\Order;
@@ -140,6 +141,7 @@ class PaymentController extends Controller
     private function sandboxGuard(Request $request, Payment $payment): void
     {
         $owner = $payment->isTopup() ? $payment->seller->user_id : $payment->order->buyer_id;
-        abort_unless(config('payments.sandbox') && $owner === $request->user()->id, 404);
+        // Sandbox faqat soxta gateway bilan: haqiqiy merchant sozlangan provayderda yopiq
+        abort_unless(config('payments.sandbox') && app(Gateways::class)->for($payment->provider) instanceof FakePaymentGateway && $owner === $request->user()->id, 404);
     }
 }
