@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Refund extends Model
 {
-    protected $guarded = [];
+    protected $fillable = ['order_id', 'payment_id', 'amount_tiyin', 'status', 'attempts', 'external_ref', 'error', 'refunded_at'];
 
     protected $casts = ['refunded_at' => 'datetime'];
 

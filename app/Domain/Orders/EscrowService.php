@@ -154,7 +154,11 @@ class EscrowService
     /** Avans 24 soatda to‘lanmadi — tizim bekor qiladi. */
     public function cancelUnpaid(Order $order): void
     {
-        $this->machine->transition($order, 'cancelled', null, 'advance_timeout');
+        // Bekor bilan birga ochiq to‘lovlar ham yopiladi: kech kelgan webhook bekor buyurtmani to‘ldirmasin (ARCH-26)
+        DB::transaction(function () use ($order) {
+            $this->machine->transition($order, 'cancelled', null, 'advance_timeout');
+            $order->payments()->whereIn('status', ['created', 'pending'])->update(['status' => 'cancelled']);
+        });
         $this->notifier->send($order->buyer, $order, 'cancelled_unpaid');
         $this->notifier->send($order->seller->user, $order, 'cancelled_unpaid');
     }

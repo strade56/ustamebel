@@ -106,3 +106,12 @@ it('accepts a correct code only once', function () {
         ->and($codes->verify('998901234567', $code))->toBeFalse()
         ->and(SmsCode::whereNotNull('used_at')->count())->toBe(1);
 });
+
+it('does not issue a remember cookie to staff', function () {
+    $mod = User::factory()->create(['phone' => '998901112233']);
+    $mod->assignRole('moderator');
+    $this->post('/kirish/sms', ['phone' => '998901112233']);
+    $res = $this->post('/kirish/tasdiq', ['phone' => '998901112233', 'code' => sentCode($this->sms)]);
+    expect(collect($res->headers->getCookies())->contains(fn ($c) => str_starts_with($c->getName(), 'remember_web')))->toBeFalse()
+        ->and($mod->refresh()->remember_token)->toBeNull();
+});

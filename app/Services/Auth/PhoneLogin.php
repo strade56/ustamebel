@@ -25,7 +25,8 @@ class PhoneLogin
         }
         $user->forceFill(['phone_verified_at' => $user->phone_verified_at ?? now()])->save();
 
-        Auth::login($user, remember: true);
+        // Xodimlar (admin/moderator) uchun "eslab qolish" yo‘q: SMS-OTP yagona omil, 5 yillik cookie xavfli (SEC-02)
+        Auth::login($user, remember: ! $user->hasAnyRole(['admin', 'moderator']));
         $request->session()->regenerate();
         $request->session()->forget('sms_phone');
         AuditLog::record('auth.login', $user);
