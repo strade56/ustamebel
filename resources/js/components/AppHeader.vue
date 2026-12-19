@@ -15,6 +15,7 @@ const links = computed(() => [
     { href: '/kalkulyator', label: trans('nav.calculator') },
     { href: '/ustalar', label: trans('nav.masters') },
     { href: '/#qanday', label: trans('nav.how') },
+    ...(user.value?.roles?.includes('seller') ? [] : [{ href: '/usta-bolish', label: trans('onboarding.cta') }]),
 ]);
 
 // Mobil (Bosh-mobil): bitta "O‘z" tugmasi — bosilganda keyingi tilga o‘tadi

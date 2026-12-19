@@ -508,3 +508,45 @@ it('tops up the lead wallet through the sandbox and ignores a failed payment', f
     $this->actingAs($user)->post("/tolov/sinov/{$p2->id}", ['outcome' => 'success']); // takror — ikki marta tushmaydi
     expect($p2->refresh()->status)->toBe('paid')->and($this->ledger->balance(Ledger::leadWallet($this->akmal->id)) - $before)->toBe(Money::fromSom(300_000));
 });
+
+describe('Usta ro‘yxatdan o‘tishi', function () {
+    function onboardingPayload(array $over = []): array
+    {
+        return array_merge([
+            'owner' => 'Rustam Karimov', 'brand_name' => 'Rustam Mebel', 'legal_type' => 'yatt', 'stir' => '312345678',
+            'district_id' => District::firstWhere('slug', 'sergeli')->id, 'workshop_address' => 'Sergeli, 3-mavze',
+            'areas' => [District::firstWhere('slug', 'sergeli')->id], 'types' => [FurnitureType::firstWhere('slug', 'shkaf-kupe')->id],
+        ], $over);
+    }
+
+    it('yangi foydalanuvchi draft usta bo‘ladi, bepul tarif va seller roli oladi', function () {
+        $user = User::factory()->create(['phone' => '998905550011']);
+        $user->assignRole('buyer');
+
+        $this->actingAs($user)->get('/usta-bolish')->assertOk();
+        $this->actingAs($user)->post('/usta-bolish', onboardingPayload())->assertRedirect(route('seller.profile'));
+
+        $seller = $user->refresh()->seller;
+        expect($user->hasRole('seller'))->toBeTrue()
+            ->and($seller->status)->toBe('draft')
+            ->and($seller->brand_name)->toBe('Rustam Mebel')
+            ->and($seller->plan()->code)->toBe('free')
+            ->and($seller->serviceAreas)->toHaveCount(1)
+            ->and($seller->furnitureTypes)->toHaveCount(1);
+        $this->actingAs($user)->get('/usta/profil')->assertOk();
+    });
+
+    it('noto‘g‘ri STIR rad etiladi, mehmon kirishga yo‘naltiriladi, usta qayta ariza bera olmaydi, xodim kira olmaydi', function () {
+        $this->get('/usta-bolish')->assertRedirect('/kirish');
+
+        $user = User::factory()->create(['phone' => '998905550012']);
+        $this->actingAs($user)->post('/usta-bolish', onboardingPayload(['stir' => '123']))->assertSessionHasErrors('stir');
+        expect(Seller::where('user_id', $user->id)->exists())->toBeFalse();
+
+        $this->actingAs($this->akmal->user)->post('/usta-bolish', onboardingPayload())->assertRedirect(route('seller.profile'));
+        expect(Seller::where('user_id', $this->akmal->user_id)->count())->toBe(1);
+
+        $mod = User::firstWhere('phone', '998901112233');
+        $this->actingAs($mod)->get('/usta-bolish')->assertForbidden();
+    });
+});

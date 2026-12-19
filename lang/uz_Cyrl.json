@@ -1286,5 +1286,21 @@
     "finance.topup.via": ":provider орқали тўлаш",
     "finance.topup.range": "Сумма :min дан :max гача бўлиши керак.",
     "finance.topup.done": "Ҳамён тўлдирилди.",
-    "finance.topup.failed": "Тўлов амалга ошмади. Ҳамён тўлдирилмади."
+    "finance.topup.failed": "Тўлов амалга ошмади. Ҳамён тўлдирилмади.",
+    "onboarding.cta": "Уста бўлиш",
+    "onboarding.title": "Уста бўлиш",
+    "onboarding.lead": "Аризани тўлдиринг, сўнг ҳужжатларни юкланг. Модератор текширгач сўровларга таклиф юбора оласиз.",
+    "onboarding.owner": "Исмингиз",
+    "onboarding.brand": "Устахона номи",
+    "onboarding.legal": "Ҳуқуқий шакл",
+    "onboarding.legal_yatt": "ЙАТТ",
+    "onboarding.legal_mchj": "МЧЖ",
+    "onboarding.stir": "STIR (9 рақам)",
+    "onboarding.district": "Устахона тумани",
+    "onboarding.address": "Устахона манзили",
+    "onboarding.areas": "Хизмат кўрсатадиган туманлар",
+    "onboarding.types": "Мебел турлари",
+    "onboarding.next": "Кейинги қадам: профилда паспорт, литсензия, устахона сурати ва банк реквизитларини юклаш.",
+    "onboarding.submit": "Ариза юбориш",
+    "onboarding.done": "Ариза қабул қилинди. Энди ҳужжатларни юкланг."
 }

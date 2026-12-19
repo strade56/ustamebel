@@ -27,6 +27,7 @@ use App\Http\Controllers\Seller\CertificateController as SellerCertificateContro
 use App\Http\Controllers\Seller\FeedController;
 use App\Http\Controllers\Seller\FinanceController;
 use App\Http\Controllers\Seller\OfferController;
+use App\Http\Controllers\Seller\OnboardingController;
 use App\Http\Controllers\Seller\OrderController as SellerOrderController;
 use App\Http\Controllers\Seller\ProfileController;
 use App\Http\Controllers\Seller\QuestionController as SellerQuestionController;
@@ -61,6 +62,8 @@ Route::get('/sorov/{serviceRequest}/takliflar', [ServiceRequestController::class
 Route::middleware('auth')->group(function () {
     Route::post('/sorov/{serviceRequest}/qayta-ochish', [ServiceRequestController::class, 'reopen'])->middleware('throttle:10,1')->name('requests.reopen');
     Route::get('/hisob', [AccountController::class, 'show'])->name('account');
+    Route::get('/usta-bolish', [OnboardingController::class, 'create'])->name('seller.onboarding');
+    Route::post('/usta-bolish', [OnboardingController::class, 'store'])->middleware('throttle:5,1')->name('seller.onboarding.store');
     Route::put('/hisob', [AccountController::class, 'update'])->middleware('throttle:20,1')->name('account.update');
     Route::get('/hisob/telegram', [TelegramController::class, 'connect'])->middleware('throttle:10,1')->name('account.telegram');
     Route::delete('/hisob/telegram', [AccountController::class, 'disconnectTelegram'])->middleware('throttle:10,1')->name('account.telegram.off');

@@ -1286,5 +1286,21 @@
     "finance.topup.via": "Оплатить через :provider",
     "finance.topup.range": "Сумма должна быть от :min до :max.",
     "finance.topup.done": "Кошелёк пополнен.",
-    "finance.topup.failed": "Платёж не прошёл. Кошелёк не пополнен."
+    "finance.topup.failed": "Платёж не прошёл. Кошелёк не пополнен.",
+    "onboarding.cta": "Стать мастером",
+    "onboarding.title": "Стать мастером",
+    "onboarding.lead": "Заполните заявку, затем загрузите документы. После проверки модератором вы сможете отправлять предложения по заявкам.",
+    "onboarding.owner": "Ваше имя",
+    "onboarding.brand": "Название мастерской",
+    "onboarding.legal": "Правовая форма",
+    "onboarding.legal_yatt": "ИП (YATT)",
+    "onboarding.legal_mchj": "ООО (MChJ)",
+    "onboarding.stir": "ИНН (9 цифр)",
+    "onboarding.district": "Район мастерской",
+    "onboarding.address": "Адрес мастерской",
+    "onboarding.areas": "Районы обслуживания",
+    "onboarding.types": "Виды мебели",
+    "onboarding.next": "Следующий шаг: в профиле загрузите паспорт, лицензию, фото мастерской и банковские реквизиты.",
+    "onboarding.submit": "Отправить заявку",
+    "onboarding.done": "Заявка принята. Теперь загрузите документы."
 }

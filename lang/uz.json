@@ -1286,5 +1286,21 @@
     "finance.topup.via": ":provider orqali to‘lash",
     "finance.topup.range": "Summa :min dan :max gacha bo‘lishi kerak.",
     "finance.topup.done": "Hamyon to‘ldirildi.",
-    "finance.topup.failed": "To‘lov amalga oshmadi. Hamyon to‘ldirilmadi."
+    "finance.topup.failed": "To‘lov amalga oshmadi. Hamyon to‘ldirilmadi.",
+    "onboarding.cta": "Usta bo‘lish",
+    "onboarding.title": "Usta bo‘lish",
+    "onboarding.lead": "Arizani to‘ldiring, so‘ng hujjatlarni yuklang. Moderator tekshirgach so‘rovlarga taklif yubora olasiz.",
+    "onboarding.owner": "Ismingiz",
+    "onboarding.brand": "Ustaxona nomi",
+    "onboarding.legal": "Huquqiy shakl",
+    "onboarding.legal_yatt": "YATT",
+    "onboarding.legal_mchj": "MChJ",
+    "onboarding.stir": "STIR (9 raqam)",
+    "onboarding.district": "Ustaxona tumani",
+    "onboarding.address": "Ustaxona manzili",
+    "onboarding.areas": "Xizmat ko‘rsatadigan tumanlar",
+    "onboarding.types": "Mebel turlari",
+    "onboarding.next": "Keyingi qadam: profilda pasport, litsenziya, ustaxona surati va bank rekvizitlarini yuklash.",
+    "onboarding.submit": "Ariza yuborish",
+    "onboarding.done": "Ariza qabul qilindi. Endi hujjatlarni yuklang."
 }
