@@ -54,8 +54,8 @@ class SmsCodeService
         if (! Hash::check($code, $row->code_hash)) {
             return false;
         }
-        $row->update(['used_at' => now()]);
 
-        return true;
+        // Atomik: bir xil to‘g‘ri kod bilan parallel so‘rovlardan faqat bittasi o‘tadi
+        return SmsCode::whereKey($row->id)->whereNull('used_at')->update(['used_at' => now()]) === 1;
     }
 }

@@ -3,6 +3,7 @@
 use App\Models\AuditLog;
 use App\Models\SmsCode;
 use App\Models\User;
+use App\Services\Auth\SmsCodeService;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsSender;
 use Database\Seeders\RoleSeeder;
@@ -94,4 +95,14 @@ it('keeps the existing role of a returning user', function () {
 it('logs out', function () {
     $this->actingAs(User::factory()->create())->post('/chiqish')->assertRedirect('/');
     $this->assertGuest();
+});
+
+it('accepts a correct code only once', function () {
+    $codes = app(SmsCodeService::class);
+    $codes->send('998901234567');
+    $code = sentCode($this->sms);
+
+    expect($codes->verify('998901234567', $code))->toBeTrue()
+        ->and($codes->verify('998901234567', $code))->toBeFalse()
+        ->and(SmsCode::whereNotNull('used_at')->count())->toBe(1);
 });
