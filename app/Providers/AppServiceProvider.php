@@ -46,7 +46,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Model::preventLazyLoading(! $this->app->isProduction());
+        // Lokalda xato; prodda sahifani buzmaymiz, faqat logga yozamiz (N+1 ko‘rinsin, ARCH-17)
+        Model::preventLazyLoading();
+        if ($this->app->isProduction()) {
+            Model::handleLazyLoadingViolationUsing(fn (Model $model, string $relation) => logger()->warning('Lazy loading', ['model' => $model::class, 'relation' => $relation]));
+        }
 
         // Prodda xavfli sozlamalar bilan ishga tushmaymiz (SEC-04, SEC-13): soxta to‘lov va OTP'ni logga yozish
         if ($this->app->isProduction() && ! $this->app->runningInConsole()) {
