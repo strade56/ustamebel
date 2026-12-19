@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 beforeEach(function () {
     $this->seed(DatabaseSeeder::class);
     $this->buyer = User::firstWhere('phone', '998934562108'); // Nodira — Takliflar preview’idagi so‘rov
-    $this->req = ServiceRequest::where('buyer_id', $this->buyer->id)->where('address', 'like', 'Chilonzor%')->sole();
+    $this->req = ServiceRequest::where('buyer_id', $this->buyer->id)->get()->filter(fn (ServiceRequest $r) => str_starts_with($r->address, 'Chilonzor'))->sole();
     $this->akmal = Seller::firstWhere('brand_name', 'Akmal Mebel');
     $this->offer = Offer::where('request_id', $this->req->id)->where('seller_id', $this->akmal->id)->sole();
     $this->machine = app(OrderStateMachine::class);

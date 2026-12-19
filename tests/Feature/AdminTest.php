@@ -33,7 +33,7 @@ beforeEach(function () {
 /** Avans to‘langan va nizo ochilgan buyurtma. */
 function adDispute($t): Dispute
 {
-    $req = ServiceRequest::where('buyer_id', $t->buyer->id)->where('address', 'like', 'Chilonzor%')->where('status', 'open')->sole();
+    $req = ServiceRequest::where('buyer_id', $t->buyer->id)->where('status', 'open')->get()->filter(fn (ServiceRequest $r) => str_starts_with($r->address, 'Chilonzor'))->sole();
     $order = app(OrderService::class)->select(Offer::where('request_id', $req->id)->where('seller_id', $t->seller->id)->sole(), $t->buyer);
     $p = app(PaymentService::class)->start($order, $order->stage('advance'), $t->buyer, 'payme');
     app(EscrowService::class)->fund($p);

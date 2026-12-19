@@ -109,14 +109,14 @@ class MarketSeeder extends Seeder
         }
 
         // Akmal Mebel yotoqxona so‘roviga taklif yuborgan (Sorovlar preview: "Yuborildi · 8,1 mln") — haqiqiy servis orqali
-        $offers->submit($akmal->fresh(), ServiceRequest::where('address', 'like', 'Sergeli, Yangi Sergeli%')->firstOrFail(), [
+        $offers->submit($akmal->fresh(), ServiceRequest::all()->first(fn (ServiceRequest $r) => str_starts_with($r->address, 'Sergeli, Yangi Sergeli')) ?? throw new \RuntimeException('so‘rov topilmadi'), [
             'price_tiyin' => Money::fromSom(8_100_000),
             'duration_days' => 14,
             'comment' => 'Egger LDSP, Boyard relslar. O‘lchash bepul.',
             'portfolio_item_ids' => $akmal->portfolio()->limit(3)->pluck('id')->all(),
         ]);
         // Nodira so‘roviga 4-taklif (Takliflar preview: "Eng yaxshi muvozanat")
-        $offers->submit($akmal->fresh(), ServiceRequest::where('address', 'like', 'Chilonzor, 9-kvartal%')->firstOrFail(), [
+        $offers->submit($akmal->fresh(), ServiceRequest::all()->first(fn (ServiceRequest $r) => str_starts_with($r->address, 'Chilonzor, 9-kvartal')) ?? throw new \RuntimeException('so‘rov topilmadi'), [
             'price_tiyin' => Money::fromSom(8_600_000),
             'duration_days' => 12,
             'comment' => 'Egger LDSP 18 mm, Blum relslar. O‘rtadagi eshik — oynali. Ertaga 10:00 dan keyin o‘lchashga boramiz.',

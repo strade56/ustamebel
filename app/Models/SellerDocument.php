@@ -14,7 +14,7 @@ class SellerDocument extends Model implements HasMedia
 
     protected $guarded = [];
 
-    protected $casts = ['data' => 'array', 'reviewed_at' => 'datetime'];
+    protected $casts = ['data' => 'encrypted:array', 'reviewed_at' => 'datetime'];
 
     public function registerMediaCollections(): void
     {

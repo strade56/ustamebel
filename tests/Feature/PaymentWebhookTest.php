@@ -36,7 +36,7 @@ beforeEach(function () {
         'payments.click.service_id' => '777', 'payments.click.merchant_id' => '555', 'payments.click.secret_key' => 'click-secret',
     ]);
     $buyer = User::firstWhere('phone', '998934562108');
-    $req = ServiceRequest::where('buyer_id', $buyer->id)->where('address', 'like', 'Chilonzor%')->where('status', 'open')->sole();
+    $req = ServiceRequest::where('buyer_id', $buyer->id)->where('status', 'open')->get()->filter(fn (ServiceRequest $r) => str_starts_with($r->address, 'Chilonzor'))->sole();
     $offer = Offer::where('request_id', $req->id)->where('seller_id', Seller::firstWhere('brand_name', 'Akmal Mebel')->id)->sole();
     $this->order = app(OrderService::class)->select($offer, $buyer);
     $this->buyer = $buyer;

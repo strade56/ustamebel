@@ -30,6 +30,9 @@ class ServiceRequest extends Model implements HasMedia
     protected $guarded = [];
 
     protected $casts = [
+        'address' => 'encrypted',
+        'apartment' => 'encrypted',
+        'floor' => 'encrypted',
         'preferred_date' => 'date',
         'closes_at' => 'datetime',
     ];

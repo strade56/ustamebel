@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->jasur = User::firstWhere('phone', '998935550011');
     $buyer = User::firstWhere('phone', '998934562108');
     $akmal = Seller::firstWhere('brand_name', 'Akmal Mebel');
-    $req = ServiceRequest::where('buyer_id', $buyer->id)->where('address', 'like', 'Chilonzor%')->where('status', 'open')->sole();
+    $req = ServiceRequest::where('buyer_id', $buyer->id)->where('status', 'open')->get()->filter(fn (ServiceRequest $r) => str_starts_with($r->address, 'Chilonzor'))->sole();
     $this->order = app(OrderService::class)->select(Offer::where('request_id', $req->id)->where('seller_id', $akmal->id)->sole(), $buyer);
     $this->order->request->update(['preferred_date' => today(), 'preferred_slot' => '09-12']);
 });

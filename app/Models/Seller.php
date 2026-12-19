@@ -13,6 +13,7 @@ class Seller extends Model
     protected $guarded = [];
 
     protected $casts = [
+        'stir' => 'encrypted',
         'verified_at' => 'datetime',
         'submitted_at' => 'datetime',
         'payout_enabled_at' => 'datetime',

@@ -11,6 +11,7 @@ use App\Models\FurnitureType;
 use App\Models\Lead;
 use App\Models\Offer;
 use App\Models\Payment;
+use App\Models\Payout;
 use App\Models\Plan;
 use App\Models\Seller;
 use App\Models\SellerDocument;
@@ -557,4 +558,31 @@ it('blocks a seller from offering on their own request (self-dealing)', function
 
     expect(fn () => app(OfferService::class)->submit($this->akmal, $req, offerData()))->toThrow(ValidationException::class);
     expect(Offer::where('request_id', $req->id)->count())->toBe(0);
+});
+
+it('stores STIR, bank details and request addresses encrypted at rest', function () {
+    $this->akmal->update(['stir' => '312345678']);
+    $doc = SellerDocument::firstOrCreate(['seller_id' => $this->akmal->id, 'type' => 'bank_details']);
+    $doc->update(['data' => ['bank' => 'Kapitalbank', 'card_mask' => 'Humo ···· 4417']]);
+    $req = ServiceRequest::first();
+
+    expect(DB::table('sellers')->where('id', $this->akmal->id)->value('stir'))->not->toContain('312345678')
+        ->and(DB::table('seller_documents')->where('id', $doc->id)->value('data'))->not->toContain('Kapitalbank')
+        ->and(DB::table('requests')->where('id', $req->id)->value('address'))->not->toContain($req->address)
+        ->and($this->akmal->refresh()->stir)->toBe('312345678')
+        ->and($doc->refresh()->data['bank'])->toBe('Kapitalbank');
+});
+
+it('anonymizes a user on request but refuses while an order is open', function () {
+    $user = User::factory()->create(['phone' => '998905550099', 'name' => 'Test Odam', 'telegram_chat_id' => '123']);
+    $req = ServiceRequest::create(['buyer_id' => $user->id, 'furniture_type_id' => FurnitureType::first()->id, 'district_id' => District::first()->id,
+        'address' => 'Maxfiy ko‘cha 5', 'apartment' => '12', 'budget_low_tiyin' => 1, 'budget_high_tiyin' => 2, 'preferred_date' => today()->addDay(), 'preferred_slot' => '12-15', 'closes_at' => now()->addHours(5)]);
+
+    $this->artisan('user:anonymize', ['phone' => '998905550099'])->assertSuccessful();
+    expect($user->refresh()->phone)->toBe(str_pad((string) $user->id, 12, '0', STR_PAD_LEFT))->and($user->telegram_chat_id)->toBeNull()
+        ->and($req->refresh()->address)->toBe('—')->and($req->apartment)->toBeNull();
+
+    Payout::create(['seller_id' => $this->akmal->id, 'amount_tiyin' => 100, 'card_last4' => '4417', 'source' => 'manual', 'status' => 'requested']);
+    $this->artisan('user:anonymize', ['phone' => $this->akmal->user->phone])->assertFailed(); // ochiq yechish bor
+    $this->artisan('user:anonymize', ['phone' => '998901112233'])->assertFailed(); // xodim
 });
