@@ -17,11 +17,11 @@ class User extends Authenticatable
 
     protected $fillable = ['name', 'phone', 'locale', 'phone_verified_at', 'telegram_chat_id'];
 
-    protected $hidden = ['remember_token'];
+    protected $hidden = ['remember_token', 'totp_secret'];
 
     protected function casts(): array
     {
-        return ['phone_verified_at' => 'datetime'];
+        return ['phone_verified_at' => 'datetime', 'totp_secret' => 'encrypted', 'totp_confirmed_at' => 'datetime'];
     }
 
     /** @return HasOne<Seller, $this> */

@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
 use App\Http\Controllers\Auth\PhoneLoginController;
+use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\CalculatorController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DisputeController;
@@ -62,6 +63,8 @@ Route::get('/sorov/{serviceRequest}/takliflar', [ServiceRequestController::class
 Route::middleware('auth')->group(function () {
     Route::post('/sorov/{serviceRequest}/qayta-ochish', [ServiceRequestController::class, 'reopen'])->middleware('throttle:10,1')->name('requests.reopen');
     Route::get('/hisob', [AccountController::class, 'show'])->name('account');
+    Route::get('/2fa', [TwoFactorController::class, 'show'])->name('2fa');
+    Route::post('/2fa', [TwoFactorController::class, 'verify'])->middleware('throttle:5,1')->name('2fa.verify');
     Route::get('/usta-bolish', [OnboardingController::class, 'create'])->name('seller.onboarding');
     Route::post('/usta-bolish', [OnboardingController::class, 'store'])->middleware('throttle:5,1')->name('seller.onboarding.store');
     Route::put('/hisob', [AccountController::class, 'update'])->middleware('throttle:20,1')->name('account.update');
@@ -168,7 +171,7 @@ if (! app()->isProduction()) {
 }
 
 // Admin (moderator / admin)
-Route::middleware(['auth', 'role:moderator|admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'role:moderator|admin', 'staff2fa'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', fn () => to_route('admin.verification'))->name('home');
     Route::get('/tekshirish', [AdminVerificationController::class, 'index'])->name('verification');
     Route::post('/tekshirish/{seller}/tasdiq', [AdminVerificationController::class, 'approve'])->middleware('throttle:30,1')->name('verification.approve');

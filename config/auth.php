@@ -114,4 +114,7 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    // Admin/moderator uchun TOTP (SEC-02): prodda majburiy, lokalda STAFF_2FA=true bilan yoqiladi
+    'staff_2fa' => (bool) env('STAFF_2FA', env('APP_ENV') === 'production'),
+
 ];
