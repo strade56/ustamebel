@@ -182,7 +182,9 @@ describe('Click SHOP API', function () {
         expect(click('prepare', $p, ['sign_string' => 'bad'])['error'])->toBe(-1)
             ->and(click('prepare', $p, ['amount' => '1.00'])['error'])->toBe(-2)
             ->and(click('prepare', $p, ['action' => '1'])['error'])->toBe(-3)
-            ->and(click('prepare', $p, ['merchant_trans_id' => '999'])['error'])->toBe(-5);
+            ->and(click('prepare', $p, ['merchant_trans_id' => '999'])['error'])->toBe(-5)
+            ->and(click('prepare', $p, ['merchant_trans_id' => 'abc'])['error'])->toBe(-5)
+            ->and(click('prepare', $p, ['merchant_trans_id' => '1e3'])['error'])->toBe(-5);
     });
 
     it('prepares and completes a payment once', function () {

@@ -41,7 +41,7 @@ class ClickController extends Controller
                 if ((string) ($in['action'] ?? '') !== '0') {
                     return -3;
                 }
-                $payment = Payment::where('provider', 'click')->lockForUpdate()->find($in['merchant_trans_id'] ?? null);
+                $payment = Payment::where('provider', 'click')->lockForUpdate()->find(self::id($in['merchant_trans_id'] ?? null));
                 if (! $payment) {
                     return -5;
                 }
@@ -79,7 +79,7 @@ class ClickController extends Controller
                 if ((string) ($in['action'] ?? '') !== '1') {
                     return -3;
                 }
-                $payment = Payment::where('provider', 'click')->lockForUpdate()->find($in['merchant_trans_id'] ?? null);
+                $payment = Payment::where('provider', 'click')->lockForUpdate()->find(self::id($in['merchant_trans_id'] ?? null));
                 if (! $payment) {
                     return -5;
                 }
@@ -131,6 +131,12 @@ class ClickController extends Controller
         array_push($parts, $in['amount'] ?? '', $in['action'] ?? '', $in['sign_time'] ?? '');
 
         return hash_equals(md5(implode('', array_map('strval', $parts))), (string) ($in['sign_string'] ?? ''));
+    }
+
+    /** Faqat musbat butun son; massiv/matn bo‘lsa null — yomon format 500 bermasin (SEC-17). */
+    public static function id(mixed $v): ?int
+    {
+        return (is_string($v) || is_int($v)) && ctype_digit((string) $v) && strlen((string) $v) < 19 ? (int) $v : null;
     }
 
     /** Kutilmagan xato HTTP 500 bermasin: -7 qaytadi, Click qayta uradi; iz jurnalda (ARCH-04). */
