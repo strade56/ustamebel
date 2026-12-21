@@ -108,7 +108,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
         </div>
 
         <button v-if="request.reopenable" type="button" class="btn btn-s h-11 self-start" @click="reopenRequest">{{ trans('request.reopen') }}</button>
-        <button v-if="request.closable" type="button" class="muted self-start text-[13px] underline" @click="closeRequest">{{ trans('request.close') }}</button>
+        <button v-if="request.closable" type="button" class="muted min-h-11 self-start text-[13px] underline" @click="closeRequest">{{ trans('request.close') }}</button>
 
         <p v-if="error" role="alert" class="rounded-btn bg-danger-bg px-3.5 py-3 text-[13.5px] text-danger">{{ error }}</p>
 
