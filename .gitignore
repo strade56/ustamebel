@@ -27,3 +27,5 @@ Homestead.yaml
 Thumbs.db
 /lang/php_*.json
 .claude/settings.local.json
+test-results/
+playwright-report/

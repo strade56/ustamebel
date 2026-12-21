@@ -4,7 +4,7 @@ import vue from 'eslint-plugin-vue';
 import vueParser from 'vue-eslint-parser';
 
 export default [
-    { ignores: ['UstaMebel-dizayn/**', 'public/**', 'vendor/**', 'node_modules/**', 'storage/**', 'bootstrap/ssr/**'] },
+    { ignores: ['UstaMebel-dizayn/**', 'public/**', 'vendor/**', 'node_modules/**', 'storage/**', 'bootstrap/ssr/**', 'test-results/**', 'playwright-report/**'] },
     js.configs.recommended,
     ...tseslint.configs.recommended,
     ...vue.configs['flat/recommended'],
@@ -16,6 +16,11 @@ export default [
         files: ['resources/js/**/*.{ts,vue}'],
         // Aniqlanmagan nomlarni TypeScript (vue-tsc) tekshiradi
         rules: { 'no-undef': 'off', 'vue/require-default-prop': 'off' },
+    },
+    {
+        files: ['tests/e2e/**/*.mjs'],
+        // Brauzer kodi (page.evaluate) va Node global'lari; Playwright o‘zi tekshiradi
+        rules: { 'no-undef': 'off' },
     },
     {
         files: ['scripts/**/*.mjs'],
