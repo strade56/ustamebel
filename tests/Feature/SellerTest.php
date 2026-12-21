@@ -380,6 +380,22 @@ describe('telegram and timer', function () {
         expect($notice->params['number'])->toBe($req->number);
     });
 
+    it('closes every expired request even past one chunk (ARCH-06)', function () {
+        $base = openRequest()->toArray();
+        unset($base['id'], $base['number'], $base['updated_at'], $base['created_at']);
+        $rows = collect(range(1, 1200))->map(fn ($i) => array_merge($base, [
+            'number' => "T-{$i}", 'status' => 'open', 'closes_at' => now()->subMinute(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]))->all();
+        foreach (array_chunk($rows, 100) as $chunk) {
+            ServiceRequest::insert($chunk);
+        }
+
+        $this->artisan('requests:close');
+
+        expect(ServiceRequest::where('status', 'open')->where('closes_at', '<=', now())->count())->toBe(0);
+    });
+
     it('reminds the buyer once when an offered request is about to expire', function () {
         $req = openRequest();
         User::find($req->buyer_id)->update(['telegram_chat_id' => '555']);

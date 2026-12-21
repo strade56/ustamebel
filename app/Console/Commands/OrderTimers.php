@@ -43,42 +43,52 @@ class OrderTimers extends Command
 
         Order::with('buyer', 'seller.user')->where('status', 'awaiting_advance')
             ->whereHas('stages', fn ($q) => $q->where('code', 'advance')->whereNull('funded_at')->where('due_at', '<=', $now))
-            ->each(fn (Order $o) => $escrow->cancelUnpaid($o));
+            ->lazyById()->each(fn (Order $o) => $this->safely(fn () => $escrow->cancelUnpaid($o)));
 
         OrderStage::with('order.buyer')->where('status', 'awaiting_confirmation')->whereNull('reminder_sent_at')
             ->where('submitted_at', '<=', $now->copy()->subHours(self::REMIND_AFTER_HOURS))
-            ->each(function (OrderStage $s) use ($notifier) {
+            ->lazyById()->each(fn (OrderStage $s) => $this->safely(function () use ($s, $notifier) {
                 $s->update(['reminder_sent_at' => now()]);
                 $notifier->send($s->order->buyer, $s->order, 'reminder', ['stage' => __("order.stage.{$s->code}", [], $s->order->buyer->locale)], sms: true);
                 AuditLog::record('order.reminder', $s->order, ['meta' => ['stage' => $s->code]]);
-            });
+            }));
 
         Order::with('buyer', 'seller.user')->where('is_late', false)->whereNotIn('status', ['closed', 'cancelled'])
             ->whereHas('stages', fn ($q) => $q->whereNull('confirmed_at')->whereNotIn('status', ['pending'])->where('due_at', '<=', $now))
-            ->each(function (Order $o) use ($notifier) {
+            ->lazyById()->each(fn (Order $o) => $this->safely(function () use ($o, $notifier) {
                 $o->update(['is_late' => true]);
                 $notifier->send($o->buyer, $o, 'late');
                 $notifier->send($o->seller->user, $o, 'late');
                 AuditLog::record('order.late', $o);
-            });
+            }));
 
         // Yopilganiga 2 kun bo‘lgan, sharhsiz buyurtma: xaridorga bir marta eslatma
         Order::with('buyer')->where('status', 'closed')->whereDoesntHave('review')
             ->whereBetween('closed_at', [$now->copy()->subDays(14), $now->copy()->subDays(2)])
-            ->each(function (Order $o) use ($notifier) {
+            ->lazyById()->each(fn (Order $o) => $this->safely(function () use ($o, $notifier) {
                 if (Cache::add("review-remind:{$o->id}", 1, now()->addDays(30))) {
                     $notifier->send($o->buyer, $o, 'review_reminder', ['url' => route('reviews.create', $o)]);
                 }
-            });
+            }));
 
         $moderators = User::role(['moderator', 'admin'])->get();
         Dispute::with('order')->where('status', '!=', 'resolved')->whereNull('escalated_at')->where('deadline_at', '<=', $now)
-            ->each(function (Dispute $d) use ($notifier, $moderators) {
+            ->lazyById()->each(fn (Dispute $d) => $this->safely(function () use ($d, $notifier, $moderators) {
                 $d->update(['escalated_at' => now()]);
                 foreach ($moderators as $m) {
                     $notifier->send($m, $d->order, 'escalated', ['dispute' => (string) $d->number]);
                 }
                 AuditLog::record('dispute.escalated', $d);
-            });
+            }));
+    }
+
+    /** Bitta yozuvdagi xato butun tsiklni to‘xtatmasin. */
+    private function safely(callable $fn): void
+    {
+        try {
+            $fn();
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 }
