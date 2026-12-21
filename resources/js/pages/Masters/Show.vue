@@ -103,12 +103,13 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
         <Link href="/ustalar" class="muted text-[13px]">← {{ trans('nav.masters') }}</Link>
 
         <header class="card flex flex-col gap-4 p-5 lg:p-8">
-            <div class="flex items-center gap-4">
+            <div class="flex flex-wrap items-center gap-4">
                 <Avatar :initials="master.initials" :color="master.color" :size="72" />
-                <div class="flex flex-1 flex-col gap-1">
+                <div class="flex min-w-[10rem] flex-1 flex-col gap-1">
                     <h1 class="text-[26px] lg:text-[36px]">{{ master.name }}</h1>
                     <span class="muted">{{ master.district }}</span>
                 </div>
+                <div class="flex flex-wrap gap-2 max-sm:w-full">
                 <a v-if="phone" :href="`tel:+${phone.replace(/\D/g, '')}`" class="btn btn-p h-11 flex-none no-underline">
                     <Icon name="phone" :size="18" />{{ trans('track.call') }}
                 </a>
@@ -119,6 +120,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <button type="button" class="btn btn-s h-11 flex-none" @click="share">
                     <Icon name="share" :size="18" />{{ copied ? trans('master.link_copied') : trans('master.share') }}
                 </button>
+                </div>
             </div>
             <div class="flex flex-wrap gap-1.5">
                 <Badge v-if="master.verified" kind="verified">{{ trans('trust.verified') }}</Badge>

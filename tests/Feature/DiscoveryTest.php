@@ -279,9 +279,9 @@ it('compares two to three verified masters side by side', function () {
 
     $this->get("/ustalar/solishtirish?id[]={$ids[0]}&id[]={$ids[1]}")
         ->assertInertia(fn ($p) => $p->component('Masters/Compare')->has('masters', 2)->where('masters.0.id', $ids[0]));
-    $this->get("/ustalar/solishtirish?id[]={$ids[0]}")->assertNotFound();
-    $this->get('/ustalar/solishtirish')->assertNotFound();
-    $this->get('/ustalar/solishtirish?id[]=abc&id[]=999999')->assertNotFound();
+    $this->get("/ustalar/solishtirish?id[]={$ids[0]}")->assertRedirect(route('masters.index'));
+    $this->get('/ustalar/solishtirish')->assertRedirect(route('masters.index'));
+    $this->get('/ustalar/solishtirish?id[]=abc&id[]=999999')->assertRedirect(route('masters.index'));
 });
 
 it('filters masters by furniture type and minimum rating', function () {
