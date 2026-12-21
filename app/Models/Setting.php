@@ -24,8 +24,10 @@ class Setting extends Model
 
     public static function put(string $key, mixed $value): void
     {
+        $before = static::find($key)?->value;
         static::updateOrCreate(['key' => $key], ['value' => $value]);
         Cache::forget("setting.$key");
-        AuditLog::record('setting.updated', null, ['meta' => ['key' => $key]]);
+        // Eski va yangi qiymat auditda: kim nimani qanchadan qanchaga o‘zgartirgani ko‘rinadi
+        AuditLog::record('setting.updated', null, ['meta' => ['key' => $key, 'from' => $before, 'to' => $value]]);
     }
 }

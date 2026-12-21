@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Sellers\SellerVerificationService;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\AdminVerification;
+use App\Models\AuditLog;
 use App\Models\Seller;
 use App\Models\SellerDocument;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +47,7 @@ class VerificationController extends Controller
     public function file(Request $request, Media $media): StreamedResponse
     {
         abort_unless($media->model instanceof SellerDocument, 404);
+        AuditLog::record('kyc.file_viewed', $media->model, ['meta' => ['media_id' => $media->id]]);
 
         return $media->toInlineResponse($request);
     }

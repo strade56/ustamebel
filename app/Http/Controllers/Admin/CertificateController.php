@@ -35,6 +35,7 @@ class CertificateController extends Controller
     {
         $media = $certificate->getFirstMedia('file');
         abort_if($media === null, 404);
+        AuditLog::record('certificate.file_viewed', $certificate, ['meta' => ['media_id' => $media->id]]);
 
         return $media->toInlineResponse($request);
     }

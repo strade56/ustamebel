@@ -127,7 +127,9 @@ it('validates settings and keeps the escrow split at 100%; moderator cannot chan
     $this->actingAs($this->mod)->post('/admin/sozlamalar', $payload)->assertForbidden();
     $this->actingAs($admin)->post('/admin/sozlamalar', [...$payload, 'split' => [30, 50, 30]])->assertSessionHasErrors('split');
     $this->actingAs($admin)->post('/admin/sozlamalar', $payload)->assertSessionHasNoErrors();
-    expect($plan->fresh()->commission_bps)->toBe(650)->and(Setting::get('escrow_split_bps'))->toBe([3000, 5000, 2000])
+    $log = AuditLog::where('event', 'setting.updated')->where('meta->key', 'lead_price_matrix')->latest('id')->first();
+    expect($log->meta['to'][0]['price'])->toBe(21000)->and($log->meta)->toHaveKey('from')
+        ->and($plan->fresh()->commission_bps)->toBe(650)->and(Setting::get('escrow_split_bps'))->toBe([3000, 5000, 2000])
         ->and(Setting::get('lead_price_matrix')[0]['price'])->toBe(21000);
 });
 
@@ -209,6 +211,7 @@ it('publishes a seller certificate only after moderator approval', function () {
 
     $this->actingAs($this->mod)->get('/admin/sertifikatlar')->assertInertia(fn ($p) => $p->has('rows', 1)->where('admin.counts.certificates', 1));
     $this->get("/admin/sertifikatlar/{$cert->id}/fayl")->assertOk();
+    expect(AuditLog::where('event', 'certificate.file_viewed')->where('subject_id', $cert->id)->exists())->toBeTrue(); // SEC-18
     $this->post("/admin/sertifikatlar/{$cert->id}", ['decision' => 'reject'])->assertSessionHasErrors('reason'); // sababsiz rad etib bo‘lmaydi
     $this->post("/admin/sertifikatlar/{$cert->id}", ['decision' => 'reject', 'reason' => 'Rasm xira'])->assertRedirect();
     $reasonFor = fn () => collect($this->actingAs($owner)->get('/usta/profil')->viewData('page')['props']['certificates'])->first()['reason'];
