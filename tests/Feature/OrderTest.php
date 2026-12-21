@@ -12,6 +12,8 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
@@ -183,7 +185,12 @@ describe('state machine', function () {
                 ->from->toBe($from)->to->toBe($to)->reason->toBe('test');
 
             // keyingi rol uchun toza holat
+            Schema::disableForeignKeyConstraints(); // FK lar restrict (ARCH-13): sinov tozalashi bog‘liq qatorlarni qo‘lda o‘chiradi
+            DB::table('stage_evidence')->delete();
+            DB::table('payments')->delete();
+            DB::table('order_stages')->delete();
             Order::query()->delete();
+            Schema::enableForeignKeyConstraints();
             Offer::where('request_id', $this->req->id)->update(['status' => 'sent']);
             ServiceRequest::whereKey($this->req->id)->update(['status' => 'open']);
         }

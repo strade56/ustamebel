@@ -36,7 +36,7 @@ return new class extends Migration
 
         Schema::create('order_stages', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('order_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('order_id')->constrained()->restrictOnDelete();
             $table->string('code', 16);
             $table->unsignedTinyInteger('position');
             $table->string('status', 24)->default('pending');
@@ -52,7 +52,7 @@ return new class extends Migration
 
         Schema::create('stage_evidence', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('order_stage_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('order_stage_id')->constrained()->restrictOnDelete();
             $table->foreignId('uploaded_by')->constrained('users');
             $table->string('kind', 16); // photo|act_pdf|video
             $table->string('note')->nullable();

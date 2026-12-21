@@ -339,3 +339,10 @@ it('rejects webhooks from IPs outside the configured allowlist (SEC-17)', functi
     $this->post('/webhooks/click/prepare', [])->assertForbidden();
     $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->postJson('/webhooks/payme', [])->assertOk(); // ruxsat etilgan IP: Payme xatosi (200 + JSON-RPC)
 });
+
+it('refuses to delete an order that has payments (ARCH-13: restrictOnDelete)', function () {
+    $payment = startPayment('payme');
+
+    expect(fn () => DB::table('orders')->where('id', $payment->order_id)->delete())->toThrow(QueryException::class)
+        ->and(Payment::whereKey($payment->id)->exists())->toBeTrue();
+});

@@ -12,7 +12,7 @@ return new class extends Migration
         Schema::table('payments', function (Blueprint $t) {
             $t->foreignId('order_id')->nullable()->change();
             $t->foreignId('order_stage_id')->nullable()->change();
-            $t->foreignId('seller_id')->nullable()->after('order_stage_id')->constrained()->cascadeOnDelete();
+            $t->foreignId('seller_id')->nullable()->after('order_stage_id')->constrained()->restrictOnDelete();
             $t->string('purpose', 16)->default('order')->after('seller_id'); // order | lead_topup
         });
     }

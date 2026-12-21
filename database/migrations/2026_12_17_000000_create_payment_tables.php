@@ -11,8 +11,8 @@ return new class extends Migration
     {
         Schema::create('payments', function (Blueprint $t) {
             $t->id();
-            $t->foreignId('order_id')->constrained()->cascadeOnDelete();
-            $t->foreignId('order_stage_id')->constrained()->cascadeOnDelete(); // muddatli to‘lovda — shu paytdagi bosqich
+            $t->foreignId('order_id')->constrained()->restrictOnDelete();
+            $t->foreignId('order_stage_id')->constrained()->restrictOnDelete(); // muddatli to‘lovda — shu paytdagi bosqich
             $t->string('provider', 16); // payme | click | installment
             $t->bigInteger('amount_tiyin');
             $t->json('stage_codes'); // shu to‘lov qoplaydigan bosqichlar (muddatli: qolgan hammasi)
@@ -27,7 +27,7 @@ return new class extends Migration
 
         Schema::create('provider_transactions', function (Blueprint $t) {
             $t->id();
-            $t->foreignId('payment_id')->constrained()->cascadeOnDelete();
+            $t->foreignId('payment_id')->constrained()->restrictOnDelete();
             $t->string('provider', 16);
             $t->string('external_id', 64);
             $t->string('method', 32); // oxirgi chaqiruv: CreateTransaction, prepare, complete …
@@ -46,7 +46,7 @@ return new class extends Migration
         Schema::create('disputes', function (Blueprint $t) {
             $t->id();
             $t->string('number', 16)->nullable()->unique(); // N-1093
-            $t->foreignId('order_id')->constrained()->cascadeOnDelete();
+            $t->foreignId('order_id')->constrained()->restrictOnDelete();
             $t->foreignId('order_stage_id')->nullable()->constrained()->nullOnDelete();
             $t->foreignId('opened_by')->constrained('users');
             $t->json('reasons');
@@ -66,7 +66,7 @@ return new class extends Migration
 
         Schema::create('dispute_events', function (Blueprint $t) {
             $t->id();
-            $t->foreignId('dispute_id')->constrained()->cascadeOnDelete();
+            $t->foreignId('dispute_id')->constrained()->restrictOnDelete();
             $t->foreignId('actor_id')->nullable()->constrained('users');
             $t->string('type', 16); // opened | seller_reply | evidence | moderator_note | extended | resolved | withdrawn
             $t->text('body')->nullable();
