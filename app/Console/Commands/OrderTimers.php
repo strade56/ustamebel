@@ -10,7 +10,6 @@ use App\Models\Order;
 use App\Models\OrderStage;
 use App\Models\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
@@ -66,7 +65,7 @@ class OrderTimers extends Command
         Order::with('buyer')->where('status', 'closed')->whereDoesntHave('review')
             ->whereBetween('closed_at', [$now->copy()->subDays(14), $now->copy()->subDays(2)])
             ->lazyById()->each(fn (Order $o) => $this->safely(function () use ($o, $notifier) {
-                if (Cache::add("review-remind:{$o->id}", 1, now()->addDays(30))) {
+                if (Order::whereKey($o->id)->whereNull('review_reminded_at')->update(['review_reminded_at' => now()])) {
                     $notifier->send($o->buyer, $o, 'review_reminder', ['url' => route('reviews.create', $o)]);
                 }
             }));

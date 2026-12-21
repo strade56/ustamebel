@@ -6,7 +6,6 @@ use App\Domain\Users\UserNotifier;
 use App\Models\AuditLog;
 use App\Models\ServiceRequest;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /** 24 soat o‘tgan ochiq so‘rovlarni yopadi (5 ta taklifda OfferService o‘zi yopadi). */
@@ -24,7 +23,8 @@ class CloseExpiredRequests extends Command
             ->with('buyer')->lazyById()->each(function (ServiceRequest $r) use ($notifier) {
                 try {
                     $buyer = $r->buyer;
-                    if ($buyer && Cache::add("request-remind:{$r->id}", 1, now()->addDay())) {
+                    // atomik: faqat birinchi jarayon ustunni NULL dan to‘ldiradi
+                    if ($buyer && ServiceRequest::whereKey($r->id)->whereNull('expiry_reminded_at')->update(['expiry_reminded_at' => now()])) {
                         $notifier->notify($buyer, 'request_expiring', ['number' => $r->number, 'url' => url("/sorov/{$r->id}/takliflar")]);
                     }
                 } catch (Throwable $e) {
