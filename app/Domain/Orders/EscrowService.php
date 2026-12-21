@@ -71,6 +71,7 @@ class EscrowService
             $this->ensure($order, $buyer, 'estimate_approval', $estimate->status === 'awaiting_confirmation', 'estimate.approve');
 
             $estimate->update(['status' => 'confirmed', 'confirmed_at' => now()]);
+            $order->update(['proposed_total_tiyin' => null]);
             $this->release($order, $order->stage('advance'));
             $production = $order->stage('production');
             if (! $production->funded_at) {
@@ -81,6 +82,65 @@ class EscrowService
 
             $this->progress($order);
         });
+    }
+
+    /**
+     * Usta smeta bosqichida yangi jami narx taklif qiladi (FUNC-09). To‘langan avans o‘zgarmaydi;
+     * xaridor qabul qilsa, faqat qolgan bosqichlar (ishlab chiqarish/o‘rnatish) qayta hisoblanadi.
+     */
+    public function proposeRevision(Order $order, User $seller, int $totalTiyin): void
+    {
+        DB::transaction(function () use ($order, $seller, $totalTiyin) {
+            $order = $this->lock($order);
+            if (! in_array('seller', $this->machine->roles($order, $seller), true) || ! $this->canRevise($order)) {
+                throw new OrderTransitionException('order.error.transition', $order->status, 'estimate.revise');
+            }
+            if ($totalTiyin === $order->total_tiyin || $totalTiyin <= (int) $order->stage('advance')->amount_tiyin) {
+                throw new OrderTransitionException('order.error.revision_total', $order->status, 'estimate.revise');
+            }
+            $order->update(['proposed_total_tiyin' => $totalTiyin]);
+            AuditLog::record('order.revision_proposed', $order, ['actor_id' => $seller->id, 'meta' => ['from' => $order->total_tiyin, 'to' => $totalTiyin]]);
+            $this->notifier->send($order->buyer, $order, 'revision_proposed', ['amount' => Money::format($totalTiyin, $order->buyer->locale)]);
+        });
+    }
+
+    /** Xaridor yangi narxni qabul qildi: qolgan summa avvalgi nisbatda ishlab chiqarish va o‘rnatishga bo‘linadi. */
+    public function acceptRevision(Order $order, User $buyer): void
+    {
+        DB::transaction(function () use ($order, $buyer) {
+            $order = $this->lock($order);
+            $this->ensure($order, $buyer, 'estimate_approval', $order->proposed_total_tiyin !== null && $this->canRevise($order), 'estimate.revision_accept');
+
+            $new = (int) $order->proposed_total_tiyin;
+            $rest = $new - (int) $order->stage('advance')->amount_tiyin;
+            /** @var array{int, int, int} $split */
+            $split = $order->split_bps;
+            $production = intdiv($rest * $split[1], $split[1] + $split[2]);
+            $order->stage('production')->update(['amount_tiyin' => $production]);
+            $order->stage('installation')->update(['amount_tiyin' => $rest - $production]);
+            $old = $order->total_tiyin;
+            $order->update(['total_tiyin' => $new, 'proposed_total_tiyin' => null]);
+            AuditLog::record('order.revised', $order, ['actor_id' => $buyer->id, 'meta' => ['from' => $old, 'to' => $new]]);
+            $this->notifier->send($order->seller->user, $order, 'revision_accepted');
+        });
+    }
+
+    public function declineRevision(Order $order, User $buyer): void
+    {
+        DB::transaction(function () use ($order, $buyer) {
+            $order = $this->lock($order);
+            $this->ensure($order, $buyer, 'estimate_approval', $order->proposed_total_tiyin !== null, 'estimate.revision_decline');
+            $order->update(['proposed_total_tiyin' => null]);
+            AuditLog::record('order.revision_declined', $order, ['actor_id' => $buyer->id]);
+            $this->notifier->send($order->seller->user, $order, 'revision_declined');
+        });
+    }
+
+    /** Smeta xaridor tasdig‘ida va qolgan bosqichlarga hali pul tushmagan bo‘lsagina narx o‘zgaradi. */
+    public function canRevise(Order $order): bool
+    {
+        return $order->status === 'estimate_approval' && $order->stage('estimate')->status === 'awaiting_confirmation'
+            && ! $order->stage('production')->funded_at && ! $order->stage('installation')->funded_at;
     }
 
     /** Xaridor smetani rad etdi: buyurtma bekor, escrowdagi pul to‘liq qaytariladi (ochiq savol 6). */

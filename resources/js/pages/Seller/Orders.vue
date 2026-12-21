@@ -34,6 +34,8 @@ interface Detail extends Card {
     photos: number;
     payout: number;
     commissionPct: string;
+    canRevise: boolean;
+    proposed: number | null;
     canIcan: boolean;
     icanSent: boolean;
     minPhotos: number;
@@ -69,6 +71,9 @@ const pickAct = (e: Event) => (form.act = (e.target as HTMLInputElement).files?.
 const errors = computed(() => Object.entries(form.errors).map(([, v]) => v));
 const submit = () => selectedId.value && form.post(`/usta/buyurtmalar/${selectedId.value}/yopish`, { forceFormData: true, preserveScroll: true, onSuccess: () => form.reset() });
 const selectedId = computed(() => props.selected?.id);
+const revision = useForm<{ price: number | null }>({ price: null });
+const revisionError = computed(() => Object.values(revision.errors)[0]);
+const revise = () => revision.post(`/usta/buyurtmalar/${selectedId.value}/narx`, { preserveScroll: true, onSuccess: () => revision.reset() });
 const ican = () => router.post(`/usta/buyurtmalar/${selectedId.value}/ican`, {}, { preserveScroll: true });
 const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
 </script>
@@ -178,6 +183,18 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
                         <p class="font-display text-[17px] font-extrabold" :class="selected.late ? 'text-danger' : 'text-warning'">{{ selected.due ?? '—' }}</p>
                     </div>
                 </div>
+
+                <form v-if="selected.canRevise" class="flex flex-col gap-2 border-t border-line-soft pt-4" @submit.prevent="revise">
+                    <b class="text-[15px]">{{ trans('seller.orders.revision_title') }}</b>
+                    <p v-if="selected.proposed" class="text-[13px] text-warning" role="status">{{ trans('seller.orders.revision_pending', { sum: money(selected.proposed, locale) }) }}</p>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="lbl">{{ trans('seller.orders.revision_price') }}</span>
+                        <input v-model.number="revision.price" type="number" inputmode="numeric" min="100000" step="1000" class="inp" required />
+                    </label>
+                    <span class="muted text-xs">{{ trans('seller.orders.revision_hint') }}</span>
+                    <span v-if="revisionError" class="text-[13px] text-danger" role="alert">{{ revisionError }}</span>
+                    <Button type="submit" variant="secondary" block :loading="revision.processing">{{ trans('seller.orders.revision_btn') }}</Button>
+                </form>
 
                 <Button v-if="selected.canIcan" variant="secondary" block icon="box" :disabled="selected.icanSent" @click="ican">
                     {{ trans(selected.icanSent ? 'seller.orders.ican_done' : 'seller.orders.ican') }}

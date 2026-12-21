@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Offers\OfferService;
+use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\OrderService;
 use App\Domain\Orders\OrderStateMachine;
 use App\Domain\Orders\OrderTransitionException;
@@ -279,5 +280,54 @@ describe('state machine', function () {
         expect($order->fresh()->closed_at)->not->toBeNull()
             ->and($order->stages()->pluck('status')->unique()->values()->all())->toBe(['confirmed'])
             ->and(AuditLog::where('event', 'order.transition')->where('subject_id', $order->id)->count())->toBe(7);
+    });
+});
+
+describe('price revision (FUNC-09)', function () {
+    function atEstimate(): Order
+    {
+        $order = makeOrder();
+        satisfyGuards($order, 'measuring');
+        test()->machine->transition($order, 'measuring', null);
+        test()->machine->transition($order, 'estimate_approval', test()->akmal->user);
+
+        return $order;
+    }
+
+    it('re-prices only the remaining stages and keeps the advance', function () {
+        $order = atEstimate();
+        $advance = (int) $order->stage('advance')->amount_tiyin;
+        $new = $order->total_tiyin + Money::fromSom(1_000_000);
+        $escrow = app(EscrowService::class);
+
+        $this->actingAs($this->akmal->user)->post("/usta/buyurtmalar/{$order->id}/narx", ['price' => $new / 100])->assertSessionHasNoErrors();
+        expect($order->fresh()->proposed_total_tiyin)->toBe($new)->and($order->fresh()->total_tiyin)->not->toBe($new);
+
+        // faqat xaridor qabul qila oladi
+        expect(fn () => $escrow->acceptRevision($order, $this->akmal->user))->toThrow(OrderTransitionException::class);
+
+        $this->actingAs($this->buyer)->post("/buyurtma/{$order->id}/smeta/narx-qabul")->assertSessionHasNoErrors();
+        $order->refresh();
+        expect($order->total_tiyin)->toBe($new)->and($order->proposed_total_tiyin)->toBeNull()
+            ->and((int) $order->stage('advance')->amount_tiyin)->toBe($advance)
+            ->and($order->stages()->whereIn('code', ['advance', 'production', 'installation'])->sum('amount_tiyin'))->toBe($new);
+    });
+
+    it('lets the buyer decline and refuses a total at or below the advance', function () {
+        $order = atEstimate();
+        $total = $order->total_tiyin;
+        $escrow = app(EscrowService::class);
+
+        expect(fn () => $escrow->proposeRevision($order, $this->akmal->user, (int) $order->stage('advance')->amount_tiyin))->toThrow(OrderTransitionException::class);
+
+        $escrow->proposeRevision($order, $this->akmal->user, $total + 100_000_00);
+        $escrow->declineRevision($order, $this->buyer);
+        expect($order->fresh()->proposed_total_tiyin)->toBeNull()->and($order->fresh()->total_tiyin)->toBe($total);
+    });
+
+    it('refuses a revision once the order moved past the estimate', function () {
+        $order = forceState(atEstimate(), 'production');
+
+        expect(fn () => app(EscrowService::class)->proposeRevision($order, $this->akmal->user, $order->total_tiyin + 100_000_00))->toThrow(OrderTransitionException::class);
     });
 });

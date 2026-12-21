@@ -89,6 +89,16 @@ class OrderController extends Controller
         return $this->act($request, $order, fn () => $escrow->rejectEstimate($order, $request->user(), $reason), 'order.done.rejected');
     }
 
+    public function acceptRevision(Request $request, Order $order, EscrowService $escrow): RedirectResponse
+    {
+        return $this->act($request, $order, fn () => $escrow->acceptRevision($order, $request->user()), 'order.done.revision_accepted');
+    }
+
+    public function declineRevision(Request $request, Order $order, EscrowService $escrow): RedirectResponse
+    {
+        return $this->act($request, $order, fn () => $escrow->declineRevision($order, $request->user()), 'order.done.revision_declined');
+    }
+
     public function cancel(Request $request, Order $order, EscrowService $escrow): RedirectResponse
     {
         return $this->act($request, $order, fn () => $escrow->cancelByBuyer($order, $request->user()), 'order.done.cancelled');

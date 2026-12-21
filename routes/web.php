@@ -85,6 +85,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/buyurtma/{order}/sharh', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('reviews.store');
     Route::middleware('throttle:20,1')->group(function () {
         Route::post('/buyurtma/{order}/smeta/tasdiq', [OrderController::class, 'approveEstimate'])->name('orders.estimate.approve');
+        Route::post('/buyurtma/{order}/smeta/narx-qabul', [OrderController::class, 'acceptRevision'])->name('orders.revision.accept');
+        Route::post('/buyurtma/{order}/smeta/narx-rad', [OrderController::class, 'declineRevision'])->name('orders.revision.decline');
         Route::post('/buyurtma/{order}/bekor', [OrderController::class, 'cancel'])->name('orders.cancel');
         Route::post('/buyurtma/{order}/smeta/rad', [OrderController::class, 'rejectEstimate'])->name('orders.estimate.reject');
         Route::post('/buyurtma/{order}/bosqich/{stage:code}/tasdiq', [OrderController::class, 'confirmStage'])->scopeBindings()->name('orders.stage.confirm');
@@ -108,6 +110,7 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::delete('/takliflar/{offer}', [OfferController::class, 'withdraw'])->middleware('throttle:20,1')->name('offers.withdraw');
     Route::get('/buyurtmalar', [SellerOrderController::class, 'index'])->name('orders');
     Route::post('/buyurtmalar/{order}/yopish', [SellerOrderController::class, 'submit'])->middleware('throttle:20,1')->name('orders.submit');
+    Route::post('/buyurtmalar/{order}/narx', [SellerOrderController::class, 'revise'])->middleware('throttle:20,1')->name('orders.revise');
     Route::post('/buyurtmalar/{order}/ican', [SellerOrderController::class, 'ican'])->middleware('throttle:20,1')->name('orders.ican');
     Route::get('/hisobotlar', [SellerReportController::class, 'show'])->name('reports');
     Route::get('/hisobotlar/eksport.csv', [SellerReportController::class, 'csv'])->middleware('throttle:10,1')->name('reports.csv');

@@ -1335,5 +1335,21 @@
     "offer.s6.t": "6. Ответственность",
     "offer.s6.b": "Платформа предоставляет эскроу и порядок разрешения споров для исполнения договорённостей между сторонами. Платформа не гарантирует качество и сроки работ мастера, но средства покупателя защищены в рамках порядка разрешения споров.",
     "calc.fixed": "«:name» должно быть в пределах :min–:max мм — значение исправлено.",
-    "request.send_hint": "Чтобы отправить, сначала подтвердите телефон."
+    "request.send_hint": "Чтобы отправить, сначала подтвердите телефон.",
+    "notify.revision_proposed": "UstaMebel: #:number — мастер предложил новую цену: :amount. Посмотрите: :url",
+    "notify.revision_accepted": "UstaMebel: #:number — покупатель принял новую цену. :url",
+    "notify.revision_declined": "UstaMebel: #:number — покупатель отклонил новую цену, действует прежняя. :url",
+    "order.done.revision_accepted": "Новая цена принята",
+    "order.done.revision_declined": "Новая цена отклонена",
+    "order.error.revision_total": "Новая цена должна быть выше аванса и отличаться от прежней.",
+    "seller.orders.revision_sent": "Новая цена отправлена покупателю",
+    "seller.orders.revision_title": "Изменить цену",
+    "seller.orders.revision_hint": "Аванс не меняется — новая цена касается только оставшихся этапов. Нужно согласие покупателя.",
+    "seller.orders.revision_price": "Новая общая цена, сум",
+    "seller.orders.revision_btn": "Отправить цену",
+    "seller.orders.revision_pending": "Новая цена ждёт ответа покупателя: :sum",
+    "track.revision_title": "Мастер предложил новую цену: :sum",
+    "track.revision_text": "Аванс не меняется. Если примете, пересчитаются только суммы производства и установки.",
+    "track.revision_accept": "Принять новую цену",
+    "track.revision_decline": "Отклонить"
 }

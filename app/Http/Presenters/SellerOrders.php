@@ -4,6 +4,7 @@ namespace App\Http\Presenters;
 
 use App\Domain\Ledger\Ledger;
 use App\Domain\Ledger\LedgerAccount;
+use App\Domain\Orders\EscrowService;
 use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\OrderStage;
@@ -91,6 +92,8 @@ class SellerOrders
             'photos' => $stage ? $stage->evidence()->where('kind', 'photo')->count() : 0,
             'payout' => $stage ? (int) $stage->amount_tiyin - $fee : 0,
             'commissionPct' => rtrim(rtrim(number_format($o->commission_bps / 100, 1, '.', ''), '0'), '.'),
+            'canRevise' => app(EscrowService::class)->canRevise($o),
+            'proposed' => $o->proposed_total_tiyin,
             'canIcan' => $o->status === 'production',
             'icanSent' => $exported,
             'minPhotos' => self::MIN_PHOTOS,

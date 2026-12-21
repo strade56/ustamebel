@@ -70,6 +70,14 @@ const more = computed(() => photos.value.length - shown.value.length);
                 </Button>
             </template>
             <template v-else-if="focus.kind === 'estimate'">
+                <div v-if="order.actions.revision" class="flex w-full flex-col gap-2 rounded-btn bg-sand p-3" role="status">
+                    <b class="text-sm">{{ trans('track.revision_title', { sum: sum(order.actions.revision) }) }}</b>
+                    <span class="muted text-[13px]">{{ trans('track.revision_text') }}</span>
+                    <div class="flex gap-2">
+                        <Button size="sm" :loading="busy" @click="post(`${base}/smeta/narx-qabul`)">{{ trans('track.revision_accept') }}</Button>
+                        <Button size="sm" variant="secondary" :disabled="busy" @click="post(`${base}/smeta/narx-rad`)">{{ trans('track.revision_decline') }}</Button>
+                    </div>
+                </div>
                 <Button :block="!desktop" icon="check" :loading="busy" :class="desktop && 'h-[52px] px-7'" @click="post(`${base}/smeta/tasdiq`)">
                     {{ trans('track.estimate_approve') }}
                 </Button>

@@ -90,6 +90,7 @@ class OrderPage
             ])->values(),
             'actions' => [
                 'pay' => $isBuyer && $payable ? $payable->code : null,
+                'revision' => $isBuyer && $order->proposed_total_tiyin !== null && $order->status === 'estimate_approval' ? $order->proposed_total_tiyin : null,
                 'approveEstimate' => $isBuyer && $order->status === 'estimate_approval' && $stages['estimate']->status === 'awaiting_confirmation',
                 'confirm' => $isBuyer ? match (true) {
                     $order->status === 'production' && $stages['production']->status === 'awaiting_confirmation' => 'production',

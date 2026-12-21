@@ -1335,5 +1335,21 @@
     "offer.s6.t": "6. Mas’uliyat",
     "offer.s6.b": "Platforma tomonlar o‘rtasidagi kelishuv ijrosi uchun escrow va nizo hal qilish vositalarini taqdim etadi. Ustaning ish sifati va muddatiga platforma kafolat bermaydi, lekin nizo tartibi doirasida xaridor mablag‘i himoyalanadi.",
     "calc.fixed": "«:name» :min–:max mm oralig‘ida bo‘lishi kerak — qiymat to‘g‘rilandi.",
-    "request.send_hint": "Yuborish uchun avval telefonni tasdiqlang."
+    "request.send_hint": "Yuborish uchun avval telefonni tasdiqlang.",
+    "notify.revision_proposed": "UstaMebel: #:number — usta yangi narx taklif qildi: :amount. Ko‘rib chiqing: :url",
+    "notify.revision_accepted": "UstaMebel: #:number — xaridor yangi narxni qabul qildi. :url",
+    "notify.revision_declined": "UstaMebel: #:number — xaridor yangi narxni rad etdi, avvalgi narx amalda. :url",
+    "order.done.revision_accepted": "Yangi narx qabul qilindi",
+    "order.done.revision_declined": "Yangi narx rad etildi",
+    "order.error.revision_total": "Yangi narx avansdan yuqori va avvalgisidan farqli bo‘lishi kerak.",
+    "seller.orders.revision_sent": "Yangi narx xaridorga yuborildi",
+    "seller.orders.revision_title": "Narxni o‘zgartirish",
+    "seller.orders.revision_hint": "Avans o‘zgarmaydi — yangi narx faqat qolgan bosqichlarga qo‘llanadi. Xaridor qabul qilishi kerak.",
+    "seller.orders.revision_price": "Yangi jami narx, so‘m",
+    "seller.orders.revision_btn": "Narxni yuborish",
+    "seller.orders.revision_pending": "Yangi narx xaridor javobini kutmoqda: :sum",
+    "track.revision_title": "Usta yangi narx taklif qildi: :sum",
+    "track.revision_text": "Avans o‘zgarmaydi. Qabul qilsangiz, faqat ishlab chiqarish va o‘rnatish summalari qayta hisoblanadi.",
+    "track.revision_accept": "Yangi narxni qabul qilish",
+    "track.revision_decline": "Rad etish"
 }

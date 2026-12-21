@@ -1335,5 +1335,21 @@
     "offer.s6.t": "6. Масъулият",
     "offer.s6.b": "Платформа томонлар ўртасидаги келишув ижроси учун эскроу ва низо ҳал қилиш воситаларини тақдим этади. Устанинг иш сифати ва муддатига платформа кафолат бермайди, лекин низо тартиби доирасида харидор маблағи ҳимояланади.",
     "calc.fixed": "«:name» :min–:max мм оралиғида бўлиши керак — қиймат тўғриланди.",
-    "request.send_hint": "Юбориш учун аввал телефонни тасдиқланг."
+    "request.send_hint": "Юбориш учун аввал телефонни тасдиқланг.",
+    "notify.revision_proposed": "UstaMebel: #:number — уста янги нарх таклиф қилди: :amount. Кўриб чиқинг: :url",
+    "notify.revision_accepted": "UstaMebel: #:number — харидор янги нархни қабул қилди. :url",
+    "notify.revision_declined": "UstaMebel: #:number — харидор янги нархни рад этди, аввалги нарх амалда. :url",
+    "order.done.revision_accepted": "Янги нарх қабул қилинди",
+    "order.done.revision_declined": "Янги нарх рад этилди",
+    "order.error.revision_total": "Янги нарх авансдан юқори ва аввалгисидан фарқли бўлиши керак.",
+    "seller.orders.revision_sent": "Янги нарх харидорга юборилди",
+    "seller.orders.revision_title": "Нархни ўзгартириш",
+    "seller.orders.revision_hint": "Аванс ўзгармайди — янги нарх фақат қолган босқичларга қўлланади. Харидор қабул қилиши керак.",
+    "seller.orders.revision_price": "Янги жами нарх, сўм",
+    "seller.orders.revision_btn": "Нархни юбориш",
+    "seller.orders.revision_pending": "Янги нарх харидор жавобини кутмоқда: :sum",
+    "track.revision_title": "Уста янги нарх таклиф қилди: :sum",
+    "track.revision_text": "Аванс ўзгармайди. Қабул қилсангиз, фақат ишлаб чиқариш ва ўрнатиш суммалари қайта ҳисобланади.",
+    "track.revision_accept": "Янги нархни қабул қилиш",
+    "track.revision_decline": "Рад этиш"
 }

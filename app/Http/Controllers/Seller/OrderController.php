@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Presenters\SellerOrders;
 use App\Models\AuditLog;
 use App\Models\Order;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -52,6 +53,20 @@ class OrderController extends Controller
         }
 
         return to_route('seller.orders', ['buyurtma' => $order->id])->with('status', __('seller.orders.submitted'));
+    }
+
+    /** Smeta bosqichida yangi jami narx (so‘mda) taklif qilish — xaridor qabul qilishi kerak (FUNC-09). */
+    public function revise(Request $request, Order $order, EscrowService $escrow): RedirectResponse
+    {
+        $this->own($request, $order);
+        $data = $request->validate(['price' => ['required', 'integer', 'min:100000', 'max:2000000000']]);
+        try {
+            $escrow->proposeRevision($order, $request->user(), Money::fromSom((int) $data['price']));
+        } catch (OrderTransitionException $e) {
+            return back()->withErrors(['order' => __($e->key)]);
+        }
+
+        return back()->with('status', __('seller.orders.revision_sent'));
     }
 
     public function ican(Request $request, Order $order, CuttingMapExporter $exporter): RedirectResponse
