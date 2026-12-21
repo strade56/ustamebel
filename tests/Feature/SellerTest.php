@@ -4,12 +4,15 @@ use App\Domain\Ledger\Ledger;
 use App\Domain\Ledger\LedgerException;
 use App\Domain\Offers\LeadPricing;
 use App\Domain\Offers\OfferService;
+use App\Domain\Orders\OrderNotifier;
 use App\Jobs\NotifySellersOfRequest;
+use App\Jobs\SendOrderNotification;
 use App\Models\AuditLog;
 use App\Models\District;
 use App\Models\FurnitureType;
 use App\Models\Lead;
 use App\Models\Offer;
+use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Payout;
 use App\Models\Plan;
@@ -24,6 +27,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -394,6 +398,16 @@ describe('telegram and timer', function () {
         $this->artisan('requests:close');
 
         expect(ServiceRequest::where('status', 'open')->where('closes_at', '<=', now())->count())->toBe(0);
+    });
+
+    it('queues order notifications instead of sending inline (ARCH-08)', function () {
+        Queue::fake();
+        $order = new Order;
+        $order->id = 99;
+
+        app(OrderNotifier::class)->send(User::first(), $order, 'late');
+
+        Queue::assertPushed(SendOrderNotification::class, fn ($j) => $j->orderId === $order->id && $j->key === 'late');
     });
 
     it('reminds the buyer once when an offered request is about to expire', function () {

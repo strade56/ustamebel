@@ -21,6 +21,8 @@ Postgres kerak bo‘lsa: `docker compose up -d` (pgsql + redis), `.env.example` 
 
 Rejalashtirilgan vazifalar (taymerlar, kunlik yechish) uchun scheduler ishlashi kerak: `php artisan schedule:work`.
 
+Bildirishnomalar (Telegram/SMS) navbat orqali ketadi (`QUEUE_CONNECTION=database`), shuning uchun alohida jarayon kerak: `php artisan queue:work --tries=1`.
+
 ## Demo hisoblar (seed)
 
 Kirish — telefon + SMS kodi. `SMS_DRIVER=log` da kod `storage/logs/laravel.log` ga yoziladi.
