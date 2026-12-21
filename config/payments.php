@@ -11,6 +11,7 @@ return [
         'key' => env('PAYME_KEY'),
         'checkout_url' => env('PAYME_CHECKOUT_URL', 'https://checkout.paycom.uz'),
         'account_field' => 'payment_id',
+        'allowed_ips' => env('PAYME_ALLOWED_IPS'), // vergul bilan; bo‘sh = tekshirilmaydi
         'timeout_ms' => 43_200_000, // 12 soat — keyin holat -1, sabab 4
     ],
 
@@ -18,6 +19,7 @@ return [
         'service_id' => env('CLICK_SERVICE_ID'),
         'merchant_id' => env('CLICK_MERCHANT_ID'),
         'secret_key' => env('CLICK_SECRET_KEY'),
+        'allowed_ips' => env('CLICK_ALLOWED_IPS'),
         'pay_url' => 'https://my.click.uz/services/pay',
         // Qaytarish (Merchant API): rasmiy hujjat bilan tasdiqlanmaguncha o‘chiq (ClickRefundProvider izohiga qarang)
         'api_url' => env('CLICK_API_URL', 'https://api.click.uz/v2/merchant'),

@@ -147,9 +147,9 @@ Route::middleware(['auth', 'role:measurer'])->prefix('olchovchi')->name('measure
 });
 
 // To‘lov provayderlari: CSRF’siz, imzo/Basic auth bilan (Webhooks\*)
-Route::post('/webhooks/payme', PaymeController::class)->middleware('throttle:600,1')->name('webhooks.payme');
-Route::post('/webhooks/click/prepare', [ClickController::class, 'prepare'])->middleware('throttle:600,1')->name('webhooks.click.prepare');
-Route::post('/webhooks/click/complete', [ClickController::class, 'complete'])->middleware('throttle:600,1')->name('webhooks.click.complete');
+Route::post('/webhooks/payme', PaymeController::class)->middleware(['webhook.ip:payme', 'throttle:600,1'])->name('webhooks.payme');
+Route::post('/webhooks/click/prepare', [ClickController::class, 'prepare'])->middleware(['webhook.ip:click', 'throttle:600,1'])->name('webhooks.click.prepare');
+Route::post('/webhooks/click/complete', [ClickController::class, 'complete'])->middleware(['webhook.ip:click', 'throttle:600,1'])->name('webhooks.click.complete');
 Route::post('/webhooks/telegram', [TelegramController::class, 'webhook'])->middleware('throttle:120,1')->name('webhooks.telegram');
 
 Route::post('/til/{locale}', function (Request $request, string $locale) {

@@ -331,3 +331,11 @@ describe('payments:reconcile', function () {
         expect($stale->refresh()->status)->toBe('cancelled');
     });
 });
+
+it('rejects webhooks from IPs outside the configured allowlist (SEC-17)', function () {
+    config(['payments.payme.allowed_ips' => '203.0.113.0/24', 'payments.click.allowed_ips' => '203.0.113.7']);
+
+    $this->postJson('/webhooks/payme', [])->assertForbidden();
+    $this->post('/webhooks/click/prepare', [])->assertForbidden();
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->postJson('/webhooks/payme', [])->assertOk(); // ruxsat etilgan IP: Payme xatosi (200 + JSON-RPC)
+});
