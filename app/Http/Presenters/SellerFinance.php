@@ -26,12 +26,14 @@ class SellerFinance
         $open = $orders->whereNotIn('status', ['closed', 'cancelled']);
         $escrow = LedgerAccount::whereIn('code', $open->map(fn (Order $o) => Ledger::escrow($o->id))->all())->sum('balance_tiyin');
 
-        // shortcut: ustaning barcha o‘tkazmalari xotirada yig‘iladi; hajm oshganda ledger yozuvlaridan oylik agregat
-        $released = AuditLog::where('event', 'order.stage_released')->where('subject_type', (new Order)->getMorphClass())
-            ->whereIn('subject_id', $orders->pluck('id'))->latest('id')->get();
-        $net = fn ($from, $to) => (int) $released->filter(fn (AuditLog $a) => $a->created_at >= $from && $a->created_at < $to)
-            ->sum(fn (AuditLog $a) => (int) $a->meta['amount'] - (int) $a->meta['fee']);
+        // Faqat ro‘yxat uchun oxirgi 20 ta; oylik summa uchun esa faqat o‘tgan oydan beri yozuvlar (ARCH-14)
+        $base = AuditLog::where('event', 'order.stage_released')->where('subject_type', (new Order)->getMorphClass())
+            ->whereIn('subject_id', $orders->pluck('id'));
+        $released = (clone $base)->latest('id')->limit(20)->get();
         $month = now()->startOfMonth();
+        $recent = (clone $base)->where('created_at', '>=', $month->copy()->subMonth())->get(['created_at', 'meta']);
+        $net = fn ($from, $to) => (int) $recent->filter(fn (AuditLog $a) => $a->created_at >= $from && $a->created_at < $to)
+            ->sum(fn (AuditLog $a) => (int) $a->meta['amount'] - (int) $a->meta['fee']);
         $paid = $net($month, $month->copy()->addMonth());
         $prev = $net($month->copy()->subMonth(), $month);
 

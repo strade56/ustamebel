@@ -113,23 +113,17 @@ class AdminFinance
     }
 
     /**
-     * Oxirgi 6 oy daromadi. shortcut: yozuvlar xotirada oylarga bo‘linadi; hajm oshganda SQL agregat.
+     * Oxirgi 6 oy daromadi: har oy uchun ledger'dan SQL yig‘indi (6 ta kichik so‘rov).
      *
      * @return list<array{label: string, amount: int}>
      */
     private function months(): array
     {
         $start = now()->startOfMonth()->subMonths(5);
-        $entries = LedgerEntry::query()->join('ledger_accounts', 'ledger_accounts.id', '=', 'ledger_entries.ledger_account_id')
-            ->whereIn('ledger_accounts.code', array_values(self::SOURCES))->where('ledger_entries.side', Ledger::CREDIT)
-            ->where('ledger_entries.created_at', '>=', $start)->get(['ledger_entries.amount_tiyin', 'ledger_entries.created_at']);
         $out = [];
         for ($i = 0; $i < 6; $i++) {
             $m = $start->copy()->addMonths($i);
-            $out[] = [
-                'label' => (string) $m->month,
-                'amount' => (int) $entries->filter(fn ($e) => Carbon::parse($e->created_at)->between($m, $m->copy()->endOfMonth()))->sum('amount_tiyin'),
-            ];
+            $out[] = ['label' => (string) $m->month, 'amount' => array_sum($this->revenue($m, $m->copy()->addMonth()))];
         }
 
         return $out;

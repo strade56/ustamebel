@@ -6,6 +6,7 @@ use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\OrderService;
 use App\Domain\Orders\OrderTransitionException;
 use App\Domain\Payments\PaymentService;
+use App\Http\Presenters\AdminFinance;
 use App\Models\AuditLog;
 use App\Models\Dispute;
 use App\Models\Offer;
@@ -123,6 +124,8 @@ it('reports platform revenue from the ledger and exports xlsx', function () {
     expect($fee)->toBeGreaterThan(0);
 
     $this->actingAs($this->mod)->get('/admin/moliya?davr=year')->assertInertia(fn ($p) => $p->component('Admin/Finance')->where('revenue.commission', $fee)->where('total', $fee + $p->toArray()['props']['revenue']['subscriptions'] + $p->toArray()['props']['revenue']['leads']));
+    $year = app(AdminFinance::class)->build('year');
+    expect($year['months'][5]['amount'])->toBe($year['total']); // oylik grafik ledger yig‘indisi (ARCH-14)
     $res = $this->actingAs($this->mod)->get('/admin/moliya/eksport.xlsx?davr=year')->assertOk();
     expect($res->headers->get('Content-Disposition'))->toContain('.xlsx');
 });
