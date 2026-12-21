@@ -4,6 +4,7 @@ use App\Domain\Ledger\Ledger;
 use App\Domain\Orders\DisputeService;
 use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\OrderService;
+use App\Domain\Orders\OrderTransitionException;
 use App\Domain\Payments\PaymentService;
 use App\Models\AuditLog;
 use App\Models\Dispute;
@@ -234,4 +235,22 @@ it('filters the masters list to those with an approved certificate', function ()
 
     $ids = fn (string $q) => collect($this->get('/ustalar'.$q)->viewData('page')['props']['masters'])->pluck('id');
     expect($ids('')->count())->toBeGreaterThan(1)->and($ids('?sertifikat=1')->all())->toBe([$akmal->id]);
+});
+
+it('blocks a moderator who is a party to the dispute and a quick re-open after it closed', function () {
+    $d = adDispute($this);
+    $order = $d->order;
+    $service = app(DisputeService::class);
+
+    // Moderator xaridorning o‘zi bo‘lsa — qaror ham, muddatni uzaytirish ham taqiqlanadi
+    $buyerMod = $order->buyer;
+    expect(fn () => $service->resolve($d, $buyerMod, 'release', null, 'O‘zimga qaror'))->toThrow(OrderTransitionException::class)
+        ->and(fn () => $service->extend($d, $buyerMod))->toThrow(OrderTransitionException::class)
+        ->and($d->fresh()->status)->not->toBe('resolved');
+
+    // Nizo kelishib yopilgach, 24 soat ichida qayta ochib bo‘lmaydi
+    $service->withdraw($d, $order->buyer);
+    expect(fn () => $service->open($order->refresh(), $order->buyer, ['quality'], 'Yana nizo ochaman'))->toThrow(OrderTransitionException::class);
+    $this->travel(25)->hours();
+    expect($service->open($order->refresh(), $order->buyer, ['quality'], 'Endi ochaman, muddat o‘tdi')->exists)->toBeTrue()->and($order->fresh()->status)->toBe('disputed');
 });

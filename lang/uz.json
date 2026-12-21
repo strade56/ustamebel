@@ -1318,5 +1318,7 @@
     "consent.body": "UstaMebel buyurtmani rasmiylashtirish uchun ismingiz, telefon raqamingiz va manzilingizni qayta ishlaydi hamda ularni faqat tanlangan usta bilan bo‘lishadi. Davom etish uchun rozilik bering.",
     "consent.accept": "Roziman",
     "consent.decline": "Rad etib chiqish",
-    "order.error.price_changed": "Usta taklif narxini o‘zgartirdi. Sahifani yangilab, yangi narxni ko‘ring."
+    "order.error.price_changed": "Usta taklif narxini o‘zgartirdi. Sahifani yangilab, yangi narxni ko‘ring.",
+    "dispute.error.cooldown": "Oldingi nizo yopilganidan keyin 24 soat o‘tmaguncha yangi nizo ochib bo‘lmaydi.",
+    "dispute.error.party": "Siz bu buyurtmada tarafsiz — nizo bo‘yicha qaror chiqara olmaysiz."
 }

@@ -16,6 +16,8 @@ class DisputeService
 {
     public const SLA_HOURS = 48;
 
+    public const COOLDOWN_HOURS = 24;
+
     public function __construct(private OrderStateMachine $machine, private Ledger $ledger, private OrderNotifier $notifier, private EscrowService $escrow, private RefundService $refunds) {}
 
     /**
@@ -24,6 +26,11 @@ class DisputeService
      */
     public function open(Order $order, User $user, array $reasons, string $description, array $files = []): Dispute
     {
+        // Suiiste'molga qarshi: oldingi nizo yopilganidan keyin 24 soat qayta ochib bo‘lmaydi
+        if ($order->disputes()->where('resolved_at', '>', now()->subHours(self::COOLDOWN_HOURS))->exists()) {
+            throw new OrderTransitionException('dispute.error.cooldown', $order->status, 'dispute');
+        }
+
         return DB::transaction(function () use ($order, $user, $reasons, $description, $files) {
             $this->machine->transition($order, 'disputed', $user, 'dispute');
 
@@ -64,6 +71,7 @@ class DisputeService
         DB::transaction(function () use ($dispute, $moderator, $decision, $buyerTiyin, $justification) {
             $dispute = Dispute::whereKey($dispute->id)->lockForUpdate()->firstOrFail();
             $order = $dispute->order()->firstOrFail();
+            $this->assertNotParty($order, $moderator);
             if ($dispute->status === 'resolved' || $order->status !== 'disputed') {
                 throw new OrderTransitionException('order.error.transition', $order->status, 'dispute.resolve');
             }
@@ -104,6 +112,7 @@ class DisputeService
     /** Qaror muddatini 24 soatga uzaytirish. */
     public function extend(Dispute $dispute, User $moderator): void
     {
+        $this->assertNotParty($dispute->order, $moderator);
         if ($dispute->status === 'resolved') {
             throw new OrderTransitionException('order.error.transition', 'disputed', 'dispute.extend');
         }
@@ -125,6 +134,14 @@ class DisputeService
             AuditLog::record('dispute.withdrawn', $dispute, ['actor_id' => $buyer->id]);
             $this->notifier->send($order->seller->user, $order, 'dispute_withdrawn', ['dispute' => (string) $dispute->number]);
         });
+    }
+
+    /** Moderator o‘zi taraf bo‘lgan nizoda qaror chiqara olmaydi (manfaatlar to‘qnashuvi). */
+    private function assertNotParty(Order $order, User $moderator): void
+    {
+        if ($moderator->id === $order->buyer_id || $moderator->id === $order->seller->user_id) {
+            throw new OrderTransitionException('dispute.error.party', $order->status, 'dispute.moderate');
+        }
     }
 
     /** @param list<UploadedFile> $files */
