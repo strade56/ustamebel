@@ -22,6 +22,7 @@ use App\Services\Telegram\TelegramNotifier;
 use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -303,13 +304,21 @@ describe('telegram and timer', function () {
         $redirect = $this->actingAs($this->akmal->user)->get('/usta/telegram/ulash')->headers->get('Location');
         expect($redirect)->toStartWith('https://t.me/ustamebel_bot?start=');
         $token = substr($redirect, strrpos($redirect, '=') + 1);
-        $update = ['message' => ['chat' => ['id' => 777], 'text' => "/start {$token}"]];
+        $update = ['message' => ['chat' => ['id' => 777, 'type' => 'private'], 'text' => "/start {$token}"]];
 
         $this->postJson('/webhooks/telegram', $update, ['X-Telegram-Bot-Api-Secret-Token' => 'wrong'])->assertForbidden();
         $this->postJson('/webhooks/telegram', $update, ['X-Telegram-Bot-Api-Secret-Token' => 'sekret'])->assertOk();
         $this->postJson('/webhooks/telegram', $update, ['X-Telegram-Bot-Api-Secret-Token' => 'sekret'])->assertOk(); // token bir martalik
 
         expect($this->akmal->user->fresh()->telegram_chat_id)->toBe('777')->and($this->telegram->sent)->toHaveCount(1);
+
+        // Guruh chati bog‘lanmaydi; band chat (777) boshqa hisobga o‘tmaydi (SEC-20)
+        $buyer = User::firstWhere('phone', '998934562108');
+        foreach ([['id' => -100, 'type' => 'group'], ['id' => 777, 'type' => 'private']] as $i => $chat) {
+            Cache::put("tg-link:tok{$i}".str_repeat('a', 28), $buyer->id, 60);
+            $this->postJson('/webhooks/telegram', ['message' => ['chat' => $chat, 'text' => "/start tok{$i}".str_repeat('a', 28)]], ['X-Telegram-Bot-Api-Secret-Token' => 'sekret'])->assertOk();
+            expect($buyer->fresh()->telegram_chat_id)->toBeNull();
+        }
     });
 
     it('tells the seller when the bot is not configured', function () {
