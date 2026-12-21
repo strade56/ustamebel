@@ -4,7 +4,6 @@ namespace App\Services\Auth;
 
 use App\Models\SmsCode;
 use App\Services\Sms\SmsSender;
-use Illuminate\Support\Facades\Hash;
 
 class SmsCodeService
 {
@@ -33,7 +32,7 @@ class SmsCodeService
         $code = (string) random_int(100000, 999999);
         SmsCode::create([
             'phone' => $phone,
-            'code_hash' => Hash::make($code),
+            'code_hash' => $this->digest($phone, $code),
             'expires_at' => now()->addMinutes(self::TTL_MINUTES),
         ]);
         $this->sms->send($phone, __('auth.sms_text', ['code' => $code]));
@@ -51,11 +50,17 @@ class SmsCodeService
         if (SmsCode::whereKey($row->id)->where('attempts', '<', self::MAX_ATTEMPTS)->increment('attempts') === 0) {
             return false;
         }
-        if (! Hash::check($code, $row->code_hash)) {
+        if (! hash_equals($row->code_hash, $this->digest($phone, $code))) {
             return false;
         }
 
         // Atomik: bir xil to‘g‘ri kod bilan parallel so‘rovlardan faqat bittasi o‘tadi
         return SmsCode::whereKey($row->id)->whereNull('used_at')->update(['used_at' => now()]) === 1;
+    }
+
+    /** HMAC (ilova kaliti + telefon): bazadan o‘g‘irlangan xeshni oflayn terib bo‘lmaydi. */
+    private function digest(string $phone, string $code): string
+    {
+        return hash_hmac('sha256', $phone.':'.$code, (string) config('app.key'));
     }
 }
