@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import AppHeader from '@/components/AppHeader.vue';
 import PageBar from '@/components/PageBar.vue';
 import WardrobeSketch from '@/components/WardrobeSketch.vue';
@@ -17,6 +17,19 @@ const materials = computed(() => Object.keys(props.formula.materials));
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Number(v) || min));
 // Mobilda o‘lcham qo‘lda kiritiladi — chegaradan chiqsa narx chegaraviy qiymat bilan ko‘rsatiladi, server baribir tekshiradi
 const safe = computed(() => ({ ...form.data(), w: clamp(form.w, 1000, 4000), h: clamp(form.h, 1800, 3000), d: clamp(form.d, 350, 900) }));
+// Chegaradan chiqqan o‘lcham blur da to‘g‘rilanadi va foydalanuvchiga aytiladi (UX-09)
+const LIMITS = { w: [1000, 4000], h: [1800, 3000], d: [350, 900] } as const;
+const fixedNote = ref('');
+const fix = () => {
+    const notes: string[] = [];
+    for (const k of ['w', 'h', 'd'] as const) {
+        const [min, max] = LIMITS[k];
+        const v = clamp(form[k], min, max);
+        if (v !== form[k]) notes.push(trans('calc.fixed', { name: trans(`calc.${{ w: 'width', h: 'height', d: 'depth' }[k]}`), min: String(min), max: String(max) }));
+        form[k] = v;
+    }
+    fixedNote.value = notes.join(' ');
+};
 const range = computed(() => estimate(safe.value, props.formula));
 const price = computed(() => moneyRange(range.value.low, range.value.high, locale.value));
 const facade = computed(() => FACADES[form.color]);
@@ -40,18 +53,19 @@ const err = computed(() => Object.values(form.errors)[0]);
                 <div class="grid grid-cols-3 gap-2.5">
                     <label class="flex flex-col gap-1.5">
                         <span class="lbl">{{ trans('calc.width') }}</span>
-                        <input v-model.number="form.w" class="inp px-2.5" inputmode="numeric" :aria-invalid="!!form.errors.w || undefined" />
+                        <input v-model.number="form.w" class="inp px-2.5" inputmode="numeric" @blur="fix" :aria-invalid="!!form.errors.w || undefined" />
                     </label>
                     <label class="flex flex-col gap-1.5">
                         <span class="lbl">{{ trans('calc.height') }}</span>
-                        <input v-model.number="form.h" class="inp px-2.5" inputmode="numeric" :aria-invalid="!!form.errors.h || undefined" />
+                        <input v-model.number="form.h" class="inp px-2.5" inputmode="numeric" @blur="fix" :aria-invalid="!!form.errors.h || undefined" />
                     </label>
                     <label class="flex flex-col gap-1.5">
                         <span class="lbl">{{ trans('calc.depth') }}</span>
-                        <input v-model.number="form.d" class="inp px-2.5" inputmode="numeric" :aria-invalid="!!form.errors.d || undefined" />
+                        <input v-model.number="form.d" class="inp px-2.5" inputmode="numeric" @blur="fix" :aria-invalid="!!form.errors.d || undefined" />
                     </label>
                 </div>
                 <span class="muted -mt-2.5 text-xs">{{ trans('calc.mm_hint') }}</span>
+                <p v-if="fixedNote" class="-mt-2.5 text-xs text-danger" role="status">{{ fixedNote }}</p>
                 <fieldset class="flex flex-col gap-2">
                     <legend class="lbl mb-2">{{ trans('calc.doors') }}</legend>
                     <div class="grid grid-cols-3 gap-2">

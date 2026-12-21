@@ -248,6 +248,7 @@ const dow = (n: number) => trans(`date.dow_short.${n}`);
                 <button type="submit" class="btn btn-p w-full" :aria-busy="form.processing || undefined" :disabled="form.processing || (!user && !smsPhone)">
                     {{ trans('request.submit') }}
                 </button>
+                <span v-if="!user && !smsPhone" class="text-center text-xs text-danger" role="status">{{ trans('request.send_hint') }}</span>
                 <span class="muted text-center text-xs">{{ trans('auth.privacy') }}</span>
             </div>
         </form>

@@ -1333,5 +1333,7 @@
     "offer.s5.t": "5. Shaxsiy ma’lumotlar",
     "offer.s5.b": "Telefon raqami va buyurtma ma’lumotlari faqat xizmatni ko‘rsatish uchun ishlatiladi. Hujjatlar va manzil ruxsatsiz shaxslarga ko‘rsatilmaydi. Ma’lumotlarni o‘chirishni hisob sozlamalaridan so‘rash mumkin.",
     "offer.s6.t": "6. Mas’uliyat",
-    "offer.s6.b": "Platforma tomonlar o‘rtasidagi kelishuv ijrosi uchun escrow va nizo hal qilish vositalarini taqdim etadi. Ustaning ish sifati va muddatiga platforma kafolat bermaydi, lekin nizo tartibi doirasida xaridor mablag‘i himoyalanadi."
+    "offer.s6.b": "Platforma tomonlar o‘rtasidagi kelishuv ijrosi uchun escrow va nizo hal qilish vositalarini taqdim etadi. Ustaning ish sifati va muddatiga platforma kafolat bermaydi, lekin nizo tartibi doirasida xaridor mablag‘i himoyalanadi.",
+    "calc.fixed": "«:name» :min–:max mm oralig‘ida bo‘lishi kerak — qiymat to‘g‘rilandi.",
+    "request.send_hint": "Yuborish uchun avval telefonni tasdiqlang."
 }
