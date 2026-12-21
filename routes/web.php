@@ -193,6 +193,6 @@ Route::middleware(['auth', 'role:moderator|admin', 'staff2fa'])->prefix('admin')
     Route::post('/qaytarishlar/{refund}/qayta', [AdminRefundController::class, 'retry'])->middleware('throttle:30,1')->name('refunds.retry');
     Route::get('/moliya', [AdminFinanceController::class, 'index'])->name('finance');
     Route::get('/moliya/eksport.xlsx', [AdminFinanceController::class, 'export'])->middleware('throttle:10,1')->name('finance.export');
-    Route::get('/sozlamalar', [AdminSettingsController::class, 'index'])->name('settings');
-    Route::post('/sozlamalar', [AdminSettingsController::class, 'update'])->middleware('throttle:30,1')->name('settings.update');
+    Route::get('/sozlamalar', [AdminSettingsController::class, 'index'])->middleware('role:admin')->name('settings');
+    Route::post('/sozlamalar', [AdminSettingsController::class, 'update'])->middleware(['role:admin', 'throttle:30,1'])->name('settings.update');
 });

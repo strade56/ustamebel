@@ -118,11 +118,14 @@ it('reports platform revenue from the ledger and exports xlsx', function () {
     expect($res->headers->get('Content-Disposition'))->toContain('.xlsx');
 });
 
-it('validates settings and keeps the escrow split at 100%', function () {
+it('validates settings and keeps the escrow split at 100%; moderator cannot change them', function () {
+    $admin = User::firstWhere('phone', '998901112200');
     $plan = Plan::first();
     $payload = ['split' => [30, 50, 20], 'plans' => [['id' => $plan->id, 'commission' => 6.5]], 'leads' => [['max_budget' => 7000000, 'price' => 21000], ['max_budget' => null, 'price' => 46000]]];
-    $this->actingAs($this->mod)->post('/admin/sozlamalar', [...$payload, 'split' => [30, 50, 30]])->assertSessionHasErrors('split');
-    $this->actingAs($this->mod)->post('/admin/sozlamalar', $payload)->assertSessionHasNoErrors();
+    $this->actingAs($this->mod)->get('/admin/sozlamalar')->assertForbidden();
+    $this->actingAs($this->mod)->post('/admin/sozlamalar', $payload)->assertForbidden();
+    $this->actingAs($admin)->post('/admin/sozlamalar', [...$payload, 'split' => [30, 50, 30]])->assertSessionHasErrors('split');
+    $this->actingAs($admin)->post('/admin/sozlamalar', $payload)->assertSessionHasNoErrors();
     expect($plan->fresh()->commission_bps)->toBe(650)->and(Setting::get('escrow_split_bps'))->toBe([3000, 5000, 2000])
         ->and(Setting::get('lead_price_matrix')[0]['price'])->toBe(21000);
 });
