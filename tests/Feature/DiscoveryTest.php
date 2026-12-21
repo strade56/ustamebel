@@ -332,3 +332,7 @@ it('reports the masters total and pages the catalog', function () {
     $this->get('/ustalar')->assertInertia(fn ($p) => $p->where('total', Seller::where('status', 'verified')->count())->has('masters'));
     $this->get('/ustalar?soni=1000')->assertOk();
 });
+
+it('serves the public offer page (BUG-001)', function () {
+    $this->get('/oferta')->assertOk()->assertInertia(fn ($p) => $p->component('Legal/Offer'));
+});

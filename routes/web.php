@@ -55,6 +55,7 @@ Route::post('/ustalar/{seller}/savol', MasterQuestionController::class)->whereNu
 Route::get('/ustalar/{seller}/sertifikat/{certificate}', [MasterProfileController::class, 'certificateFile'])->whereNumber(['seller', 'certificate'])->middleware('throttle:120,1')->name('masters.certificate');
 Route::get('/ustalar/{seller}/sharh-rasm/{media}', [MasterProfileController::class, 'reviewPhoto'])->whereNumber(['seller', 'media'])->middleware('throttle:120,1')->name('masters.review-photo');
 
+Route::get('/oferta', fn () => Inertia::render('Legal/Offer'))->name('offer');
 Route::get('/kalkulyator/{type?}', [CalculatorController::class, 'show'])->name('calculator');
 Route::post('/narx-hisobi', [CalculatorController::class, 'store'])->middleware('throttle:30,1')->name('estimates.store');
 Route::get('/sorov/yangi', [ServiceRequestController::class, 'create'])->name('requests.create');

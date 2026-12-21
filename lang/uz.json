@@ -1320,5 +1320,18 @@
     "consent.decline": "Rad etib chiqish",
     "order.error.price_changed": "Usta taklif narxini o‘zgartirdi. Sahifani yangilab, yangi narxni ko‘ring.",
     "dispute.error.cooldown": "Oldingi nizo yopilganidan keyin 24 soat o‘tmaguncha yangi nizo ochib bo‘lmaydi.",
-    "dispute.error.party": "Siz bu buyurtmada tarafsiz — nizo bo‘yicha qaror chiqara olmaysiz."
+    "dispute.error.party": "Siz bu buyurtmada tarafsiz — nizo bo‘yicha qaror chiqara olmaysiz.",
+    "offer.title": "Ommaviy oferta",
+    "offer.s1.t": "1. Umumiy qoidalar",
+    "offer.s1.b": "UstaMebel — buyurtmachilar va mebel ustalarini bog‘laydigan platforma. Platforma mebelni o‘zi ishlab chiqarmaydi va sotmaydi: ish va sifat uchun usta mas’ul. Saytdan foydalanish yoki to‘lovni amalga oshirish ushbu shartlarga rozilikni bildiradi.",
+    "offer.s2.t": "2. To‘lov va escrow",
+    "offer.s2.b": "To‘lov bosqichlarga bo‘linadi (avans 30%, ishlab chiqarish 50%, o‘rnatish 20%) va har bir bosqich tasdiqlanmaguncha escrow hisobida saqlanadi. Mablag‘ xaridor bosqichni tasdiqlagandan so‘ng ustaga chiqariladi. Barcha summalar so‘mda ko‘rsatiladi.",
+    "offer.s3.t": "3. Komissiya",
+    "offer.s3.b": "Platforma ustaning tarifiga qarab buyurtma summasidan komissiya ushlab qoladi. Komissiya ustaga chiqariladigan mablag‘dan hisoblanadi va buyurtma sahifasida ko‘rinadi.",
+    "offer.s4.t": "4. Nizo va qaytarish",
+    "offer.s4.b": "Sifat yoki muddat bo‘yicha e’tiroz bo‘lsa, taraflardan biri nizo ochadi: escrowdagi mablag‘ muzlatiladi, moderator dalillarni ko‘rib chiqib to‘liq qaytarish, qisman qaytarish yoki ustaga chiqarish haqida qaror chiqaradi. Qaytarish to‘lov usuli orqali amalga oshiriladi.",
+    "offer.s5.t": "5. Shaxsiy ma’lumotlar",
+    "offer.s5.b": "Telefon raqami va buyurtma ma’lumotlari faqat xizmatni ko‘rsatish uchun ishlatiladi. Hujjatlar va manzil ruxsatsiz shaxslarga ko‘rsatilmaydi. Ma’lumotlarni o‘chirishni hisob sozlamalaridan so‘rash mumkin.",
+    "offer.s6.t": "6. Mas’uliyat",
+    "offer.s6.b": "Platforma tomonlar o‘rtasidagi kelishuv ijrosi uchun escrow va nizo hal qilish vositalarini taqdim etadi. Ustaning ish sifati va muddatiga platforma kafolat bermaydi, lekin nizo tartibi doirasida xaridor mablag‘i himoyalanadi."
 }
