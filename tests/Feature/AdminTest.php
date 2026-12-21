@@ -108,6 +108,14 @@ it('rejects invalid splits and double resolution; extends the deadline', functio
     $this->actingAs($this->buyer)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Xaridor emas moderator'])->assertForbidden();
 });
 
+it('refuses a moderator release into an unfunded stage (FUNC-08)', function () {
+    $d = adDispute($this);
+    $d->order->update(['status_before_dispute' => 'estimate_approval']); // keyingi bosqich: production, avansi to‘lanmagan
+
+    expect(fn () => app(DisputeService::class)->resolve($d, $this->mod, 'release', null, 'Usta haq'))->toThrow(OrderTransitionException::class)
+        ->and($d->fresh()->status)->not->toBe('resolved')->and($d->order->fresh()->status)->toBe('disputed');
+});
+
 it('reports platform revenue from the ledger and exports xlsx', function () {
     $d = adDispute($this);
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Usta haq, to‘lov chiqariladi']);

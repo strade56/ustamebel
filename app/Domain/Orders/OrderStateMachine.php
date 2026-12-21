@@ -130,6 +130,12 @@ class OrderStateMachine
                 ? $to === 'cancelled' || $to === $this->next($prev)
                 : $to === $prev;
 
+            // Moderator keyingi bosqichga o‘tkazganda ham o‘sha bosqich avansi to‘langan bo‘lishi shart (FUNC-08)
+            if ($ok && $to !== 'cancelled' && in_array('moderator', $roles, true) && in_array($to, ['production', 'installation'], true)
+                && ! $order->stage($to)->funded_at) {
+                return 'order.error.not_funded';
+            }
+
             return $ok ? null : 'order.error.resume';
         }
 

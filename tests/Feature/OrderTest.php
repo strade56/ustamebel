@@ -236,7 +236,8 @@ describe('state machine', function () {
         forceState($order, 'disputed', 'production');
         expect($key('production', $mod))->toBe('order.error.resume')
             ->and($key('acceptance', $mod))->toBe('order.error.resume')
-            ->and($this->machine->can($order, 'installation', $mod))->toBeTrue()
+            ->and($key('installation', $mod))->toBe('order.error.not_funded') // FUNC-08: avans to‘lanmagan
+            ->and(tap($order->stage('installation'))->update(['funded_at' => now()]) && $this->machine->can($order, 'installation', $mod))->toBeTrue()
             // xaridor faqat nizodan oldingi holatga qaytaradi
             ->and($key('installation', $this->buyer))->toBe('order.error.resume')
             ->and($this->machine->can($order, 'production', $this->buyer))->toBeTrue();
