@@ -39,7 +39,7 @@ Kabinetlar: usta `/usta`, o‘lchovchi `/olchovchi` (PWA), moderator/admin `/adm
 
 ## `.env` kalitlari
 
-Hamma tashqi kalitlar faqat `.env` da; `.env.example` da bo‘sh nomlar bor. Kalit bo‘lmasa tizim fake adapterlarda ishlaydi.
+Hamma tashqi kalitlar faqat `.env` da; `.env.example` da bo‘sh nomlar bor. Lokalda kalit bo‘lmasa tizim fake adapterlarda ishlaydi (SMS va Telegram logga yoziladi, to‘lov sandbox). Prodda (`APP_ENV=production`) fake yo‘q: `PAYMENTS_SANDBOX` yoqilgan yoki `SMS_DRIVER` `eskiz` bo‘lmasa ilova ishga tushmaydi, yechish provayderi ulanmaguncha xato bilan tugaydi (fail-closed).
 
 | Guruh | Kalitlar | Izoh |
 |---|---|---|
