@@ -336,3 +336,13 @@ it('reports the masters total and pages the catalog', function () {
 it('serves the public offer page (BUG-001)', function () {
     $this->get('/oferta')->assertOk()->assertInertia(fn ($p) => $p->component('Legal/Offer'));
 });
+
+it('serves a sitemap with verified masters only (NEW-020)', function () {
+    $xml = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml')->getContent();
+    expect($xml)->toContain('/ustalar</loc>');
+    $ids = Seller::where('status', 'verified')->pluck('id');
+    foreach ($ids as $id) {
+        expect($xml)->toContain("/ustalar/{$id}<");
+    }
+    expect(substr_count($xml, '/ustalar/'))->toBe($ids->count());
+});

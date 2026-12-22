@@ -1,2 +1,7 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /usta/
+Disallow: /buyurtma
+Disallow: /hisob
+Disallow: /api
+Disallow: /2fa

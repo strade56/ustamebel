@@ -40,11 +40,20 @@ use App\Http\Controllers\TelegramController;
 use App\Http\Controllers\Webhooks\ClickController;
 use App\Http\Controllers\Webhooks\PaymeController;
 use App\Http\Middleware\SetLocale;
+use App\Models\Seller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/sitemap.xml', function () {
+    $urls = collect([route('home'), route('masters.index'), route('calculator')])
+        ->merge(Seller::where('status', 'verified')->pluck('id')->map(fn ($id) => route('masters.show', $id)));
+    $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        .$urls->map(fn ($u) => '<url><loc>'.e($u).'</loc></url>')->implode('').'</urlset>';
+
+    return response($xml, 200, ['Content-Type' => 'application/xml']);
+})->name('sitemap');
 Route::get('/ustalar', MasterController::class)->name('masters.index');
 Route::get('/ustalar/solishtirish', MasterCompareController::class)->name('masters.compare');
 Route::get('/ustalar/{seller}', MasterProfileController::class)->whereNumber('seller')->name('masters.show');
