@@ -6,10 +6,10 @@ import { computed } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
 import { money, type Locale } from '@/lib/format';
-import { askText } from '@/lib/confirm';
+import { ask, askText } from '@/lib/confirm';
 
 defineProps<{
-    rows: { id: number; order: string; buyer: string; amount: number; provider: string | null; status: 'pending' | 'sending' | 'refunded' | 'failed'; attempts: number; error: string | null; date: string; retry: boolean; manual: boolean }[];
+    rows: { id: number; order: string; buyer: string; amount: number; provider: string | null; status: 'pending' | 'sending' | 'refunded' | 'failed'; attempts: number; error: string | null; date: string; retry: boolean; unknown: boolean; manual: boolean }[];
 }>();
 const locale = computed(() => usePage().props.locale as Locale);
 const kind = { pending: 'warning', sending: 'warning', refunded: 'success', failed: 'danger' } as const;
@@ -17,7 +17,10 @@ const manual = async (id: number) => {
     const note = await askText(trans('admin.refunds.manual_prompt'));
     if (note && note.length >= 5) router.post(`/admin/qaytarishlar/${id}/qolda`, { note }, { preserveScroll: true });
 };
-const retry = (id: number) => router.post(`/admin/qaytarishlar/${id}/qayta`, {}, { preserveScroll: true });
+const retry = async (r: { id: number; unknown: boolean }) => {
+    if (r.unknown && !(await ask(trans('admin.refunds.retry_ask')))) return;
+    router.post(`/admin/qaytarishlar/${r.id}/qayta`, r.unknown ? { confirm: true } : {}, { preserveScroll: true });
+};
 </script>
 
 <template>
@@ -36,7 +39,7 @@ const retry = (id: number) => router.post(`/admin/qaytarishlar/${id}/qayta`, {},
             </div>
             <p v-if="r.error" class="text-[13.5px] text-danger">{{ r.error }} ({{ trans('admin.refunds.attempts', { n: String(r.attempts) }) }})</p>
             <div v-if="r.manual" class="flex flex-wrap gap-2">
-                <button v-if="r.retry" type="button" class="btn btn-s h-11" @click="retry(r.id)">{{ trans('admin.refunds.retry') }}</button>
+                <button v-if="r.retry" type="button" class="btn btn-s h-11" @click="retry(r)">{{ trans('admin.refunds.retry') }}</button>
                 <button type="button" class="btn btn-s h-11" @click="manual(r.id)">{{ trans('admin.refunds.manual') }}</button>
             </div>
         </article>
