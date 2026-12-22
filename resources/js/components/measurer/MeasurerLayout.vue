@@ -55,12 +55,12 @@ onBeforeUnmount(() => {
         <meta name="theme-color" content="#1F5D4C" />
     </Head>
     <div class="min-h-dvh bg-sand-300">
-        <div class="mx-auto min-h-dvh max-w-[480px] bg-sand" :class="nav !== false && 'pb-[92px]'">
+        <main class="mx-auto min-h-dvh max-w-[480px] bg-sand" :class="nav !== false && 'pb-[92px]'">
             <p v-if="!online" role="status" class="flex items-center gap-2 bg-warning-bg px-4 py-2.5 text-[13px] font-semibold text-warning"><Icon name="offline" :size="16" />{{ trans('measurer.offline') }}</p>
             <p v-if="pending" role="status" class="bg-accent-50 px-4 py-2.5 text-[13px] font-semibold text-accent-ink">{{ trans('measurer.queue_pending', { n: String(pending) }) }}</p>
             <p v-if="rejected" role="alert" class="bg-danger-bg px-4 py-2.5 text-[13px] font-semibold text-danger">{{ trans('measurer.queue_rejected', { n: String(rejected) }) }}</p>
             <slot />
-        </div>
+        </main>
         <BottomNav v-if="nav !== false" class="mx-auto max-w-[480px]" :items="items" :label="trans('measurer.nav.label')" />
     </div>
 </template>

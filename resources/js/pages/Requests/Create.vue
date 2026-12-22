@@ -110,7 +110,7 @@ const dow = (n: number) => trans(`date.dow_short.${n}`);
 <template>
     <Head :title="trans('request.title')" />
     <AppHeader class="hidden lg:block" />
-    <div class="relative mx-auto min-h-dvh max-w-[560px] pb-[150px] lg:pt-6 lg:pb-16">
+    <main class="relative mx-auto min-h-dvh max-w-[560px] pb-[150px] lg:pt-6 lg:pb-16">
         <PageBar :title="trans('request.title')" :subtitle="trans('request.step2')" back="/kalkulyator" />
         <form class="flex flex-col gap-3.5 px-4 pt-2" novalidate @submit.prevent="submit">
             <div class="flex gap-1" aria-hidden="true">
@@ -252,5 +252,5 @@ const dow = (n: number) => trans(`date.dow_short.${n}`);
                 <span class="muted text-center text-xs">{{ trans('auth.privacy') }}</span>
             </div>
         </form>
-    </div>
+    </main>
 </template>

@@ -64,7 +64,9 @@ watch(() => [form.district, form.sort, form.certified, form.type, form.rating], 
                 </label>
             </div>
         </div>
-        <button v-if="masters.length < total" type="button" class="btn btn-s h-11 self-center" @click="go(true)">{{ trans('masters.more') }}</button>
+        <!-- Server 240 tadan ortiq bermaydi: tugma bosilsa ham ro‘yxat o‘smaydi, o‘rniga qidiruvni toraytirish aytiladi -->
+        <button v-if="masters.length < total && masters.length < 240" type="button" class="btn btn-s h-11 self-center" @click="go(true)">{{ trans('masters.more') }}</button>
+        <p v-else-if="masters.length < total" class="muted self-center text-[14px]">{{ trans('masters.capped') }}</p>
         <div v-if="picked.length" class="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-ink p-3 text-white shadow-lg">
             <span class="text-[14px]">{{ trans('compare.picked', { n: String(picked.length) }) }}</span>
             <div class="flex gap-2">

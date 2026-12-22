@@ -14,8 +14,9 @@ defineProps<{
 const locale = computed(() => usePage().props.locale as Locale);
 const kind = { pending: 'warning', sending: 'warning', refunded: 'success', failed: 'danger' } as const;
 const manual = async (id: number) => {
-    const note = await askText(trans('admin.refunds.manual_prompt'));
-    if (note && note.length >= 5) router.post(`/admin/qaytarishlar/${id}/qolda`, { note }, { preserveScroll: true });
+    let note = await askText(trans('admin.refunds.manual_prompt'));
+    while (note !== null && note.trim().length < 5) note = await askText(trans('admin.refunds.manual_prompt')); // qisqa izoh jim yo‘qolmasin
+    if (note) router.post(`/admin/qaytarishlar/${id}/qolda`, { note: note.trim() }, { preserveScroll: true });
 };
 const retry = async (r: { id: number; unknown: boolean }) => {
     if (r.unknown && !(await ask(trans('admin.refunds.retry_ask')))) return;

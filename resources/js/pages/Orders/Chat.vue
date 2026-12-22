@@ -98,7 +98,7 @@ const send = async () => {
 
 <template>
     <Head :title="trans('nav.chat')" />
-    <div class="mx-auto flex h-dvh max-w-[720px] flex-col bg-white lg:border-x lg:border-line">
+    <main class="mx-auto flex h-dvh max-w-[720px] flex-col bg-white lg:border-x lg:border-line">
         <header class="flex items-center gap-3 border-b border-line px-4 py-3">
             <Link :href="back" class="ib" :aria-label="trans('action.back')"><Icon name="back" /></Link>
             <Avatar :initials="peer.initials" :color="peer.color" :size="40" round />
@@ -145,5 +145,5 @@ const send = async () => {
                 <button type="submit" class="ib !border-accent !bg-accent !text-white" :disabled="sending" :aria-label="trans('chat.send')"><span class="inline-block rotate-180"><Icon name="back" /></span></button>
             </div>
         </form>
-    </div>
+    </main>
 </template>
