@@ -133,11 +133,11 @@ class OrderStateMachine
         if ($order->status === 'disputed') {
             $prev = (string) $order->status_before_dispute;
             $ok = in_array('moderator', $roles, true)
-                ? $to === 'cancelled' || $to === $this->next($prev)
+                ? $to === 'cancelled' || $to === $this->next($prev) || ($to === $prev && $this->resumeStatus($order) === $prev)
                 : $to === $prev;
 
             // Moderator keyingi bosqichga o‘tkazganda ham o‘sha bosqich avansi to‘langan bo‘lishi shart (FUNC-08)
-            if ($ok && $to !== 'cancelled' && in_array('moderator', $roles, true) && in_array($to, ['production', 'installation'], true)
+            if ($ok && $to !== 'cancelled' && $to === $this->next($prev) && in_array('moderator', $roles, true) && in_array($to, ['production', 'installation'], true)
                 && ! $order->stage($to)->funded_at) {
                 return 'order.error.not_funded';
             }
@@ -171,10 +171,19 @@ class OrderStateMachine
         return $kinds->contains('photo') && $kinds->contains('act_pdf');
     }
 
-    /** Nizodan keyin buyurtma davom etadigan holat: nizodan oldingisidan keyingisi. */
+    /**
+     * Nizodan keyin buyurtma davom etadigan holat: nizodan oldingisidan keyingisi; keyingi bosqich avansi
+     * hali to‘lanmagan bo‘lsa — nizo bo‘lgan bosqichning o‘zi (qaror chiqadi, buyurtma qotib qolmaydi, NEW-008).
+     */
     public function resumeStatus(Order $order): string
     {
-        return $this->next((string) $order->status_before_dispute) ?? (string) $order->status_before_dispute;
+        $prev = (string) $order->status_before_dispute;
+        $next = $this->next($prev) ?? $prev;
+        if (in_array($next, ['production', 'installation'], true) && ! $order->stage($next)->funded_at) {
+            return $prev;
+        }
+
+        return $next;
     }
 
     private function next(string $status): ?string

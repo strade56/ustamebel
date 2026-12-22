@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domain\Orders\EscrowService;
+use App\Domain\Orders\MeasurerAssigner;
 use App\Domain\Orders\OrderNotifier;
 use App\Models\AuditLog;
 use App\Models\Dispute;
@@ -39,6 +40,10 @@ class OrderTimers extends Command
                     report($e);
                 }
             });
+
+        // O‘lchovchi bo‘lmagani uchun tayinlanmay qolgan buyurtmalar: yangi o‘lchovchi paydo bo‘lishi bilan tayinlanadi (FUNC-13)
+        Order::where('status', 'measuring')->whereNull('measurer_id')
+            ->lazyById()->each(fn (Order $o) => $this->safely(fn () => app(MeasurerAssigner::class)->assign($o)));
 
         Order::with('buyer', 'seller.user')->where('status', 'awaiting_advance')
             ->whereHas('stages', fn ($q) => $q->where('code', 'advance')->whereNull('funded_at')->where('due_at', '<=', $now))

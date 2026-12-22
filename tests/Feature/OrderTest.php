@@ -245,7 +245,7 @@ describe('state machine', function () {
 
         $mod = User::factory()->create(['phone' => '998900000555'])->assignRole('moderator');
         forceState($order, 'disputed', 'production');
-        expect($key('production', $mod))->toBe('order.error.resume')
+        expect($this->machine->can($order, 'production', $mod))->toBeTrue() // keyingi (installation) avansi yo‘q: nizo bo‘lgan bosqichda qoladi (NEW-008)
             ->and($key('acceptance', $mod))->toBe('order.error.resume')
             ->and($key('installation', $mod))->toBe('order.error.not_funded') // FUNC-08: avans to‘lanmagan
             ->and(tap($order->stage('installation'))->update(['funded_at' => now()]) && $this->machine->can($order, 'installation', $mod))->toBeTrue()

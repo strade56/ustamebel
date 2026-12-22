@@ -311,6 +311,18 @@ describe('timers', function () {
         expect($this->order->refresh()->status)->toBe('cancelled');
     });
 
+    it('assigns a measurer later to an order that was left without one (FUNC-13)', function () {
+        DB::table('orders')->where('id', $this->order->id)->update(['status' => 'measuring', 'measurer_id' => null]);
+        User::role('measurer')->get()->each(fn (User $u) => $u->removeRole('measurer')); // hech kim yo‘q
+        $this->artisan(OrderTimers::class);
+        expect($this->order->refresh()->measurer_id)->toBeNull();
+        $measurer = User::factory()->create(['phone' => '998900000777'])->assignRole('measurer');
+
+        $this->artisan(OrderTimers::class)->assertSuccessful();
+
+        expect($this->order->refresh()->measurer_id)->toBe($measurer->id);
+    });
+
     it('reminds the buyer once to review a closed order after two days', function () {
         $tg = new LogTelegramNotifier;
         app()->instance(TelegramNotifier::class, $tg);
