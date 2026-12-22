@@ -156,6 +156,14 @@ it('lists refunds for moderators and lets them retry a failed one', function () 
     $this->actingAs($this->mod)->get('/admin/qaytarishlar')->assertInertia(fn ($p) => $p->component('Admin/Refunds')->has('rows', 1)->where('rows.0.retry', true)->where('admin.counts.refunds', 1));
     $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qayta")->assertRedirect();
     expect($refund->refresh()->status)->toBe('pending')->and($refund->attempts)->toBe(0);
+
+    // NEW-010: natijasi noma‘lum qaytarish tasdiqsiz qayta yuborilmaydi
+    $refund->update(['status' => 'failed', 'error' => 'Natija noma‘lum: provayder kabinetida tekshiring']);
+    $this->actingAs($this->mod)->get('/admin/qaytarishlar')->assertInertia(fn ($p) => $p->where('rows.0.unknown', true));
+    $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qayta")->assertSessionHasErrors('confirm');
+    expect($refund->refresh()->status)->toBe('failed');
+    $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qayta", ['confirm' => true])->assertRedirect();
+    expect($refund->refresh()->status)->toBe('pending');
 });
 
 it('settles a failed refund manually with a note and keeps the ledger balanced', function () {

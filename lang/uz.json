@@ -1278,6 +1278,7 @@
     "admin.refunds.status.failed": "Qo‘lda ko‘rish kerak",
     "admin.refunds.attempts": ":n ta urinish",
     "admin.refunds.retry": "Qayta urinish",
+    "admin.refunds.retry_ask": "Natija noma‘lum: pul allaqachon qaytarilgan bo‘lishi mumkin. Avval provayder kabinetida tekshiring. Baribir qayta yuborilsinmi?",
     "admin.refunds.manual": "Qo‘lda qaytarildi",
     "admin.refunds.manual_prompt": "Pul qanday qaytarilganini yozing (kamida 5 belgi):",
     "admin.refunds.manual_done": "Qaytarish qo‘lda yopildi.",

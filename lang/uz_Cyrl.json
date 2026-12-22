@@ -1278,6 +1278,7 @@
     "admin.refunds.status.failed": "Қўлда кўриш керак",
     "admin.refunds.attempts": ":n та уриниш",
     "admin.refunds.retry": "Қайта уриниш",
+    "admin.refunds.retry_ask": "Натижа нома‘лум: пул аллақачон қайтарилган бўлиши мумкин. Аввал провайдер кабинетида текширинг. Барибир қайта юборилсинми?",
     "admin.refunds.manual": "Қўлда қайтарилди",
     "admin.refunds.manual_prompt": "Пул қандай қайтарилганини ёзинг (камида 5 белги):",
     "admin.refunds.manual_done": "Қайтариш қўлда ёпилди.",

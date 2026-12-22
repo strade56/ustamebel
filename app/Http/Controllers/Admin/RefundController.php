@@ -31,6 +31,7 @@ class RefundController extends Controller
                     'error' => $r->error,
                     'date' => $r->created_at?->format('d.m.Y H:i'),
                     'retry' => $r->status === 'failed' && $r->payment_id !== null,
+                    'unknown' => $this->unknown($r),
                     'manual' => $r->status === 'failed' && $request->user()->hasRole('admin'),
                 ]),
         ]);
@@ -56,10 +57,19 @@ class RefundController extends Controller
     public function retry(Request $request, Refund $refund): RedirectResponse
     {
         if ($refund->status === 'failed' && $refund->payment_id !== null) {
+            // Natija noma‘lum: pul allaqachon ketgan bo‘lishi mumkin — aniq tasdiqsiz qayta yuborilmaydi (ikki marta qaytarish xavfi)
+            if ($this->unknown($refund)) {
+                $request->validate(['confirm' => ['accepted']]);
+            }
             $refund->update(['status' => 'pending', 'attempts' => 0, 'error' => null]);
             AuditLog::record('refund.retried', $refund, ['actor_id' => $request->user()->id]);
         }
 
         return back();
+    }
+
+    private function unknown(Refund $r): bool
+    {
+        return str_starts_with((string) $r->error, 'Natija noma‘lum');
     }
 }

@@ -1278,6 +1278,7 @@
     "admin.refunds.status.failed": "Нужна ручная проверка",
     "admin.refunds.attempts": "попыток: :n",
     "admin.refunds.retry": "Повторить",
+    "admin.refunds.retry_ask": "Результат неизвестен: деньги уже могли быть возвращены. Сначала проверьте в кабинете провайдера. Всё равно отправить повторно?",
     "admin.refunds.manual": "Возвращено вручную",
     "admin.refunds.manual_prompt": "Укажите, как возвращены деньги (минимум 5 символов):",
     "admin.refunds.manual_done": "Возврат закрыт вручную.",
