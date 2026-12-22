@@ -150,7 +150,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
                     </thead>
                     <tbody>
                         <template v-for="col in columns" :key="col.key">
-                            <tr v-for="c in col.items" :key="c.id" class="cursor-pointer" :class="selected?.id === c.id && 'bg-accent-50'" @click="open(c.id)">
+                            <tr v-for="c in col.items" :key="c.id" class="cursor-pointer" tabindex="0" :class="selected?.id === c.id && 'bg-accent-50'" @click="open(c.id)" @keydown.enter.self="open(c.id)" @keydown.space.self.prevent="open(c.id)">
                                 <td><b>#{{ c.number }}</b><br /><span class="muted text-[13px]">{{ title(c) }} · {{ c.buyer }}</span></td>
                                 <td>{{ colName(col.key) }}</td>
                                 <td class="text-right font-bold">{{ group(c.total) }}</td>
