@@ -33,7 +33,10 @@ const fix = () => {
 const range = computed(() => estimate(safe.value, props.formula));
 const price = computed(() => moneyRange(range.value.low, range.value.high, locale.value));
 const facade = computed(() => FACADES[form.color]);
-const submit = () => form.post('/narx-hisobi');
+const submit = () => {
+    fix(); // Enter blur'siz yuboradi
+    form.post('/narx-hisobi');
+};
 const err = computed(() => Object.values(form.errors)[0]);
 </script>
 
