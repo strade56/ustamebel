@@ -205,7 +205,7 @@ const dow = (n: number) => trans(`date.dow_short.${n}`);
                         <img :src="src" :alt="trans('request.photo_n', { n: String(i + 1) })" class="size-full rounded-[10px] object-cover" />
                         <button
                             type="button"
-                            class="absolute top-1 right-1 flex size-7 items-center justify-center rounded-full bg-white/90 text-ink"
+                            class="absolute top-1 right-1 flex size-7 items-center justify-center rounded-full bg-white/90 text-ink after:absolute after:-inset-2 after:content-['']"
                             :aria-label="trans('request.photo_remove', { n: String(i + 1) })"
                             @click="removePhoto(i)"
                         >
@@ -238,7 +238,7 @@ const dow = (n: number) => trans(`date.dow_short.${n}`);
                     <div class="flex justify-between text-[13px]">
                         <span class="muted">{{ trans('auth.code_sent') }}</span>
                         <span v-if="left > 0" class="font-semibold text-ink-muted">{{ trans('auth.resend_in', { time: mmss }) }}</span>
-                        <button v-else type="button" class="font-semibold text-accent" @click="phoneInput = formatPhone(smsPhone); sendCode()">{{ trans('auth.resend') }}</button>
+                        <button v-else type="button" class="min-h-11 px-2 font-semibold text-accent" @click="phoneInput = formatPhone(smsPhone); sendCode()">{{ trans('auth.resend') }}</button>
                     </div>
                 </template>
             </div>

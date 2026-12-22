@@ -52,7 +52,7 @@ const submit = () => {
                 <div v-for="c in CRITERIA" :key="c" class="flex items-center justify-between gap-3">
                     <span class="text-sm">{{ trans(`review.${c}`) }}</span>
                     <div class="flex" role="radiogroup" :aria-label="trans(`review.${c}`)">
-                        <button v-for="i in 5" :key="i" type="button" role="radio" :aria-checked="form[c] === i" :aria-label="String(i)" class="cursor-pointer border-0 bg-transparent p-0.5" @click="form[c] = i">
+                        <button v-for="i in 5" :key="i" type="button" role="radio" :aria-checked="form[c] === i" :aria-label="String(i)" class="cursor-pointer border-0 bg-transparent p-2.5" @click="form[c] = i">
                             <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" :class="i <= form[c] ? 'fill-star' : 'fill-line-track'" /></svg>
                         </button>
                     </div>
