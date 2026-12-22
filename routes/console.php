@@ -22,3 +22,6 @@ Schedule::command('ledger:verify')->dailyAt('03:00')->withoutOverlapping();
 
 // To‘lovlar muvofiqligi: yopilmay qolgan to‘lovlarni tiklash, ziddiyatlarni Log::critical ga yozish
 Schedule::command('payments:reconcile')->everyTenMinutes()->withoutOverlapping();
+
+// Pullik obuna: muddati tugaganda lid balansidan yangilanadi, mablag‘ yetmasa bepul tarifga tushadi (FUNC-18)
+Schedule::command('subscriptions:renew')->dailyAt('04:00')->withoutOverlapping();

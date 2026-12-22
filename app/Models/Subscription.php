@@ -16,4 +16,10 @@ class Subscription extends Model
     {
         return $this->belongsTo(Plan::class);
     }
+
+    /** @return BelongsTo<Seller, $this> */
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Seller::class);
+    }
 }

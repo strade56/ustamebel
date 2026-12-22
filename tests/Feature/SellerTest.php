@@ -4,6 +4,7 @@ use App\Domain\Ledger\Ledger;
 use App\Domain\Ledger\LedgerException;
 use App\Domain\Offers\LeadPricing;
 use App\Domain\Offers\OfferService;
+use App\Domain\Offers\SubscriptionService;
 use App\Domain\Orders\OrderNotifier;
 use App\Jobs\NotifySellersOfRequest;
 use App\Jobs\SendOrderNotification;
@@ -624,4 +625,25 @@ it('anonymizes a user on request but refuses while an order is open', function (
     Payout::create(['seller_id' => $this->akmal->id, 'amount_tiyin' => 100, 'card_last4' => '4417', 'source' => 'manual', 'status' => 'requested']);
     $this->artisan('user:anonymize', ['phone' => $this->akmal->user->phone])->assertFailed(); // ochiq yechish bor
     $this->artisan('user:anonymize', ['phone' => '998901112233'])->assertFailed(); // xodim
+});
+
+it('renews an expired paid plan from the lead wallet, or drops to free when funds are short (FUNC-18)', function () {
+    $svc = app(SubscriptionService::class);
+    $this->ledger->transfer('topup-sub', 'lead.topup', 'clearing:payme', Ledger::leadWallet($this->akmal->id), Money::fromSom(600_000));
+    $svc->change($this->akmal, Plan::firstWhere('code', 'standard'));
+    $sub = $this->akmal->fresh()->subscription;
+    $before = $this->ledger->balance(Ledger::leadWallet($this->akmal->id));
+
+    expect($svc->renewDue())->toBe(0); // muddati hali tugamagan
+
+    $sub->update(['ends_at' => now()->subMinute()]);
+    expect($svc->renewDue())->toBe(1)->and($svc->renewDue())->toBe(0)
+        ->and($sub->refresh()->ends_at->isFuture())->toBeTrue()
+        ->and($this->ledger->balance(Ledger::leadWallet($this->akmal->id)))->toBe($before - Plan::firstWhere('code', 'standard')->price_tiyin);
+
+    $this->ledger->transfer('drain', 'test.drain', Ledger::leadWallet($this->akmal->id), 'clearing:payme', $this->ledger->balance(Ledger::leadWallet($this->akmal->id)));
+    $sub->update(['ends_at' => now()->subMinutes(2)]);
+    expect($svc->renewDue())->toBe(0)->and($sub->refresh()->status)->toBe('ended')
+        ->and($this->akmal->fresh()->plan()->code)->toBe('free')
+        ->and($this->akmal->notices()->where('kind', 'plan_lapsed')->count())->toBe(1);
 });

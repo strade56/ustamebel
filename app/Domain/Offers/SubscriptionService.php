@@ -4,6 +4,7 @@ namespace App\Domain\Offers;
 
 use App\Domain\Ledger\Ledger;
 use App\Domain\Ledger\LedgerException;
+use App\Domain\Sellers\SellerNotifier;
 use App\Models\AuditLog;
 use App\Models\Plan;
 use App\Models\Seller;
@@ -11,10 +12,30 @@ use App\Models\Subscription;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Tarif almashtirish: pullik tarif lid balansidan 1 oyga yechiladi (avtomatik yangilanish keyin). */
+/** Tarif almashtirish: pullik tarif lid balansidan 1 oyga yechiladi; muddati tugaganda renewDue() yangilaydi yoki bepul tarifga tushiradi. */
 class SubscriptionService
 {
-    public function __construct(private Ledger $ledger) {}
+    public function __construct(private Ledger $ledger, private SellerNotifier $notifier) {}
+
+    /** Muddati o‘tgan pullik obunalar: balansdan yana 1 oyga yechiladi, yetmasa obuna tugaydi (bepul tarif) va usta xabar oladi. */
+    public function renewDue(): int
+    {
+        $n = 0;
+        Subscription::with('seller.user', 'plan')->where('status', 'active')->whereNotNull('ends_at')->where('ends_at', '<=', now())->each(function (Subscription $sub) use (&$n) {
+            try {
+                DB::transaction(function () use ($sub) {
+                    $this->ledger->transfer("subscription:{$sub->id}:renew:{$sub->ends_at->timestamp}", 'subscription.charge', Ledger::leadWallet($sub->seller_id), 'platform:subscriptions', (int) $sub->plan->price_tiyin, $sub);
+                    $sub->update(['ends_at' => now()->addMonth()]);
+                });
+                $n++;
+            } catch (LedgerException) {
+                $sub->update(['status' => 'ended']);
+                $this->notifier->notify($sub->seller, 'plan_lapsed', ['plan' => $sub->plan->code]);
+            }
+        });
+
+        return $n;
+    }
 
     public function change(Seller $seller, Plan $plan): void
     {
