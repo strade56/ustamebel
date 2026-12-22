@@ -1,10 +1,12 @@
 <?php
 
+use App\Domain\Ledger\Ledger;
 use App\Domain\Offers\OfferService;
 use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\OrderService;
 use App\Domain\Orders\OrderStateMachine;
 use App\Domain\Orders\OrderTransitionException;
+use App\Jobs\SendOrderNotification;
 use App\Models\AuditLog;
 use App\Models\Offer;
 use App\Models\Order;
@@ -14,6 +16,7 @@ use App\Models\User;
 use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
@@ -323,6 +326,19 @@ describe('price revision (FUNC-09)', function () {
         $escrow->proposeRevision($order, $this->akmal->user, $total + 100_000_00);
         $escrow->declineRevision($order, $this->buyer);
         expect($order->fresh()->proposed_total_tiyin)->toBeNull()->and($order->fresh()->total_tiyin)->toBe($total);
+    });
+
+    it('clears a pending proposal and tells the seller when the buyer approves the old estimate (NEW-009)', function () {
+        Queue::fake();
+        $order = atEstimate();
+        $escrow = app(EscrowService::class);
+        app(Ledger::class)->transfer('t:new009', 'stage.funded', Ledger::clearing('payme'), Ledger::escrow($order->id), (int) $order->stage('advance')->amount_tiyin, $order);
+        $escrow->proposeRevision($order, $this->akmal->user, $order->total_tiyin + 100_000_00);
+
+        $escrow->approveEstimate($order, $this->buyer);
+
+        expect($order->fresh()->proposed_total_tiyin)->toBeNull();
+        Queue::assertPushed(SendOrderNotification::class, fn ($j) => $j->key === 'revision_declined');
     });
 
     it('refuses a revision once the order moved past the estimate', function () {

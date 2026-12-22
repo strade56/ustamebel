@@ -71,7 +71,10 @@ class EscrowService
             $this->ensure($order, $buyer, 'estimate_approval', $estimate->status === 'awaiting_confirmation', 'estimate.approve');
 
             $estimate->update(['status' => 'confirmed', 'confirmed_at' => now()]);
-            $order->update(['proposed_total_tiyin' => null]);
+            if ($order->proposed_total_tiyin !== null) { // eski narxda tasdiqlandi: taklif o‘chadi, usta bilsin (NEW-009)
+                $order->update(['proposed_total_tiyin' => null]);
+                $this->notifier->send($order->seller->user, $order, 'revision_declined');
+            }
             $this->release($order, $order->stage('advance'));
             $production = $order->stage('production');
             if (! $production->funded_at) {

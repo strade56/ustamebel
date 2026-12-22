@@ -1351,5 +1351,7 @@
     "track.revision_title": "Мастер предложил новую цену: :sum",
     "track.revision_text": "Аванс не меняется. Если примете, пересчитаются только суммы производства и установки.",
     "track.revision_accept": "Принять новую цену",
-    "track.revision_decline": "Отклонить"
+    "track.revision_decline": "Отклонить",
+    "track.revision_accept_ask": "Принять новую цену :sum? Суммы оставшихся этапов будут пересчитаны. Продолжить?",
+    "track.revision_decline_ask": "Отклонить новую цену? Останется прежняя."
 }

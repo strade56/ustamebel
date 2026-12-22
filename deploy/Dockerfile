@@ -28,4 +28,6 @@ CMD ["php-fpm"]
 # nginx tasviri: statik fayllar (public/) o‘zida, PHP so‘rovlari app:9000 ga
 FROM nginx:1.27-alpine AS web
 COPY --from=app /var/www/html/public /var/www/html/public
+# /storage/... (portfolio rasmlari) app bilan umumiy hajmdan: faqat storage/app/public ochiladi (NEW-004)
+RUN ln -sfn ../storage/app/public /var/www/html/public/storage
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf

@@ -74,8 +74,8 @@ const more = computed(() => photos.value.length - shown.value.length);
                     <b class="text-sm">{{ trans('track.revision_title', { sum: sum(order.actions.revision) }) }}</b>
                     <span class="muted text-[13px]">{{ trans('track.revision_text') }}</span>
                     <div class="flex gap-2">
-                        <Button size="sm" :loading="busy" @click="post(`${base}/smeta/narx-qabul`)">{{ trans('track.revision_accept') }}</Button>
-                        <Button size="sm" variant="secondary" :disabled="busy" @click="post(`${base}/smeta/narx-rad`)">{{ trans('track.revision_decline') }}</Button>
+                        <Button size="sm" :loading="busy" @click="post(`${base}/smeta/narx-qabul`, trans('track.revision_accept_ask', { sum: sum(order.actions.revision) }))">{{ trans('track.revision_accept') }}</Button>
+                        <Button size="sm" variant="secondary" :disabled="busy" @click="post(`${base}/smeta/narx-rad`, trans('track.revision_decline_ask'))">{{ trans('track.revision_decline') }}</Button>
                     </div>
                 </div>
                 <Button :block="!desktop" icon="check" :loading="busy" :class="desktop && 'h-[52px] px-7'" @click="post(`${base}/smeta/tasdiq`)">

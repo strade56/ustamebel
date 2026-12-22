@@ -117,8 +117,14 @@ class OrderStateMachine
             'seller' => $actor->id === $order->seller->user_id,
             // O‘lchovchi faqat o‘lchash bosqichida ko‘radi (SEC-11)
             'measurer' => $order->status === 'measuring' && $order->measurer_id !== null && $actor->id === $order->measurer_id,
-            'moderator' => $actor->hasAnyRole(['moderator', 'admin']),
+            // 2FA o‘tmagan xodim veb-sessiyada moderator hisoblanmaydi (NEW-001); CLI/navbatda sessiya yo‘q
+            'moderator' => $actor->hasAnyRole(['moderator', 'admin']) && ! $this->pending2fa(),
         ]));
+    }
+
+    private function pending2fa(): bool
+    {
+        return config('auth.staff_2fa') && request()->hasSession() && ! request()->session()->get('2fa_ok');
     }
 
     /** @param list<string> $roles shu o‘tish uchun aktyorning mos rollari */

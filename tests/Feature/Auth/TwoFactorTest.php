@@ -1,5 +1,7 @@
 <?php
 
+use App\Domain\Orders\OrderService;
+use App\Models\Offer;
 use App\Models\User;
 use App\Support\Totp;
 use Database\Seeders\DatabaseSeeder;
@@ -42,4 +44,13 @@ it('resets 2FA from the console', function () {
     $this->mod->forceFill(['totp_secret' => Totp::secret(), 'totp_confirmed_at' => now()])->save();
     $this->artisan('user:reset-2fa', ['phone' => '998901112233'])->assertSuccessful();
     expect($this->mod->refresh()->totp_confirmed_at)->toBeNull()->and($this->mod->totp_secret)->toBeNull();
+});
+
+it('does not treat staff as moderator on order pages until 2FA passes (NEW-001)', function () {
+    $offer = Offer::where('status', 'sent')->firstOrFail();
+    $order = app(OrderService::class)->select($offer, $offer->request->buyer);
+
+    $this->actingAs($this->mod)->get(route('orders.show', $order))->assertNotFound();
+
+    $this->withSession(['2fa_ok' => true])->get(route('orders.show', $order))->assertOk();
 });
