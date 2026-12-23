@@ -250,6 +250,12 @@ class EscrowService
     /** Bosqich summasi ustaga: komissiya yarimdan yuqoriga yaxlitlanadi (PLAN §3). */
     public function release(Order $order, OrderStage $stage): void
     {
+        // Nizo qarori (release/partial) butun muzlatilgan escrow'ni taqsimlagan: shu paytgacha to‘langan bosqich puli qayta chiqarilmaydi (QA2-001)
+        if ($stage->funded_at && $order->disputes()->where('status', 'resolved')->whereIn('resolution', ['release', 'partial'])->where('resolved_at', '>=', $stage->funded_at)->exists()) {
+            AuditLog::record('order.stage_settled', $order, ['meta' => ['stage' => $stage->code]]);
+
+            return;
+        }
         $amount = (int) $stage->amount_tiyin;
         $fee = $this->payoutSeller($order, $amount, "stage:{$stage->id}:released", 'stage.released', $stage, ['order_id' => $order->id]);
         AuditLog::record('order.stage_released', $order, ['meta' => ['stage' => $stage->code, 'amount' => $amount, 'fee' => $fee]]);

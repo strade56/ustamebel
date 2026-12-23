@@ -294,6 +294,33 @@ describe('disputes', function () {
             ->and(LedgerAccount::firstWhere('code', Ledger::escrow($o->id))->frozen_at)->toBeNull();
     });
 
+    it('does not pay a stage twice after a dispute release (QA2-001)', function () {
+        $o = $this->order;
+        toEstimate($o);
+        $this->escrow->approveEstimate($o, $this->buyer);
+        payStage($o, 'production');
+        $this->escrow->submit($o->refresh(), $this->akmal->user);
+        $d = app(DisputeService::class)->open($o->refresh(), $this->buyer, ['quality'], 'Eshik qiyshiq, tuzatish kerak');
+        $seller = Ledger::sellerBalance($this->akmal->id);
+
+        app(DisputeService::class)->resolve($d, User::firstWhere('phone', '998901112233'), 'release', null, 'Usta haq');
+        $paid = $this->ledger->balance($seller);
+        expect($this->ledger->balance(Ledger::escrow($o->id)))->toBe(0)->and($o->refresh()->status)->toBe('production');
+
+        // Xaridor tasdiqlaydi: escrow bo‘sh, lekin 500 emas — pul ikkinchi marta o‘tmaydi, buyurtma davom etadi
+        $stage = $o->stage('production');
+        if ($stage->status !== 'awaiting_confirmation') {
+            $this->escrow->submit($o, $this->akmal->user);
+        }
+        $this->escrow->confirm($o->refresh(), $o->stage('production'), $this->buyer);
+
+        expect($this->ledger->balance($seller))->toBe($paid)
+            ->and($o->stage('production')->status)->toBe('confirmed')
+            ->and($o->stage('installation')->status)->toBe('awaiting_funding')
+            ->and(AuditLog::where('event', 'order.stage_settled')->count())->toBe(1)
+            ->and(ledgerBalanced())->toBeTrue();
+    });
+
     it('validates the dispute form and hides it from strangers', function () {
         payStage($this->order, 'advance');
         $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/nizo", ['reasons' => ['nope'], 'description' => 'x'])
