@@ -3,6 +3,7 @@
 use App\Models\AuditLog;
 use App\Models\SmsCode;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Facades\Validator;
 
 function ptLang(string $l): array
 {
@@ -41,6 +42,24 @@ it('has a uz translation for every statically used key', function () {
     $missing = array_values(array_filter(ptUsedKeys(), fn ($k) => ! str_ends_with($k, '.') && ! array_key_exists($k, ptLang('uz'))));
     expect($missing)->toBe([]);
 });
+
+it('translates every validation rule type in use, no raw validation.* keys (QA2-003)', function (string $locale) {
+    app()->setLocale($locale);
+    $cases = [
+        ['min:5', 3, 'integer'], ['min:5', 'ab', 'string'], ['min:2', [1], 'array'], ['max:5', 9, 'numeric'], ['max:5', 'abcdefg', 'string'],
+        ['between:3,5', 'a', 'string'], ['between:3,5', 9, 'integer'], ['between:2,3', [1], 'array'], ['size:5', 'ab', 'string'], ['size:5', 9, 'integer'],
+        ['gte:5', 3, 'numeric'], ['string', 5, null], ['url', 'x', null], ['date', 'x', null], ['date_format:Y-m-d', 'x', null], ['after:2999-01-01', '2000-01-01', 'date'],
+        ['before_or_equal:2000-01-01', '2999-01-01', 'date'], ['regex:/^a$/', 'b', null], ['accepted', 'no', null], ['boolean', 'x', null], ['confirmed', 'x', null],
+        ['required_if:k,1', null, null], ['present', null, null],
+    ];
+    foreach ($cases as [$rule, $value, $type]) {
+        $rules = array_filter([$type, $rule]);
+        $data = $rule === 'present' ? ['k' => 1] : ['f' => $value, 'k' => 1];
+        $v = Validator::make($data, ['f' => $rules, 'f_confirmation' => []]);
+        $msg = implode(' ', $v->errors()->get('f'));
+        expect($msg)->not->toBe('')->and($msg)->not->toContain('validation.');
+    }
+})->with(['uz', 'ru', 'uz_Cyrl']);
 
 it('keeps placeholders identical across languages', function () {
     $uz = ptLang('uz');

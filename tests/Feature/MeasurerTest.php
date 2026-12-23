@@ -140,6 +140,28 @@ it('refuses a report when the order is not being measured', function () {
     expect(MeasurementReport::count())->toBe(0);
 });
 
+it('sums the measurer earnings over several reports without lazy loading (QA2-002)', function () {
+    $o = mtPayAdvance($this->order);
+    $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm())->assertCreated();
+    // Ikkinchi buyurtma va dalolatnoma — to‘plamda >1 model bo‘lganda lazy-load tekshiruvi ishga tushadi
+    $request = $o->request->replicate(['number']);
+    $request->number = 'S-TEST2';
+    $request->save();
+    $offer = $o->offer->replicate();
+    $offer->request_id = $request->id;
+    $offer->save();
+    $two = $o->replicate(['measurer_id']);
+    $two->number = 'UM-TEST2';
+    $two->request_id = $request->id;
+    $two->offer_id = $offer->id;
+    $two->status = 'measuring';
+    $two->measurer_id = $this->jasur->id;
+    $two->saveQuietly();
+    MeasurementReport::first()->replicate()->fill(['order_id' => $two->id])->save();
+
+    $this->actingAs($this->jasur)->get('/olchovchi')->assertOk()->assertInertia(fn ($p) => $p->where('done', 2)->where('earned', 2 * $o->offer->measurement_fee_tiyin));
+});
+
 it('lists finished reports for the day and the schedule', function () {
     $o = mtPayAdvance($this->order);
     $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm())->assertCreated();
