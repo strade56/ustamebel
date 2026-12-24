@@ -13,7 +13,7 @@ td+td{text-align:right}
 <div class="muted">{{ $order->seller->brand_name }} · {{ $order->request->furnitureType->localizedName() }}</div>
 <table>
 <tr><td>Hajm</td><td>{{ $dims ?? '—' }}</td></tr>
-<tr><td>Material</td><td>{{ $order->offer->material }}</td></tr>
+<tr><td>Material</td><td>{{ $order->offer->material ?: '—' }}</td></tr>
 <tr><td>Manzil</td><td>{{ $order->request->address ?: $order->request->district->localizedName() }}</td></tr>
 </table>
 <table>

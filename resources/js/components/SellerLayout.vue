@@ -18,6 +18,7 @@ const mobileItems = computed<NavItem[]>(() => [
     { href: '/usta/buyurtmalar', label: trans('seller.nav.orders'), icon: 'box' },
     { href: '/usta/xabarlar', label: trans('seller.nav.messages'), icon: 'chat' },
     { href: '/usta/moliya', label: trans('seller.nav.finance'), icon: 'wallet' },
+    { href: '/usta/profil', label: trans('measurer.nav.profile'), icon: 'user' }, // mobilda til va chiqish shu yerda
 ]);
 </script>
 

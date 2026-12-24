@@ -8,6 +8,7 @@ export interface OrderStage {
     code: StageCode;
     status: StageStatus;
     amount: number | null;
+    settled: boolean; // puli nizo qarori bilan taqsimlangan
     due: string | null;
     done: string | null;
     funded: string | null;

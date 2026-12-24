@@ -3,6 +3,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import MeasurerLayout from '@/components/measurer/MeasurerLayout.vue';
 import Button from '@/components/ui/Button.vue';
+import LangSwitch from '@/components/ui/LangSwitch.vue';
 
 defineProps<{ name: string; phone: string; initials: string }>();
 </script>
@@ -19,6 +20,7 @@ defineProps<{ name: string; phone: string; initials: string }>();
                 <p class="muted text-[12.5px]">{{ trans('measurer.role') }}</p>
             </div>
         </div>
+        <div class="flex px-4 pt-4"><LangSwitch /></div>
         <div class="px-4 pt-4"><Button variant="secondary" block @click="router.post('/chiqish')">{{ trans('auth.logout') }}</Button></div>
     </MeasurerLayout>
 </template>

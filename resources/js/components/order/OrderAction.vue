@@ -23,6 +23,7 @@ async function post(url: string, question?: string) {
     router.post(url, {}, { preserveScroll: true, onStart: () => (busy.value = true), onFinish: () => (busy.value = false) });
 }
 
+const settled = computed(() => props.focus.kind === 'confirm' && props.focus.evidence.settled);
 const evidence = computed(() => (props.focus.kind === 'confirm' ? props.focus.evidence : null));
 const photos = computed(() => evidence.value?.photos ?? []);
 const shown = computed(() => photos.value.slice(0, props.desktop ? 4 : 3));
@@ -91,9 +92,9 @@ const more = computed(() => photos.value.length - shown.value.length);
                     :icon="desktop ? 'check' : undefined"
                     :loading="busy"
                     :class="desktop && 'h-[52px] px-7'"
-                    @click="post(`${base}/bosqich/${focus.stage}/tasdiq`, trans(`track.confirm_ask.${focus.stage}`, { sum: sum(focus.amount) }))"
+                    @click="post(`${base}/bosqich/${focus.stage}/tasdiq`, trans(`track.${settled ? 'confirm_settled_ask' : 'confirm_ask'}.${focus.stage}`, { sum: sum(focus.amount) }))"
                 >
-                    {{ trans(desktop ? `track.confirm_btn_long.${focus.stage}` : `track.confirm_btn.${focus.stage}`, { sum: sum(focus.amount) }) }}
+                    {{ trans(settled ? `track.confirm_settled_btn.${focus.stage}` : desktop ? `track.confirm_btn_long.${focus.stage}` : `track.confirm_btn.${focus.stage}`, { sum: sum(focus.amount) }) }}
                 </Button>
             </template>
             <Link

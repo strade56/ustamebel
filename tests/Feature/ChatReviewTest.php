@@ -3,6 +3,7 @@
 use App\Domain\Orders\OrderService;
 use App\Domain\Reviews\ReviewService;
 use App\Models\FurnitureType;
+use App\Models\MeasurementReport;
 use App\Models\Message;
 use App\Models\Offer;
 use App\Models\Order;
@@ -18,6 +19,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 
 beforeEach(function () {
     Storage::fake('local');
@@ -70,6 +72,17 @@ it('serves the estimate pdf once measuring is done', function () {
     DB::table('orders')->where('id', $this->order->id)->update(['status' => 'estimate_approval']);
     $res = $this->actingAs($this->buyer)->get("/buyurtma/{$this->order->id}/smeta.pdf")->assertOk();
     expect($res->headers->get('Content-Type'))->toBe('application/pdf')->and(str_starts_with($res->getContent(), '%PDF'))->toBeTrue();
+});
+
+it('prints the measured size on the estimate, not the calculator one', function () {
+    DB::table('orders')->where('id', $this->order->id)->update(['status' => 'estimate_approval']);
+    MeasurementReport::updateOrCreate(['order_id' => $this->order->id], ['measurer_id' => User::role('measurer')->value('id'), 'width_mm' => 2411, 'height_mm' => 2622, 'depth_mm' => 633, 'socket_height_mm' => 300, 'plinth_mm' => 80, 'signer_name' => 'QA', 'signed_at' => now()]);
+    $dims = null;
+    View::composer('pdf.estimate', function ($v) use (&$dims) {
+        $dims = $v->getData()['dims'];
+    });
+    $this->actingAs($this->buyer)->get("/buyurtma/{$this->order->id}/smeta.pdf")->assertOk();
+    expect($dims)->toBe('2411 × 2622 × 633 mm');
 });
 
 it('lets the buyer review a closed order once and recomputes the seller rating', function () {

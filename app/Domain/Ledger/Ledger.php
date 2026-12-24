@@ -163,6 +163,9 @@ class Ledger
 
     public const REFUNDS = 'refunds:payable';
 
-    /** Ustalarga yechilgan (yo‘ldagi/o‘tkazilgan) pul. */
+    /** Ustalarga yechilayotgan, provayder hali tasdiqlamagan pul. */
     public const PAYOUTS = 'payouts:payable';
+
+    /** Ustalarga o‘tkazib bo‘lingan pul. Yechish kanali tanlanmagan, shuning uchun clearing:* dan ayrilmaydi: qoldiq = Σ clearing − shu hisob. */
+    public const PAYOUTS_PAID = 'payouts:paid';
 }

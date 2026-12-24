@@ -6,7 +6,7 @@ import SellerLayout from '@/components/SellerLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Icon from '@/components/ui/Icon.vue';
-import { group, km, money, moneyRange, type Locale } from '@/lib/format';
+import { group, km, money, moneyRange, type Locale, parseSom } from '@/lib/format';
 import { leftText, minutesLeft } from '@/lib/countdown';
 import type { FeedItem } from './Feed.vue';
 
@@ -35,10 +35,7 @@ const form = useForm({
 
 const priceText = computed({
     get: () => (form.price ? group(form.price * 100) : ''),
-    set: (v: string) => {
-        const digits = v.replace(/\D/g, '').slice(0, 10);
-        form.price = digits ? Number(digits) : null;
-    },
+    set: (v: string) => (form.price = parseSom(v)),
 });
 // "siz o‘rtadasiz" / arzonroq / qimmatroq
 const position = computed(() => {
@@ -107,6 +104,7 @@ const submit = () => form.post(`/usta/sorovlar/${props.request.id}/taklif`, { pr
                         inputmode="numeric"
                         autocomplete="off"
                         :aria-invalid="!!form.errors.price"
+                        @blur="($event.target as HTMLInputElement).value = priceText"
                     />
                     <span v-if="form.errors.price" class="text-[12.5px] text-danger">{{ form.errors.price }}</span>
                     <span v-else-if="others" class="muted text-[12.5px]">

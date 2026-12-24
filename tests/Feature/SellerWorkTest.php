@@ -154,7 +154,7 @@ it('withdraws the balance to the card and keeps the ledger balanced', function (
     $payout = Payout::sole();
     expect($payout->status)->toBe('paid')->and($payout->amount_tiyin)->toBe($before)->and($payout->external_ref)->not->toBeNull()
         ->and($this->ledger->balance(Ledger::sellerBalance($this->akmal->id)))->toBe(0)
-        ->and($this->ledger->balance(Ledger::PAYOUTS))->toBe($before);
+        ->and($this->ledger->balance(Ledger::PAYOUTS))->toBe(0)->and($this->ledger->balance(Ledger::PAYOUTS_PAID))->toBe($before);
     $sum = fn (string $side) => (int) LedgerAccount::where('normal_side', $side)->sum('balance_tiyin');
     expect($sum('debit'))->toBe($sum('credit'));
 });

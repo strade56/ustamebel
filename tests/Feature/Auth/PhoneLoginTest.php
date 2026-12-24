@@ -93,7 +93,8 @@ it('keeps the existing role of a returning user', function () {
 });
 
 it('logs out', function () {
-    $this->actingAs(User::factory()->create())->post('/chiqish')->assertRedirect('/');
+    $this->actingAs(User::factory()->create())->post('/chiqish')->assertRedirect('/')
+        ->assertSessionHas('inertia.clear_history', true); // «Orqaga» eski sahifani ocholmaydi
     $this->assertGuest();
 });
 

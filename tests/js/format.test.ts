@@ -2,7 +2,7 @@
 // tests/Unit/MoneyTest.php bilan bir xil holatlar: PHP va TS formatlari mos bo‘lishi shart.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { maskPhone, millions, money, moneyRange, normalizePhone, phone } from '../../resources/js/lib/format.ts';
+import { maskPhone, millions, money, moneyRange, normalizePhone, parseSom, phone } from '../../resources/js/lib/format.ts';
 
 const plain = (s: string) => s.replaceAll(' ', ' ');
 
@@ -32,4 +32,9 @@ test('phone', () => {
     assert.equal(maskPhone('901234567'), '+998 90 123 45 67');
     assert.equal(maskPhone('+998 90 12'), '+998 90 12');
     assert.equal(maskPhone('+998 90 123 45 67 89'), '+998 90 123 45 67');
+});
+
+test('parseSom never multiplies the price', () => {
+    for (const v of ['1000000', '1 000 000', '1.000.000', '1,000,000', '1000000.5', '1000000,50', '1,000,000.50', '1000000.555', '1000000.', '1\u00a0000.000', '1\u00a0000\u00a0000.5']) assert.equal(parseSom(v), 1_000_000, v);
+    for (const v of ['', '-5', '−1000000', 'abc']) assert.equal(parseSom(v), null, v);
 });

@@ -36,7 +36,10 @@ class PayoutService
 
         try {
             $ref = $this->provider->send($payout);
-            $payout->update(['status' => 'paid', 'external_ref' => $ref]);
+            DB::transaction(function () use ($payout, $amount, $ref) {
+                $this->ledger->transfer("payout:{$payout->id}:paid", 'payout.paid', Ledger::PAYOUTS, Ledger::PAYOUTS_PAID, $amount, $payout);
+                $payout->update(['status' => 'paid', 'external_ref' => $ref]);
+            });
         } catch (PayoutFailed $e) {
             DB::transaction(function () use ($payout, $seller, $amount, $e) {
                 $this->ledger->transfer("payout:{$payout->id}:revert", 'payout.revert', Ledger::PAYOUTS, Ledger::sellerBalance($seller->id), $amount, $payout);

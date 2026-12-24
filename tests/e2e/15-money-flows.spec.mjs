@@ -35,9 +35,11 @@ async function act(p, btn, yes = false) {
   const w = p.waitForResponse((r) => ['POST', 'PUT', 'DELETE'].includes(r.request().method()) && !/_inertia/.test(r.url()));
   w.catch(() => {});
   await btn.click();
-  if (yes) await p.locator('dialog[open]').getByRole('button').last().click();
+  let ask = null;
+  if (yes) { const d = p.locator('dialog[open]'); ask = await d.innerText(); await d.getByRole('button').last().click(); }
   expect((await w).status()).toBeLessThan(400);
   await p.waitForTimeout(2500);
+  return ask;
 }
 const money = async () => {
   const s = props(await (await P.seller.request.get('/usta/moliya')).text());
@@ -97,9 +99,9 @@ async function deliver(o) {
   const p = await panel(o.number), f = p.locator('aside input[type=file]');
   await f.nth(0).setInputFiles([png('a.png'), png('b.png'), png('c.png')]); await f.nth(1).setInputFiles(pdf);
   await act(p, p.locator('aside form').last().locator('button[type=submit]'));
-  await onOrder(o.id, /tasdiqla|qabul/i);
+  return onOrder(o.id, /tasdiqla|qabul/i);
 }
-async function onOrder(id, name) { await go(P.buyer, `/buyurtma/${id}`); await act(P.buyer, vis(P.buyer, name), true); }
+async function onOrder(id, name) { await go(P.buyer, `/buyurtma/${id}`); return act(P.buyer, vis(P.buyer, name), true); }
 
 const pro = (tiyin) => Math.floor((tiyin * 500 + 5000) / 10000); // seed ustasi Pro: 5 %, yarimdan yuqoriga
 
@@ -139,6 +141,7 @@ test('nizo «release»: bosqich puli bir marta chiqadi, buyurtma oxirigacha bora
   await m.locator('input[name=decision]').nth(2).check({ force: true }); await m.locator('#just').fill('QA_Asos: dalillar ko‘rib chiqildi');
   await act(m, vis(m, 'Qarorni chiqarish'), true);
   expect(diff(m0, await money()).escrow).toBe(0);
-  await deliver(o); await pay(o.id, 'installation'); await deliver(o);
+  expect(await deliver(o)).toContain('yangi o‘tkazma bo‘lmaydi'); // puli nizo qarori bilan taqsimlangan
+  await pay(o.id, 'installation'); expect(await deliver(o)).toContain('ustaga o‘tadi');
   expect(diff(m0, await money())).toEqual({ balance: 570_000_000, commission: 30_000_000, escrow: 0 });
 });

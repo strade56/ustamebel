@@ -312,6 +312,8 @@ describe('disputes', function () {
         if ($stage->status !== 'awaiting_confirmation') {
             $this->escrow->submit($o, $this->akmal->user);
         }
+        // Tasdiq oynasi «pul ustaga o‘tadi» demasligi uchun (QA3-001)
+        $this->actingAs($this->buyer)->get("/buyurtma/{$o->id}")->assertInertia(fn ($p) => $p->where('order.stages.3.settled', true)->where('order.stages.4.settled', false));
         $this->escrow->confirm($o->refresh(), $o->stage('production'), $this->buyer);
 
         expect($this->ledger->balance($seller))->toBe($paid)

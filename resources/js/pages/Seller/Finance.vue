@@ -7,6 +7,7 @@ import SellerLayout from '@/components/SellerLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
+import { ask } from '@/lib/confirm';
 import { group, money, type Locale } from '@/lib/format';
 
 interface Plan {
@@ -43,11 +44,15 @@ const props = defineProps<{
 const locale = computed(() => usePage().props.locale as Locale);
 const pct = (bps: number) => String(bps / 100).replace('.', ',');
 const busy = ref(false);
-const withdraw = () => router.post('/usta/moliya/yechish', {}, { preserveScroll: true, onStart: () => (busy.value = true), onFinish: () => (busy.value = false) });
+const withdraw = async () =>
+    (await ask(trans('finance.withdraw_ask', { sum: money(props.balance, locale.value), card: `${trans(`finance.card.${props.card!.brand}`)} ···· ${props.card!.last4}` }))) &&
+    router.post('/usta/moliya/yechish', {}, { preserveScroll: true, onStart: () => (busy.value = true), onFinish: () => (busy.value = false) });
 const AMOUNTS = [100_000, 300_000, 500_000, 1_000_000];
 const topAmount = ref(AMOUNTS[1]);
 const topup = (provider: 'payme' | 'click') => router.post('/usta/moliya/toldirish', { amount: topAmount.value, provider }, { preserveScroll: true });
-const choose = (code: string) => router.put('/usta/moliya/tarif', { plan: code }, { preserveScroll: true });
+const choose = async (p: Plan) =>
+    (await ask(trans(p.price ? 'finance.plan_ask' : 'finance.plan_ask_free', { plan: trans(`plan.${p.code}`), sum: money(p.price, locale.value) }))) &&
+    router.put('/usta/moliya/tarif', { plan: p.code }, { preserveScroll: true });
 const canWithdraw = computed(() => !!props.card && props.balance >= props.minPayout * 100);
 const planText = (p: Plan) =>
     [
@@ -150,7 +155,7 @@ const errors = computed(() => usePage().props.errors as Record<string, string>);
                         :class="p.current ? 'border-2 border-accent bg-accent-50' : 'cursor-pointer border border-line hover:bg-sand-100'"
                         :disabled="p.current"
                         :aria-pressed="p.current"
-                        @click="choose(p.code)"
+                        @click="choose(p)"
                     >
                         <span class="flex w-full items-center justify-between">
                             <b class="font-display text-base font-bold">{{ trans(`plan.${p.code}`) }}</b>

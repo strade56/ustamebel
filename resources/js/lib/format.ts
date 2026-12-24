@@ -24,6 +24,17 @@ export function money(tiyin: number, locale: Locale = 'uz'): string {
     return group(tiyin) + NBSP + (UNIT[locale] ?? UNIT.uz).som;
 }
 
+/** Kiritilgan narx -> butun so‘m: "1 000 000", "1.000.000" -> 1000000; tiyin qismi tashlanadi ("1000000.5" -> 1000000); manfiy/bo‘sh -> null. */
+export function parseSom(input: string): number | null {
+    let s = input.trim();
+    if (/^[-−]/.test(s)) return null;
+    s = s.replace(/[.,]\d{0,2}$/, '');
+    // Ajratgich aralash bo‘lishi mumkin: maydon terish paytida "1.000" ni "1 000" qiladi, keyin ".000" qo‘shiladi
+    if (!/^\d{1,3}([\s.,]\d{3})+$/.test(s)) s = s.replace(/[.,].*$/, '');
+    const digits = s.replace(/\D/g, '').slice(0, 10);
+    return digits ? Number(digits) : null;
+}
+
 /** 0,1 mln aniqlikda: 786000000 tiyin -> "7,9"; butun bo‘lsa kasrsiz: "18" */
 export function millions(tiyin: number): string {
     const tenths = Math.floor((tiyin + 5_000_000) / 10_000_000);

@@ -8,7 +8,7 @@ import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
-import { group, km, millions, money, moneyRange, type Locale } from '@/lib/format';
+import { group, km, millions, money, moneyRange, type Locale, parseSom } from '@/lib/format';
 import { leftText, minutesLeft } from '@/lib/countdown';
 import { ask } from '@/lib/confirm';
 
@@ -57,7 +57,7 @@ const startEdit = (i: FeedItem) => {
     newPrice.value = String((i.myOffer ?? 0) / 100);
 };
 const savePrice = (i: FeedItem) =>
-    router.put(`/usta/takliflar/${i.myOfferId}`, { price: Number(newPrice.value.replace(/\D/g, '')) }, { preserveScroll: true, onSuccess: () => (editing.value = null) });
+    router.put(`/usta/takliflar/${i.myOfferId}`, { price: parseSom(newPrice.value) }, { preserveScroll: true, onSuccess: () => (editing.value = null) });
 
 const withdraw = async (i: FeedItem) => (await ask(trans('feed.withdraw_confirm'))) && router.delete(`/usta/takliflar/${i.myOfferId}`, { preserveScroll: true });
 

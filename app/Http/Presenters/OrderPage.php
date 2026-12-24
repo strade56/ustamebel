@@ -3,6 +3,7 @@
 namespace App\Http\Presenters;
 
 use App\Domain\Ledger\Ledger;
+use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\OrderStateMachine;
 use App\Domain\Payments\PaymentService;
 use App\Models\AuditLog;
@@ -21,7 +22,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 /** Kuzatuv sahifasi (Kuzatuv-mobil/desktop/nizo/yopilgan) uchun props. */
 class OrderPage
 {
-    public function __construct(private Ledger $ledger, private OrderStateMachine $machine, private PaymentService $payments) {}
+    public function __construct(private Ledger $ledger, private OrderStateMachine $machine, private PaymentService $payments, private EscrowService $escrow) {}
 
     /** @return array<string, mixed> */
     public function build(Order $order, User $viewer): array
@@ -76,6 +77,7 @@ class OrderPage
                 'code' => $s->code,
                 'status' => $s->status,
                 'amount' => $s->amount_tiyin,
+                'settled' => $this->escrow->settledByDispute($order, $s),
                 'due' => $s->due_at ? $this->day($s->due_at) : null,
                 'done' => $s->confirmed_at ? $this->day($s->confirmed_at) : null,
                 'funded' => $s->funded_at ? $this->day($s->funded_at) : null,

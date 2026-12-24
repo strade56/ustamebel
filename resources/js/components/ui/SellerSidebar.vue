@@ -4,6 +4,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import Badge from './Badge.vue';
 import Icon from './Icon.vue';
+import LangSwitch from './LangSwitch.vue';
 import SideNav from './SideNav.vue';
 import type { NavItem } from './BottomNav.vue';
 
@@ -36,6 +37,7 @@ const items = computed<NavItem[]>(() => [
                     {{ seller.telegram ? trans('seller.telegram_on') : trans('seller.telegram_off') }}
                 </a>
             </div>
+            <LangSwitch class="mt-3 self-start" />
             <Link href="/chiqish" method="post" as="button" class="btn btn-s btn-sm mt-3 w-full">{{ trans('auth.logout') }}</Link>
         </template>
     </SideNav>

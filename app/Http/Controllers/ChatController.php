@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Orders\OrderNotifier;
 use App\Domain\Orders\OrderStateMachine;
+use App\Models\MeasurementReport;
 use App\Models\Message;
 use App\Models\Order;
 use App\Support\Money;
@@ -79,9 +80,15 @@ class ChatController extends Controller
         abort_if($est === null, 404);
         $order->load('seller', 'request.furnitureType', 'request.district', 'request.estimate', 'offer', 'stages');
         $p = $order->request->estimate?->params;
+        $m = MeasurementReport::firstWhere('order_id', $order->id);
         $html = view('pdf.estimate', [
             'order' => $order,
-            'dims' => $p ? "{$p['w']} × {$p['h']} × {$p['d']} mm" : null,
+            // O‘lchovchi dalolatnomasi aniq; u bo‘lmasa kalkulyator o‘lchami
+            'dims' => match (true) {
+                $m !== null => "{$m->width_mm} × {$m->height_mm} × {$m->depth_mm} mm",
+                $p !== null => "{$p['w']} × {$p['h']} × {$p['d']} mm",
+                default => null,
+            },
             'total' => Money::format($order->total_tiyin, 'uz'),
             'stages' => $order->stages->filter(fn ($s) => $s->amount_tiyin > 0)->map(fn ($s) => [__('order.stage.'.$s->code, [], 'uz'), Money::format($s->amount_tiyin, 'uz')]),
         ])->render();

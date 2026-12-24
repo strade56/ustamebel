@@ -7,6 +7,7 @@ use App\Models\Plan;
 use App\Models\Seller;
 use App\Models\Setting;
 use App\Models\User;
+use Illuminate\Support\Facades\Validator;
 
 it('seeds the catalog, roles and demo data', function () {
     $this->seed();
@@ -64,3 +65,16 @@ it('keeps the audit log append-only', function () {
     expect(fn () => $log->update(['event' => 'x']))->toThrow(LogicException::class)
         ->and(fn () => $log->delete())->toThrow(LogicException::class);
 });
+
+it('names every validated field and rule in each language', function (string $locale) {
+    app()->setLocale($locale);
+    $json = json_decode((string) file_get_contents(lang_path("$locale.json")), true);
+    foreach (['note', 'owner', 'stir', 'areas', 'justification', 'body', 'lead_days_max', 'work_to', 'telegram_username'] as $field) {
+        $msg = Validator::make([], [$field => 'required'])->errors()->first($field);
+        expect($msg)->not->toContain(str_replace('_', ' ', $field));
+    }
+    foreach (['split', 'prices'] as $list) {
+        expect(Validator::make([$list => [null]], ["$list.*" => 'required'])->errors()->first())->not->toContain($list);
+    }
+    expect($json)->toHaveKeys(['validation.uploaded', 'validation.required_without']);
+})->with(['uz', 'uz_Cyrl', 'ru']);

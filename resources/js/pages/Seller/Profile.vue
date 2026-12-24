@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
 import Icon, { type IconName } from '@/components/ui/Icon.vue';
+import LangSwitch from '@/components/ui/LangSwitch.vue';
 import { ask } from '@/lib/confirm';
 
 type Option = { id: number; name: string };
@@ -429,6 +430,7 @@ async function removePhoto(id: number) {
             </section>
 
             <!-- Mobilda yon panel yo‘q -->
+            <LangSwitch class="self-start lg:hidden" />
             <Link href="/chiqish" method="post" as="button" class="btn btn-s h-11 lg:hidden">{{ trans('auth.logout') }}</Link>
         </div>
     </SellerLayout>
