@@ -976,7 +976,7 @@
     "admin.fin.period.quarter": "Chorak",
     "admin.fin.period.year": "Yil",
     "admin.fin.escrow_balance": "Escrow balansi",
-    "admin.fin.active_orders": ":n ta faol buyurtma",
+    "admin.fin.active_orders": ":n ta buyurtma escrowda",
     "admin.fin.src.commission": "Komissiya daromadi",
     "admin.fin.src.leads": "Lid daromadi",
     "admin.fin.src.subscriptions": "Obuna daromadi",

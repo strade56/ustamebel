@@ -976,7 +976,7 @@
     "admin.fin.period.quarter": "Чорак",
     "admin.fin.period.year": "Йил",
     "admin.fin.escrow_balance": "Эскроу баланси",
-    "admin.fin.active_orders": ":n та фаол буюртма",
+    "admin.fin.active_orders": ":n та буюртма эскроуда",
     "admin.fin.src.commission": "Комиссия даромади",
     "admin.fin.src.leads": "Лид даромади",
     "admin.fin.src.subscriptions": "Обуна даромади",

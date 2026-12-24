@@ -25,7 +25,8 @@ class SellerFinance
     {
         $orders = Order::where('seller_id', $seller->id)->with('stages')->get();
         $open = $orders->whereNotIn('status', ['closed', 'cancelled']);
-        $escrow = LedgerAccount::whereIn('code', $open->map(fn (Order $o) => Ledger::escrow($o->id))->all())->sum('balance_tiyin');
+        $escrowBalances = LedgerAccount::whereIn('code', $open->map(fn (Order $o) => Ledger::escrow($o->id))->all())->where('balance_tiyin', '>', 0)->pluck('balance_tiyin', 'code');
+        $escrow = $escrowBalances->sum();
 
         // Faqat ro‘yxat uchun oxirgi 20 ta; oylik summa uchun esa faqat o‘tgan oydan beri yozuvlar (ARCH-14)
         $base = AuditLog::where('event', 'order.stage_released')->where('subject_type', (new Order)->getMorphClass())
@@ -53,7 +54,7 @@ class SellerFinance
             'leadBalance' => $this->ledger->balance(Ledger::leadWallet($seller->id)),
             'card' => $seller->payout_card_last4 ? ['brand' => $seller->payout_card_brand, 'last4' => $seller->payout_card_last4] : null,
             'minPayout' => PayoutService::MIN_SOM,
-            'escrow' => ['amount' => (int) $escrow, 'orders' => $open->count(), 'disputes' => $open->where('status', 'disputed')->count()],
+            'escrow' => ['amount' => (int) $escrow, 'orders' => $escrowBalances->count(), 'disputes' => $open->where('status', 'disputed')->count()], // escrowda puli bor buyurtmalar (QA2-011)
             'paid' => ['amount' => $paid, 'change' => $prev > 0 ? (int) round(($paid - $prev) * 100 / $prev) : null],
             'leads' => ['spent' => (int) (clone $leads)->sum('price_tiyin'), 'count' => (clone $leads)->count(),
                 'wins' => $orders->where('created_at', '>=', $month)->count()],

@@ -28,6 +28,8 @@ class FinanceController extends Controller
         return response()->streamDownload(function () use ($data) {
             $w = new Writer;
             $w->openToFile('php://output');
+            [$from] = AdminFinance::range($data['period']);
+            $w->addRow(Row::fromValues([__('admin.fin.period.'.$data['period'], [], 'uz'), $from->format('Y-m-d').' — '.now()->format('Y-m-d')]));
             $w->addRow(Row::fromValues([__('admin.fin.source', [], 'uz'), __('admin.fin.sum_som', [], 'uz')]));
             foreach ($data['revenue'] as $key => $tiyin) {
                 $w->addRow(Row::fromValues([__("admin.fin.src.$key", [], 'uz'), Money::toSom($tiyin)]));

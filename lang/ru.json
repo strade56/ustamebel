@@ -976,7 +976,7 @@
     "admin.fin.period.quarter": "Квартал",
     "admin.fin.period.year": "Год",
     "admin.fin.escrow_balance": "Баланс эскроу",
-    "admin.fin.active_orders": ":n активных заказов",
+    "admin.fin.active_orders": "В эскроу заказов: :n",
     "admin.fin.src.commission": "Доход от комиссии",
     "admin.fin.src.leads": "Доход от лидов",
     "admin.fin.src.subscriptions": "Доход от подписок",

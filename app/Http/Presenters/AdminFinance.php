@@ -56,7 +56,7 @@ class AdminFinance
             'escrow' => $escrow,
             'revenue' => $cur,
             'total' => $total,
-            'avgCommissionBps' => (int) round((float) Order::whereNotIn('status', ['cancelled'])->avg('commission_bps')),
+            'avgCommissionBps' => (int) round((float) (Order::whereNotIn('status', ['cancelled'])->where('created_at', '>=', $from)->avg('commission_bps') ?? Order::whereNotIn('status', ['cancelled'])->avg('commission_bps'))),
             'leadsSold' => Lead::where('created_at', '>=', $from)->count(),
             'plans' => ['pro' => (int) ($plans['pro'] ?? 0), 'standard' => (int) ($plans['standard'] ?? 0)],
             'rows' => collect(array_keys(self::SOURCES))->map(fn (string $k) => [
@@ -107,7 +107,7 @@ class AdminFinance
 
         return [
             'balance' => (int) $byId->sum(),
-            'active' => Order::whereNotIn('status', ['closed', 'cancelled'])->count(),
+            'active' => $byId->count(), // escrowda puli bor buyurtmalar (QA2-011)
             'buckets' => $buckets,
         ];
     }
