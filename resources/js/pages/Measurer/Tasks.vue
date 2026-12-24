@@ -39,7 +39,7 @@ const name = computed(() => usePage().props.auth.user?.name ?? '');
             </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 px-4">
+        <div class="grid gap-2 px-4" :class="earned ? 'grid-cols-3' : 'grid-cols-2'">
             <div class="card flex flex-col gap-0.5 px-3.5 py-3">
                 <span class="muted text-xs">{{ trans('measurer.stat_tasks') }}</span>
                 <b class="font-display text-lg font-extrabold">{{ done }} / {{ total }}</b>
@@ -48,7 +48,8 @@ const name = computed(() => usePage().props.auth.user?.name ?? '');
                 <span class="muted text-xs">{{ trans('measurer.stat_road') }}</span>
                 <b class="font-display text-lg font-extrabold">{{ km === null ? '—' : `${km} km` }}</b>
             </div>
-            <div class="card flex flex-col gap-0.5 px-3.5 py-3">
+            <!-- O‘lchash haqini kim to‘lashi hal bo‘lmagan (ochiq savol 12): summa yo‘q paytda «0» chalg‘itadi -->
+            <div v-if="earned" class="card flex flex-col gap-0.5 px-3.5 py-3">
                 <span class="muted text-xs">{{ trans('measurer.stat_earned') }}</span>
                 <b class="font-display text-lg font-extrabold">{{ group(earned) }}</b>
             </div>

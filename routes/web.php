@@ -209,3 +209,6 @@ Route::middleware(['auth', 'role:moderator|admin', 'staff2fa'])->prefix('admin')
     Route::get('/sozlamalar', [AdminSettingsController::class, 'index'])->middleware('role:admin')->name('settings');
     Route::post('/sozlamalar', [AdminSettingsController::class, 'update'])->middleware(['role:admin', 'throttle:30,1'])->name('settings.update');
 });
+
+// Mos yo‘l topilmasa ham web middleware (sessiya, til) ishlaydi: 404 sahifasi tanlangan tilda chiqadi
+Route::fallback(fn () => abort(404));

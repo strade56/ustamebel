@@ -78,7 +78,7 @@ class ServiceRequestController extends Controller
         // Spamga qarshi (SEC-08): bitta xaridorda ko‘pi bilan 3 ta ochiq va kuniga 5 ta so‘rov
         if (ServiceRequest::where('buyer_id', $user->id)->where('status', 'open')->count() >= 3
             || ServiceRequest::where('buyer_id', $user->id)->where('created_at', '>', now()->subDay())->count() >= 5) {
-            throw ValidationException::withMessages(['address' => __('request.error.limit')]);
+            throw ValidationException::withMessages(['limit' => __('request.error.limit')]);
         }
 
         $req = DB::transaction(function () use ($data, $estimate, $user) {

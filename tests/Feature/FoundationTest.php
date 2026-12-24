@@ -78,3 +78,8 @@ it('names every validated field and rule in each language', function (string $lo
     }
     expect($json)->toHaveKeys(['validation.uploaded', 'validation.required_without']);
 })->with(['uz', 'uz_Cyrl', 'ru']);
+
+it('shows the 404 page in the chosen language', function (string $url) {
+    $this->withSession(['locale' => 'ru'])->get($url)->assertNotFound()
+        ->assertInertia(fn ($p) => $p->component('Error')->where('status', 404)->where('locale', 'ru'));
+})->with(['yo‘l yo‘q' => '/bunday-sahifa-yoq', 'model topilmadi' => '/ustalar/999999']);

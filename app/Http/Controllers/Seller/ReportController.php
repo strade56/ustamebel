@@ -29,9 +29,9 @@ class ReportController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // Excel UTF-8
-            fputcsv($out, ['month', 'offers', 'won', 'conversion_pct', 'closed_orders', 'turnover_tiyin', 'avg_rating', 'reviews'], ',', '"', '');
+            fputcsv($out, array_map(fn (string $k) => __($k), ['reports.month', 'reports.offers', 'reports.won_n', 'reports.won_pct', 'reports.closed', 'reports.turnover_som', 'reports.rating', 'master.reviews']), ',', '"', '');
             foreach ($rows as $r) {
-                fputcsv($out, [$r['month'], $r['offers'], $r['won'], $r['conversion'], $r['closed'], $r['turnover'], $r['rating'], $r['reviews']], ',', '"', '');
+                fputcsv($out, [$r['month'], $r['offers'], $r['won'], $r['conversion'], $r['closed'], $r['turnover'] / 100, $r['rating'], $r['reviews']], ',', '"', '');
             }
             fclose($out);
         }, 'hisobot-'.now()->format('Y-m').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

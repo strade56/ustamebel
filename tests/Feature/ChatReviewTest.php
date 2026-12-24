@@ -378,9 +378,10 @@ it('gives the master a 6-month report with offers, won, closed turnover and rati
         ->and($now['closed'])->toBe(1)->and($now['turnover'])->toBe($this->order->total_tiyin)
         ->and($now['rating'])->toBe(4.0);
 
+    DB::table('orders')->where('id', $this->order->id)->update(['total_tiyin' => 777_777_777]);
     $csv = $this->get('/usta/hisobotlar/eksport.csv');
     $csv->assertOk()->assertDownload();
-    expect($csv->streamedContent())->toContain('month,offers')->toContain(now()->format('Y-m'));
+    expect($csv->streamedContent())->toContain('Oy,"Yuborilgan takliflar"')->toContain('"Aylanma, so‘m"')->toContain(now()->format('Y-m'))->toContain(',7777777.77,');
 
     auth()->logout();
     $this->get('/usta/hisobotlar')->assertRedirect();

@@ -103,7 +103,7 @@ const send = async () => {
             <Link :href="back" class="ib" :aria-label="trans('action.back')"><Icon name="back" /></Link>
             <Avatar :initials="peer.initials" :color="peer.color" :size="40" round />
             <div class="flex min-w-0 flex-1 flex-col">
-                <b class="truncate font-display text-base font-bold">{{ peer.name }}</b>
+                <h1 class="truncate font-display text-base font-bold">{{ peer.name }}</h1>
                 <span class="muted truncate text-[12.5px]">{{ trans('chat.order_line', { number: order.number, type: order.type }) }}</span>
             </div>
         </header>
@@ -127,7 +127,7 @@ const send = async () => {
                 <div v-if="head" class="muted my-1 text-center text-xs font-semibold">{{ dayLabel(m.day) }}</div>
                 <div class="flex max-w-[82%] flex-col gap-1" :class="m.mine ? 'items-end self-end' : 'items-start self-start'">
                     <a v-if="m.photo" :href="m.photo" target="_blank" class="block overflow-hidden rounded-card">
-                        <img :src="m.photo" :alt="m.caption ?? ''" class="block max-h-64 max-w-full object-cover" loading="lazy" />
+                        <img :src="m.photo" :alt="m.caption ?? trans('track.photo')" class="block max-h-64 max-w-full object-cover" loading="lazy" />
                     </a>
                     <div v-if="m.text || m.caption" class="rounded-card px-3.5 py-2.5 text-[14.5px] leading-snug whitespace-pre-wrap" :class="m.mine ? 'bg-accent text-white' : 'bg-white text-ink'">{{ m.text ?? m.caption }}</div>
                     <span class="muted text-[11.5px]">{{ m.time }}<template v-if="m.mine"> · {{ m.read ? '✓✓' : '✓' }}</template></span>
@@ -140,8 +140,8 @@ const send = async () => {
             <p v-if="photo" class="muted flex items-center gap-1.5 text-[12.5px]"><Icon name="camera" :size="16" />{{ photo.name }}</p>
             <div class="flex items-end gap-2">
                 <button type="button" class="ib" :aria-label="trans('chat.attach')" @click="fileInput?.click()"><Icon name="camera" /></button>
-                <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="pick" />
-                <textarea v-model="text" rows="1" maxlength="2000" class="inp !h-auto max-h-28 min-h-11 flex-1 resize-none py-2.5" :placeholder="trans('chat.placeholder')" @keydown.enter.exact.prevent="send" />
+                <input ref="fileInput" type="file" accept="image/*" class="hidden" :aria-label="trans('chat.attach')" @change="pick" />
+                <textarea v-model="text" rows="1" maxlength="2000" class="inp !h-auto max-h-28 min-h-11 flex-1 resize-none py-2.5" :placeholder="trans('chat.placeholder')" :aria-label="trans('chat.placeholder')" @keydown.enter.exact.prevent="send" />
                 <button type="submit" class="ib !border-accent !bg-accent !text-white" :disabled="sending" :aria-label="trans('chat.send')"><span class="inline-block rotate-180"><Icon name="back" /></span></button>
             </div>
         </form>

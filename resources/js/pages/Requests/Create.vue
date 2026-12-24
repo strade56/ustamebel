@@ -244,7 +244,7 @@ const dow = (n: number) => trans(`date.dow_short.${n}`);
             </div>
 
             <div class="fixed inset-x-0 bottom-0 flex flex-col gap-2 border-t border-line bg-white px-4 pt-3.5 pb-[18px] lg:static lg:rounded-card lg:border">
-                <p v-if="form.hasErrors" class="text-[13px] text-danger" role="alert">{{ trans('request.fix_errors') }}</p>
+                <p v-if="form.hasErrors" class="text-[13px] text-danger" role="alert">{{ (form.errors as Record<string, string>).limit ?? trans('request.fix_errors') }}</p>
                 <button type="submit" class="btn btn-p w-full" :aria-busy="form.processing || undefined" :disabled="form.processing || (!user && !smsPhone)">
                     {{ trans('request.submit') }}
                 </button>

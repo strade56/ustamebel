@@ -277,7 +277,7 @@ async function removePhoto(id: number) {
                         <button type="button" class="ib size-8 shrink-0" :aria-label="trans('review.reply_delete')" @click="removeReply(r.id)"><Icon name="trash" :size="16" /></button>
                     </div>
                     <form v-else class="flex flex-col gap-2 sm:flex-row" @submit.prevent="sendReply(r.id)">
-                        <input v-model="replyText[r.id]" class="inp flex-1" maxlength="1000" required :placeholder="trans('review.reply_ph')" />
+                        <input v-model="replyText[r.id]" class="inp flex-1" maxlength="1000" required :placeholder="trans('review.reply_ph')" :aria-label="trans('review.reply_ph')" />
                         <button type="submit" class="btn btn-p h-11">{{ trans('review.reply_send') }}</button>
                     </form>
                 </div>
@@ -329,7 +329,7 @@ async function removePhoto(id: number) {
                 <h2 class="text-[19px]">{{ trans('master.warranty_terms') }}</h2>
                 <p class="muted text-[13px]">{{ trans('warranty.hint') }}</p>
                 <form class="flex flex-col gap-3" @submit.prevent="saveWt">
-                    <textarea v-model="wt.warranty_terms" rows="4" maxlength="1000" class="inp h-auto py-3" :placeholder="trans('warranty.placeholder')" />
+                    <textarea v-model="wt.warranty_terms" rows="4" maxlength="1000" class="inp h-auto py-3" :placeholder="trans('warranty.placeholder')" :aria-label="trans('master.warranty_terms')" />
                     <p v-if="wt.errors.warranty_terms" class="text-[12.5px] text-danger" role="alert">{{ wt.errors.warranty_terms }}</p>
                     <button type="submit" class="btn btn-p h-11 self-start" :disabled="wt.processing">{{ trans('action.save') }}</button>
                 </form>
@@ -375,7 +375,7 @@ async function removePhoto(id: number) {
                     </div>
                     <p v-if="q.answer" class="muted text-[14px]">{{ q.answer }}</p>
                     <form v-else class="flex flex-col gap-2 sm:flex-row" @submit.prevent="reply(q.id)">
-                        <input v-model="replies[q.id]" class="inp flex-1" maxlength="1000" required :placeholder="trans('question.answer_ph')" />
+                        <input v-model="replies[q.id]" class="inp flex-1" maxlength="1000" required :placeholder="trans('question.answer_ph')" :aria-label="trans('question.answer_ph')" />
                         <button type="submit" class="btn btn-p h-11">{{ trans('question.answer') }}</button>
                     </form>
                 </div>

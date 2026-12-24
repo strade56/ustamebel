@@ -325,7 +325,7 @@ it('limits open requests per buyer', function () {
             'address' => 'x', 'budget_low_tiyin' => 1, 'budget_high_tiyin' => 2, 'preferred_date' => today()->addDay(), 'preferred_slot' => '12-15',
             'closes_at' => now()->addHours(5)]);
     }
-    $this->actingAs($user)->post('/sorov', requestPayload())->assertSessionHasErrors('address');
+    $this->actingAs($user)->post('/sorov', requestPayload())->assertSessionHasErrors('limit')->assertSessionDoesntHaveErrors('address');
 });
 
 it('reports the masters total and pages the catalog', function () {

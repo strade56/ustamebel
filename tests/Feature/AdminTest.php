@@ -24,6 +24,7 @@ use App\Services\Telegram\TelegramNotifier;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use OpenSpout\Reader\XLSX\Reader;
 
 beforeEach(function () {
     Storage::fake('local');
@@ -131,6 +132,26 @@ it('reports platform revenue from the ledger and exports xlsx', function () {
     expect($year['months'][5]['amount'])->toBe($year['total']); // oylik grafik ledger yig‘indisi (ARCH-14)
     $res = $this->actingAs($this->mod)->get('/admin/moliya/eksport.xlsx?davr=year')->assertOk();
     expect($res->headers->get('Content-Disposition'))->toContain('.xlsx');
+});
+
+it('exports exact sums with tiyin to xlsx, without rounding', function () {
+    $this->partialMock(AdminFinance::class, fn ($m) => $m->shouldReceive('export')->andReturn([
+        'period' => 'year', 'revenue' => ['commission' => 38_888_886, 'subscriptions' => 0, 'leads' => 33],
+        'escrow' => ['balance' => 233_333_310, 'active' => 1, 'buckets' => ['production' => ['amount' => 233_333_310, 'orders' => 1]]],
+    ]));
+    $file = tempnam(sys_get_temp_dir(), 'fin');
+    file_put_contents($file, $this->actingAs($this->mod)->get('/admin/moliya/eksport.xlsx?davr=year')->assertOk()->streamedContent());
+    $reader = new Reader;
+    $reader->open($file);
+    $values = [];
+    foreach ($reader->getSheetIterator() as $sheet) {
+        foreach ($sheet->getRowIterator() as $row) {
+            $values[] = $row->toArray()[1] ?? null;
+        }
+    }
+    $reader->close();
+    unlink($file);
+    expect($values)->toContain(388888.86, 0.33, 388889.19, 2333333.1);
 });
 
 it('validates settings and keeps the escrow split at 100%; moderator cannot change them', function () {

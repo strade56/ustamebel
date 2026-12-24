@@ -45,7 +45,7 @@ const more = computed(() => photos.value.length - shown.value.length);
             </div>
             <div v-if="shown.length && !desktop" class="grid grid-cols-3 gap-1.5">
                 <a v-for="(src, i) in shown" :key="src" :href="src" target="_blank" class="relative block aspect-square overflow-hidden rounded-[10px] bg-photo">
-                    <img :src="src" alt="" class="size-full object-cover" loading="lazy" />
+                    <img :src="src" :alt="`${trans('track.photo')} ${i + 1}`" class="size-full object-cover" loading="lazy" />
                     <span v-if="i === shown.length - 1 && more > 0" class="absolute inset-0 flex items-end bg-ink/40 p-1.5 text-[11px] font-semibold text-white">+{{ more }} {{ trans('track.photo') }}</span>
                 </a>
             </div>
@@ -55,7 +55,7 @@ const more = computed(() => photos.value.length - shown.value.length);
         </div>
         <div v-if="desktop && shown.length" class="grid grid-cols-4 gap-2.5">
             <a v-for="(src, i) in shown" :key="src" :href="src" target="_blank" class="relative block aspect-[4/3] overflow-hidden rounded-[10px] bg-photo">
-                <img :src="src" alt="" class="size-full object-cover" loading="lazy" />
+                <img :src="src" :alt="`${trans('track.photo')} ${i + 1}`" class="size-full object-cover" loading="lazy" />
                 <span v-if="i === shown.length - 1 && more > 0" class="absolute inset-0 flex items-end bg-ink/40 p-1.5 text-[11px] font-semibold text-white">+{{ more }}</span>
             </a>
         </div>

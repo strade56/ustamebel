@@ -29,8 +29,14 @@ createInertiaApp({
         // Til almashtirilganda (POST /til/{locale} -> back; bir xil URL bo‘lgani uchun navigate emas, success) tarjimalarni va <html lang> ni yangilash
         watchErrors();
         // Skip-link nishoni va xatoda birinchi noto‘g‘ri maydonga fokus (UX-10, UX-23)
-        const markMain = () => document.querySelector('main')?.setAttribute('id', 'main');
+        // Buyurtma sahifasida mobil va desktop uchun alohida <main> bor: ko‘rinayotgani belgilanadi
+        const markMain = () => {
+            const all = [...document.querySelectorAll('main')];
+            const shown = all.find((m) => m.getClientRects().length) ?? all[0];
+            all.forEach((m) => (m === shown ? (m.id = 'main') : m.removeAttribute('id')));
+        };
         markMain();
+        window.addEventListener('resize', markMain);
         router.on('navigate', () => queueMicrotask(markMain));
         router.on('error', () => setTimeout(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 50));
         router.on('success', (event) => {
