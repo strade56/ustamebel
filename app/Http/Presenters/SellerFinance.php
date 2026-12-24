@@ -6,6 +6,7 @@ use App\Domain\Ledger\Ledger;
 use App\Domain\Ledger\LedgerAccount;
 use App\Domain\Payouts\PayoutService;
 use App\Models\AuditLog;
+use App\Models\Dispute;
 use App\Models\Lead;
 use App\Models\Order;
 use App\Models\OrderStage;
@@ -34,8 +35,13 @@ class SellerFinance
         $recent = (clone $base)->where('created_at', '>=', $month->copy()->subMonth())->get(['created_at', 'meta']);
         $net = fn ($from, $to) => (int) $recent->filter(fn (AuditLog $a) => $a->created_at >= $from && $a->created_at < $to)
             ->sum(fn (AuditLog $a) => (int) $a->meta['amount'] - (int) $a->meta['fee']);
-        $paid = $net($month, $month->copy()->addMonth());
-        $prev = $net($month->copy()->subMonth(), $month);
+        // Nizo qarori bilan ustaga o‘tgan pul (QA2-010) audit'da yo‘q — dispute jadvalidan
+        $disputes = Dispute::whereIn('order_id', $orders->pluck('id'))->where('status', 'resolved')->where('release_tiyin', '>', 0)
+            ->where('resolved_at', '>=', $month->copy()->subMonth())->get();
+        $fee = fn (Dispute $d) => intdiv($d->release_tiyin * (int) $orders->firstWhere('id', $d->order_id)->commission_bps + 5000, 10_000);
+        $netD = fn ($from, $to) => (int) $disputes->filter(fn (Dispute $d) => $d->resolved_at >= $from && $d->resolved_at < $to)->sum(fn (Dispute $d) => $d->release_tiyin - $fee($d));
+        $paid = $net($month, $month->copy()->addMonth()) + $netD($month, $month->copy()->addMonth());
+        $prev = $net($month->copy()->subMonth(), $month) + $netD($month->copy()->subMonth(), $month);
 
         $leads = Lead::where('seller_id', $seller->id)->where('created_at', '>=', $month);
         $number = $orders->pluck('number', 'id');
@@ -51,7 +57,7 @@ class SellerFinance
             'paid' => ['amount' => $paid, 'change' => $prev > 0 ? (int) round(($paid - $prev) * 100 / $prev) : null],
             'leads' => ['spent' => (int) (clone $leads)->sum('price_tiyin'), 'count' => (clone $leads)->count(),
                 'wins' => $orders->where('created_at', '>=', $month)->count()],
-            'transfers' => $this->transfers($released, $open, $number->all()),
+            'transfers' => $this->transfers($released, $open, $number->all(), $disputes, $fee),
             'plans' => Plan::orderBy('price_tiyin')->get()->map(fn (Plan $p) => [
                 'code' => $p->code, 'price' => (int) $p->price_tiyin, 'commissionBps' => $p->commission_bps,
                 'leadDiscountBps' => $p->lead_discount_bps, 'quota' => $p->monthly_lead_quota, 'current' => $p->code === $seller->plan()->code,
@@ -72,14 +78,20 @@ class SellerFinance
      * @param  Collection<int, AuditLog>  $released
      * @param  Collection<int, Order>  $open
      * @param  array<int, string>  $number
+     * @param  Collection<int, Dispute>  $disputes
      * @return list<array<string, mixed>>
      */
-    private function transfers($released, $open, array $number): array
+    private function transfers($released, $open, array $number, $disputes, \Closure $fee): array
     {
         $rows = $released->take(20)->map(fn (AuditLog $a) => [
             'at' => $a->created_at, 'number' => $number[$a->subject_id] ?? '', 'stage' => $a->meta['stage'],
             'amount' => (int) $a->meta['amount'], 'fee' => (int) $a->meta['fee'], 'status' => 'paid',
         ])->all();
+
+        foreach ($disputes as $d) {
+            $rows[] = ['at' => $d->resolved_at, 'number' => $number[$d->order_id] ?? '', 'stage' => 'dispute',
+                'amount' => (int) $d->release_tiyin, 'fee' => $fee($d), 'status' => 'paid'];
+        }
 
         foreach ($open as $o) {
             foreach ($o->stages->whereIn('code', OrderStage::PAID) as $s) {

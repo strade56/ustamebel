@@ -99,7 +99,7 @@ class OrderPage
                 } : null,
                 'dispute' => (bool) array_intersect($roles, ['buyer', 'seller']) && isset(OrderStateMachine::TRANSITIONS[$order->status]['disputed']),
             ],
-            'history' => $this->history($log),
+            'history' => $this->history($log, $order),
             'dispute' => $this->dispute($order),
         ];
     }
@@ -118,7 +118,7 @@ class OrderPage
      * @param  Collection<int, AuditLog>  $rows
      * @return list<array<string, mixed>>
      */
-    private function history(Collection $rows): array
+    private function history(Collection $rows, Order $order): array
     {
         $out = [];
         foreach ($rows as $r) {
@@ -143,11 +143,18 @@ class OrderPage
                 default => null,
             };
             if ($item) {
-                $out[] = ['at' => $this->moment($r->created_at), 'text' => $item[0], 'amount' => $item[1], 'tone' => $item[2]];
+                $out[] = ['ts' => $r->created_at, 'at' => $this->moment($r->created_at), 'text' => $item[0], 'amount' => $item[1], 'tone' => $item[2]];
             }
         }
+        // Nizo qarori (QA2-004): hal bo‘lgan nizo sahifadan yo‘qolgani uchun natija, summa va asos tarixda
+        foreach ($order->disputes()->where('status', 'resolved')->whereIn('resolution', ['full_refund', 'release', 'partial'])->get() as $d) {
+            $out[] = ['ts' => $d->resolved_at, 'at' => $this->moment($d->resolved_at), 'tone' => null,
+                'text' => __('history.dispute_resolved.'.$d->resolution).' · '.$d->justification,
+                'amount' => $d->resolution === 'release' ? $d->release_tiyin : $d->refund_tiyin];
+        }
+        usort($out, fn ($a, $b) => $b['ts'] <=> $a['ts']);
 
-        return $out;
+        return array_map(fn ($r) => array_diff_key($r, ['ts' => 1]), $out);
     }
 
     /** @return array<string, mixed>|null */

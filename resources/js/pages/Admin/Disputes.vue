@@ -19,14 +19,17 @@ const locale = computed(() => usePage().props.locale as Locale);
 
 const form = useForm({ decision: 'full_refund', buyer_som: '' as string | number, justification: '' });
 const frozenSom = computed(() => Math.floor((props.selected?.frozen ?? 0) / 100));
-const buyerSom = computed(() => Math.min(Number(form.buyer_som) || 0, frozenSom.value));
-const sellerSom = computed(() => frozenSom.value - buyerSom.value);
+const buyerSom = computed(() => Number(form.buyer_som) || 0);
+const sellerSom = computed(() => Math.max(0, frozenSom.value - buyerSom.value));
 const errors = computed(() => Object.values(form.errors));
 const hoursText = (h: number, late: boolean) => (late ? trans('verify.sla_late') : trans('dispute.admin.hours', { n: String(h) }));
 const go = (id: number) => router.get('/admin/nizolar', { nizo: id }, { preserveScroll: true, preserveState: false });
 // Pul qarori qaytarib bo‘lmaydi: kim qancha olishini ko‘rsatib tasdiq so‘raymiz
 const submit = async () => {
     if (!props.selected) return;
+    // Asos yoki summa noto‘g‘ri bo‘lsa tasdiq so‘ramaymiz: server xatoni ko‘rsatadi
+    const bad = form.justification.trim().length < 10 || (form.decision === 'partial' && (buyerSom.value < 1 || buyerSom.value >= frozenSom.value));
+    if (bad) return void form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
     const buyer = form.decision === 'full_refund' ? frozenSom.value : form.decision === 'release' ? 0 : buyerSom.value;
     const question = trans('dispute.admin.confirm', { buyer: money(buyer * 100, locale.value), seller: money((frozenSom.value - buyer) * 100, locale.value) });
     if (await askConfirm(question)) form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });

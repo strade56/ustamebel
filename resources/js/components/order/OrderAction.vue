@@ -78,7 +78,7 @@ const more = computed(() => photos.value.length - shown.value.length);
                         <Button size="sm" variant="secondary" :disabled="busy" @click="post(`${base}/smeta/narx-rad`, trans('track.revision_decline_ask'))">{{ trans('track.revision_decline') }}</Button>
                     </div>
                 </div>
-                <Button :block="!desktop" icon="check" :loading="busy" :class="desktop && 'h-[52px] px-7'" @click="post(`${base}/smeta/tasdiq`)">
+                <Button :block="!desktop" icon="check" :loading="busy" :class="desktop && 'h-[52px] px-7'" @click="post(`${base}/smeta/tasdiq`, trans('track.estimate_approve_ask'))">
                     {{ trans('track.estimate_approve') }}
                 </Button>
                 <Button variant="secondary" :block="!desktop" :disabled="busy" :class="desktop && 'h-[52px]'" @click="post(`${base}/smeta/rad`, trans('track.estimate_reject_confirm'))">

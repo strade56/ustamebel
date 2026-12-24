@@ -36,6 +36,7 @@ interface Detail extends Card {
     commissionPct: string;
     canRevise: boolean;
     proposed: number | null;
+    revisionDeclined: boolean;
     canIcan: boolean;
     icanSent: boolean;
     minPhotos: number;
@@ -187,6 +188,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
                 <form v-if="selected.canRevise" class="flex flex-col gap-2 border-t border-line-soft pt-4" @submit.prevent="revise">
                     <b class="text-[15px]">{{ trans('seller.orders.revision_title') }}</b>
                     <p v-if="selected.proposed" class="text-[13px] text-warning" role="status">{{ trans('seller.orders.revision_pending', { sum: money(selected.proposed, locale) }) }}</p>
+                    <p v-else-if="selected.revisionDeclined" class="text-[13px] text-danger" role="status">{{ trans('seller.orders.revision_declined') }}</p>
                     <label class="flex flex-col gap-1.5">
                         <span class="lbl">{{ trans('seller.orders.revision_price') }}</span>
                         <input v-model.number="revision.price" type="number" inputmode="numeric" min="100000" step="1000" class="inp" required />

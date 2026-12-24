@@ -591,6 +591,10 @@
     "history.installed": "Мастер завершил установку",
     "history.disputed": "Открыт спор · эскроу заморожен",
     "history.dispute_closed": "Спор закрыт",
+    "history.dispute_resolved.full_refund": "Решение по спору: деньги возвращены покупателю",
+    "history.dispute_resolved.release": "Решение по спору: деньги переведены мастеру",
+    "history.dispute_resolved.partial": "Решение по спору: деньги разделены (доля, возвращённая покупателю)",
+    "order.stage.dispute": "Решение по спору",
     "history.cancelled": "Заказ отменён",
     "history.refunded": "Деньги направлены на возврат покупателю",
     "pay.title": "Оплата",
@@ -1382,6 +1386,8 @@
     "track.revision_text": "Аванс не меняется. Если примете, пересчитаются только суммы производства и установки.",
     "track.revision_accept": "Принять новую цену",
     "track.revision_decline": "Отклонить",
+    "seller.orders.revision_declined": "Покупатель отклонил новую цену — действует прежняя.",
+    "track.estimate_approve_ask": "Смета будет утверждена, аванс будет переведён мастеру. Продолжить?",
     "track.revision_accept_ask": "Принять новую цену :sum? Суммы оставшихся этапов будут пересчитаны. Продолжить?",
     "track.revision_decline_ask": "Отклонить новую цену? Останется прежняя."
 }

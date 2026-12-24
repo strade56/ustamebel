@@ -94,6 +94,9 @@ class SellerOrders
             'commissionPct' => rtrim(rtrim(number_format($o->commission_bps / 100, 1, '.', ''), '0'), '.'),
             'canRevise' => app(EscrowService::class)->canRevise($o),
             'proposed' => $o->proposed_total_tiyin,
+            // Xaridor rad etgan bo‘lsa usta panelda ko‘rsin (QA2-006): oxirgi narx-hodisasi 'declined'
+            'revisionDeclined' => $o->proposed_total_tiyin === null && AuditLog::where('subject_type', $o->getMorphClass())->where('subject_id', $o->id)
+                ->whereIn('event', ['order.revision_proposed', 'order.revision_declined', 'order.revision_accepted'])->latest('id')->value('event') === 'order.revision_declined',
             'canIcan' => $o->status === 'production',
             'icanSent' => $exported,
             'minPhotos' => self::MIN_PHOTOS,

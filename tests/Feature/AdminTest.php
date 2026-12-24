@@ -7,6 +7,7 @@ use App\Domain\Orders\OrderService;
 use App\Domain\Orders\OrderTransitionException;
 use App\Domain\Payments\PaymentService;
 use App\Http\Presenters\AdminFinance;
+use App\Http\Presenters\SellerOrders;
 use App\Models\AuditLog;
 use App\Models\Dispute;
 use App\Models\Offer;
@@ -277,4 +278,28 @@ it('blocks a moderator who is a party to the dispute and a quick re-open after i
     expect(fn () => $service->open($order->refresh(), $order->buyer, ['quality'], 'Yana nizo ochaman'))->toThrow(OrderTransitionException::class);
     $this->travel(25)->hours();
     expect($service->open($order->refresh(), $order->buyer, ['quality'], 'Endi ochaman, muddat o‘tdi')->exists)->toBeTrue()->and($order->fresh()->status)->toBe('disputed');
+});
+
+it('shows the dispute result to the parties and the dispute payout in seller finance (QA2-004, QA2-010)', function () {
+    $d = adDispute($this);
+    $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Usta haq, to‘lov chiqariladi'])->assertRedirect();
+    $order = $d->order->fresh();
+
+    $history = $this->actingAs($this->buyer)->get("/buyurtma/{$order->id}")->viewData('page')['props']['order']['history'];
+    $row = collect($history)->first(fn ($h) => str_contains($h['text'], 'Usta haq, to‘lov chiqariladi'));
+    expect($row)->not->toBeNull()->and($row['amount'])->toBe((int) $d->fresh()->release_tiyin);
+
+    $fin = $this->actingAs(User::find($this->seller->user_id))->get('/usta/moliya')->viewData('page')['props'];
+    $t = collect($fin['transfers'])->firstWhere('stage', 'dispute');
+    expect($t['amount'])->toBe((int) $d->fresh()->release_tiyin)->and($t['status'])->toBe('paid')
+        ->and($fin['paid']['amount'])->toBeGreaterThanOrEqual($t['amount'] - $t['fee']);
+});
+
+it('tells the seller the buyer declined the new price (QA2-006)', function () {
+    $order = adDispute($this)->order;
+    $flag = fn () => app(SellerOrders::class)->build($this->seller, $order->id)['selected']['revisionDeclined'];
+    expect($flag())->toBeFalse();
+    AuditLog::record('order.revision_proposed', $order, ['meta' => ['from' => 1, 'to' => 2]]);
+    AuditLog::record('order.revision_declined', $order, []);
+    expect($flag())->toBeTrue();
 });

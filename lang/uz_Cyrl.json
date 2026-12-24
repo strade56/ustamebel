@@ -591,6 +591,10 @@
     "history.installed": "Уста ўрнатишни якунлади",
     "history.disputed": "Низо очилди · эскроу музлатилди",
     "history.dispute_closed": "Низо ёпилди",
+    "history.dispute_resolved.full_refund": "Низо қарори: пул харидорга қайтарилди",
+    "history.dispute_resolved.release": "Низо қарори: пул устага ўтказилди",
+    "history.dispute_resolved.partial": "Низо қарори: пул бўлиб берилди (харидорга қайтган улуши)",
+    "order.stage.dispute": "Низо қарори",
     "history.cancelled": "Буюртма бекор қилинди",
     "history.refunded": "Пул харидорга қайтаришга юборилди",
     "pay.title": "Тўлов",
@@ -1382,6 +1386,8 @@
     "track.revision_text": "Аванс ўзгармайди. Қабул қилсангиз, фақат ишлаб чиқариш ва ўрнатиш суммалари қайта ҳисобланади.",
     "track.revision_accept": "Янги нархни қабул қилиш",
     "track.revision_decline": "Рад этиш",
+    "seller.orders.revision_declined": "Харидор янги нархни рад этди — аввалги нарх амалда.",
+    "track.estimate_approve_ask": "Смета тасдиқланади ва аванс устага ўтказилади. Давом этасизми?",
     "track.revision_accept_ask": "Янги нарх :sum қабул қилинади: қолган босқичлар суммаси қайта ҳисобланади. Давом этасизми?",
     "track.revision_decline_ask": "Янги нархни рад этасизми? Аввалги нарх амалда қолади."
 }

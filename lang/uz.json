@@ -591,6 +591,10 @@
     "history.installed": "Usta o‘rnatishni yakunladi",
     "history.disputed": "Nizo ochildi · escrow muzlatildi",
     "history.dispute_closed": "Nizo yopildi",
+    "history.dispute_resolved.full_refund": "Nizo qarori: pul xaridorga qaytarildi",
+    "history.dispute_resolved.release": "Nizo qarori: pul ustaga o‘tkazildi",
+    "history.dispute_resolved.partial": "Nizo qarori: pul bo‘lib berildi (xaridorga qaytgan ulushi)",
+    "order.stage.dispute": "Nizo qarori",
     "history.cancelled": "Buyurtma bekor qilindi",
     "history.refunded": "Pul xaridorga qaytarishga yuborildi",
     "pay.title": "To‘lov",
@@ -1382,6 +1386,8 @@
     "track.revision_text": "Avans o‘zgarmaydi. Qabul qilsangiz, faqat ishlab chiqarish va o‘rnatish summalari qayta hisoblanadi.",
     "track.revision_accept": "Yangi narxni qabul qilish",
     "track.revision_decline": "Rad etish",
+    "seller.orders.revision_declined": "Xaridor yangi narxni rad etdi — avvalgi narx amalda.",
+    "track.estimate_approve_ask": "Smeta tasdiqlanadi va avans ustaga o‘tkaziladi. Davom etasizmi?",
     "track.revision_accept_ask": "Yangi narx :sum qabul qilinadi: qolgan bosqichlar summasi qayta hisoblanadi. Davom etasizmi?",
     "track.revision_decline_ask": "Yangi narxni rad etasizmi? Avvalgi narx amalda qoladi."
 }
