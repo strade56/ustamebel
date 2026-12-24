@@ -12,6 +12,17 @@ export function lastOtp(phone) {
   const m = [...t.matchAll(new RegExp(`\\[SMS\\] ${phone}: .*?(\\d{6})`, 'g'))];
   return m.length ? m[m.length - 1][1] : null;
 }
+// OTP bilan kirish; yangi raqam bo‘lsa xaridor akkaunti ochiladi
+export async function login(p, phone, base = '') {
+  await p.goto(base + '/kirish', { waitUntil: 'domcontentloaded' });
+  await p.locator('input[type=tel], input[name=phone], input[inputmode=tel]').first().fill(phone.replace(/^998/, ''));
+  const before = lastOtp(phone);
+  await p.getByRole('button').filter({ hasText: /kod olish/i }).first().click();
+  let code = null; for (let i = 0; i < 40 && (!code || code === before); i++) { await p.waitForTimeout(500); code = lastOtp(phone); }
+  await p.locator('input[autocomplete=one-time-code], input[name=code], input[inputmode=numeric]').first().fill(code);
+  await p.getByRole('button', { name: /^tasdiqlash/i }).first().click({ timeout: 5000 }).catch(() => {}); // 6-raqamda forma o‘zi yuborilishi mumkin
+  await p.waitForLoadState('domcontentloaded'); await p.waitForTimeout(3000);
+}
 export const attachConsole = (page) => {
   const errs = [];
   page.on('pageerror', (e) => errs.push(String(e)));

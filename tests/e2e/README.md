@@ -19,4 +19,10 @@ Faqat o‘qish/rad etish tekshiruvlari — ma’lumot o‘zgartirmaydi, qayta-qa
 - `13-admin-finance-consistency` — 4 davr: jami = manbalar yig‘indisi, escrow guruhlari = balans, XLSX nomida davr.
 - `14-file-access` — buyurtma fayli va smeta PDF ruxsatlari.
 
-Pul harakatini o‘zgartiradigan oqimlar (narx taklifi, nizo, qaytarish tasdig‘i) bu to‘plamga **kiritilmagan**: ular yangi `QA_` buyurtma talab qiladi va bazani o‘zgartiradi. Ular `docs/qa/tools/f2-*.mjs`, `f2b-*.mjs` skriptlarida (git'ga kiritilmagan, faqat lokal) qo‘lda yuritiladi.
+## Pul oqimlari (15)
+`15-money-flows` — oddiy savdo, narx taklifi (rad → qabul), nizo «release»: usta balansi, komissiya va escrow o‘zgarishi tiyingacha tekshiriladi.
+**Ma’lumot yaratadi**: har yurgizishda yangi xaridor va 3 ta `QA_E2E_` buyurtma. Faqat Chromium, taxminan 10 daqiqa.
+Boshqa joyda bir vaqtda to‘lov bo‘lmasin: farqlar umumiy hisoblardan o‘qiladi.
+```
+npx playwright test -c tests/e2e --project=chromium 15-money
+```
