@@ -290,6 +290,21 @@ describe('seller pages', function () {
         expect($seller->fresh()->status)->toBe('pending');
     });
 
+    it('shows the moderator note and lets a returned seller replace a document', function (string $status) {
+        Storage::fake('local');
+        $user = User::factory()->create(['phone' => '998901119988']);
+        $user->assignRole('seller');
+        $seller = Seller::create(['user_id' => $user->id, 'brand_name' => 'Yangi Usta', 'legal_type' => 'yatt', 'status' => $status, 'review_note' => 'Pasport xira', 'submitted_at' => now()->subDays(3), 'warranty_months' => 12]);
+        foreach (SellerDocument::TYPES as $type) {
+            $seller->documents()->create(['type' => $type, 'status' => 'pending']);
+        }
+
+        $this->actingAs($user)->get('/usta/profil')->assertInertia(fn ($p) => $p->where('profile.reviewNote', 'Pasport xira'));
+        $this->post('/usta/profil/hujjatlar/passport', ['file' => UploadedFile::fake()->image('p.jpg')])->assertSessionHasNoErrors();
+        // Navbatga yangi muddat bilan qaytadi, aks holda moderatorda darhol «kechikkan» ko‘rinadi
+        expect($seller->fresh()->status)->toBe('pending')->and($seller->fresh()->submitted_at->isToday())->toBeTrue();
+    })->with(['needs_info', 'rejected']);
+
     it('adds and deletes portfolio photos of my own only', function () {
         Storage::fake('public');
         $this->post('/usta/portfolio', ['photo' => UploadedFile::fake()->image('k.jpg', 800, 600), 'caption' => 'Oshxona'])->assertSessionHasNoErrors();

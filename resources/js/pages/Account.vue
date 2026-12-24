@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Hisobim: ism, telefon (faqat ko‘rish) va Telegram ulanishi — buyurtma va shikoyat xabarlari uchun.
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
@@ -43,6 +43,8 @@ const disconnect = async () => (await ask(trans('account.telegram_off_confirm'))
             <a v-else-if="account.bot" href="/hisob/telegram" class="btn btn-p h-11 self-start no-underline">{{ trans('account.telegram_connect') }}</a>
             <p v-else class="muted text-[13px]">{{ trans('seller.telegram_unavailable') }}</p>
         </section>
+
+        <Link href="/chiqish" method="post" as="button" class="btn btn-s h-11 self-start">{{ trans('auth.logout') }}</Link>
     </main>
     <AppFooter />
 </template>

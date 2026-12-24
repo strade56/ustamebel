@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import Avatar from './Avatar.vue';
@@ -31,6 +32,7 @@ const items = computed<NavItem[]>(() => [
                     <p class="muted text-xs">{{ user.role }}</p>
                 </div>
             </div>
+            <Link href="/chiqish" method="post" as="button" class="btn btn-s btn-sm mt-3 w-full">{{ trans('auth.logout') }}</Link>
         </template>
     </SideNav>
 </template>

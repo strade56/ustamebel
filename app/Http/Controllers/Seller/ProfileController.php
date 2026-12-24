@@ -39,6 +39,7 @@ class ProfileController extends Controller
                 'color' => $seller->avatar_color,
                 'verified' => $seller->isVerified(),
                 'status' => $seller->status,
+                'reviewNote' => $seller->isVerified() ? null : $seller->review_note,
                 'rating' => (float) $seller->rating_avg,
                 'reviews' => $seller->rating_count,
                 'orders' => $seller->orders_done,
@@ -250,7 +251,7 @@ class ProfileController extends Controller
 
         $complete = $seller->documents()->whereIn('status', ['pending', 'approved'])->count() === count(SellerDocument::TYPES);
         if ($complete && in_array($seller->status, ['draft', 'needs_info', 'rejected'], true)) {
-            $seller->update(['status' => 'pending']);
+            $seller->update(['status' => 'pending', 'submitted_at' => now()]);
         }
         AuditLog::record('seller.document_uploaded', $doc, ['meta' => ['type' => $type]]);
 

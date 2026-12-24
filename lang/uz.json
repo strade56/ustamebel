@@ -391,6 +391,7 @@
     "profile.doc_sent": "Hujjat tekshiruvga yuborildi",
     "profile.doc_locked": "Tasdiqlangan hujjatni almashtirib bo‘lmaydi",
     "profile.upload": "Yuklash",
+    "profile.replace": "Almashtirish",
     "profile.payout_note": "Bank rekvizitlari tasdiqlanguncha balansdan yechish mumkin emas. Odatda 1 ish kuni.",
     "profile.areas": "Xizmat hududlari",
     "profile.area_add": "Tuman qo‘shish",

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, reactive, ref } from 'vue';
 import SellerLayout from '@/components/SellerLayout.vue';
@@ -15,7 +15,7 @@ type DocStatus = 'missing' | 'pending' | 'approved' | 'needs_info' | 'rejected';
 
 const props = defineProps<{
     profile: {
-        name: string; initials: string; color: string | null; verified: boolean; status: string;
+        name: string; initials: string; color: string | null; verified: boolean; status: string; reviewNote: string | null;
         rating: number; reviews: number; orders: number; since: number | null;
         owner: string | null; phone: string; address: string | null; capacity: string | null; warranty: number; payoutEnabled: boolean; telegram: boolean;
     };
@@ -174,6 +174,7 @@ async function removePhoto(id: number) {
                     <div class="mt-3.5 mb-1 flex gap-1" aria-hidden="true">
                         <div v-for="d in documents" :key="d.type" class="h-1.5 flex-1 rounded-[3px]" :class="d.status === 'approved' ? 'bg-accent' : 'bg-warning-bar'" />
                     </div>
+                    <p v-if="profile.reviewNote" class="mt-3 rounded-btn bg-danger-bg px-3.5 py-3 text-[13.5px] text-danger"><b>{{ trans('verify.note') }}:</b> {{ profile.reviewNote }}</p>
                     <div v-for="d in documents" :key="d.type" class="flex items-center gap-3.5 border-b border-line-soft py-3.5">
                         <span class="flex size-10 flex-none items-center justify-center rounded-[10px] bg-sand-200 text-walnut"><Icon :name="DOC_ICON[d.type] ?? 'file'" /></span>
                         <div class="min-w-0 flex-1">
@@ -181,11 +182,13 @@ async function removePhoto(id: number) {
                             <p class="muted text-[13px]">{{ d.note ?? d.detail ?? trans('profile.doc_hint') }}</p>
                             <p v-if="docErrors[d.type]" class="text-[12.5px] text-danger">{{ docErrors[d.type] }}</p>
                         </div>
-                        <label v-if="d.status !== 'approved' && d.status !== 'pending'" class="btn btn-s btn-sm cursor-pointer">
-                            <Icon name="upload" :size="16" />{{ trans('profile.upload') }}
-                            <input type="file" class="sr-only" accept=".jpg,.jpeg,.png,.webp,.pdf" @change="uploadDoc(d.type, $event)" />
-                        </label>
-                        <Badge v-else :kind="DOC_TONE[d.status]">{{ trans(`profile.doc_status.${d.status}`) }}</Badge>
+                        <div class="flex flex-none flex-col items-end gap-1.5">
+                            <Badge v-if="d.status === 'approved' || d.status === 'pending'" :kind="DOC_TONE[d.status]">{{ trans(`profile.doc_status.${d.status}`) }}</Badge>
+                            <label v-if="d.status !== 'approved'" class="btn btn-s btn-sm cursor-pointer">
+                                <Icon name="upload" :size="16" />{{ trans(d.status === 'pending' ? 'profile.replace' : 'profile.upload') }}
+                                <input type="file" class="sr-only" accept=".jpg,.jpeg,.png,.webp,.pdf" @change="uploadDoc(d.type, $event)" />
+                            </label>
+                        </div>
                     </div>
                     <p v-if="!profile.payoutEnabled" class="muted mt-3 text-[13px] leading-[1.45]">{{ trans('profile.payout_note') }}</p>
                 </section>
@@ -424,6 +427,9 @@ async function removePhoto(id: number) {
                     </div>
                 </div>
             </section>
+
+            <!-- Mobilda yon panel yo‘q -->
+            <Link href="/chiqish" method="post" as="button" class="btn btn-s h-11 lg:hidden">{{ trans('auth.logout') }}</Link>
         </div>
     </SellerLayout>
 </template>

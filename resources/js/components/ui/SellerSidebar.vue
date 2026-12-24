@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import Badge from './Badge.vue';
@@ -35,6 +36,7 @@ const items = computed<NavItem[]>(() => [
                     {{ seller.telegram ? trans('seller.telegram_on') : trans('seller.telegram_off') }}
                 </a>
             </div>
+            <Link href="/chiqish" method="post" as="button" class="btn btn-s btn-sm mt-3 w-full">{{ trans('auth.logout') }}</Link>
         </template>
     </SideNav>
 </template>
