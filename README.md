@@ -7,7 +7,7 @@ Stek: Laravel 13 / PHP 8.4, Inertia + Vue 3 + TypeScript, Tailwind. Baza: SQLite
 
 ## Ishga tushirish (lokal)
 
-Talab: PHP 8.4 (`pdo_sqlite`, `gd`, `intl`), Composer, Node 22+.
+Talab: PHP 8.4 (`pdo_sqlite`, `gd`, `intl`), Composer, Node 24+ (npm 11).
 
 ```powershell
 composer setup

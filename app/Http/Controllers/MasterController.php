@@ -28,7 +28,7 @@ class MasterController extends Controller
 
         $limit = min(max($request->integer('soni', self::PAGE), self::PAGE), 240);
         $list = Seller::with('district')->where('status', 'verified')
-            ->when($q !== '', fn ($b) => $b->where('brand_name', 'like', '%'.addcslashes($q, '%_\\').'%'))
+            ->when($q !== '', fn ($b) => $b->whereLike('brand_name', '%'.addcslashes($q, '%_\\').'%'))
                 // tuman: ustaxona shu tumanda yoki usta shu tumanga xizmat ko‘rsatadi
             ->when($district > 0, fn ($b) => $b->where(fn ($d) => $d->where('district_id', $district)
                 ->orWhereHas('serviceAreas', fn ($a) => $a->whereKey($district))))

@@ -49,7 +49,7 @@ class FeedController extends Controller
         }
         match ($f['sort']) {
             'deadline' => $q->orderByRaw("status = 'open' desc")->orderBy('closes_at'),
-            'budget' => $q->orderByDesc('budget_high_tiyin'),
+            'budget' => $q->orderByRaw('budget_high_tiyin desc nulls last'), // PostgreSQL null’ni tepaga qo‘yadi
             default => $q->latest('id'),
         };
         // shortcut: 50 ta bilan cheklangan, sahifalash keyin (hajm oshganda)

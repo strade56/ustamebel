@@ -87,6 +87,8 @@ it('filters masters by name and district', function () {
     $s = Seller::where('status', 'verified')->with('district')->first();
     $this->get('/ustalar?q='.urlencode(substr($s->brand_name, 0, 5)))->assertInertia(fn ($p) => $p
         ->where('masters', fn ($m) => collect($m)->contains('id', $s->id)));
+    $this->get('/ustalar?q='.urlencode(mb_strtolower($s->brand_name)))->assertInertia(fn ($p) => $p // PostgreSQL: like harfni ajratadi
+        ->where('masters', fn ($m) => collect($m)->contains('id', $s->id)));
     $this->get('/ustalar?district='.$s->district_id)->assertInertia(fn ($p) => $p
         ->where('masters', fn ($m) => collect($m)->contains('id', $s->id)
             && collect($m)->every(fn ($x) => ($sel = Seller::with('serviceAreas')->find($x['id'])) && ($sel->district_id === $s->district_id || $sel->serviceAreas->contains('id', $s->district_id)))));

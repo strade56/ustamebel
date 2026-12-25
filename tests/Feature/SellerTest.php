@@ -220,6 +220,11 @@ describe('seller pages', function () {
     });
 
     it('keeps buyers and guests out', function () {
+        // byudjeti yo‘q so‘rov oxirida (PostgreSQL null’ni tepaga qo‘yadi)
+        $noBudget = openRequest();
+        $noBudget->update(['budget_high_tiyin' => null]);
+        $this->get('/usta/sorovlar?saralash=budget')->assertInertia(fn ($p) => $p->where('items', fn ($i) => count($i) > 1 && collect($i)->last()['id'] === $noBudget->id));
+
         $this->actingAs(User::firstWhere('phone', '998934562108'))->get('/usta/sorovlar')->assertForbidden();
         auth()->logout();
         $this->get('/usta/sorovlar')->assertRedirect('/kirish');

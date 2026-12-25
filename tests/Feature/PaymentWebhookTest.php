@@ -343,6 +343,6 @@ it('rejects webhooks from IPs outside the configured allowlist (SEC-17)', functi
 it('refuses to delete an order that has payments (ARCH-13: restrictOnDelete)', function () {
     $payment = startPayment('payme');
 
-    expect(fn () => DB::table('orders')->where('id', $payment->order_id)->delete())->toThrow(QueryException::class)
+    expect(fn () => DB::transaction(fn () => DB::table('orders')->where('id', $payment->order_id)->delete()))->toThrow(QueryException::class)
         ->and(Payment::whereKey($payment->id)->exists())->toBeTrue();
 });

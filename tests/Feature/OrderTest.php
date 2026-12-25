@@ -313,7 +313,7 @@ describe('price revision (FUNC-09)', function () {
         $order->refresh();
         expect($order->total_tiyin)->toBe($new)->and($order->proposed_total_tiyin)->toBeNull()
             ->and((int) $order->stage('advance')->amount_tiyin)->toBe($advance)
-            ->and($order->stages()->whereIn('code', ['advance', 'production', 'installation'])->sum('amount_tiyin'))->toBe($new);
+            ->and((int) $order->stages()->whereIn('code', ['advance', 'production', 'installation'])->sum('amount_tiyin'))->toBe($new);
     });
 
     it('lets the buyer decline and refuses a total at or below the advance', function () {
