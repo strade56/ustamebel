@@ -10,8 +10,6 @@ withDefaults(defineProps<{ bottomNav?: boolean }>(), { bottomNav: true });
 
 const page = usePage();
 const seller = computed(() => page.props.seller);
-const status = computed(() => page.props.flash.status);
-const error = computed(() => page.props.flash.error);
 
 const mobileItems = computed<NavItem[]>(() => [
     { href: '/usta/sorovlar', label: trans('seller.nav.requests_short'), icon: 'list' },
@@ -26,8 +24,6 @@ const mobileItems = computed<NavItem[]>(() => [
         <div class="mx-auto box-border flex max-w-[1440px] flex-wrap gap-6 lg:p-6">
             <SellerSidebar v-if="seller" class="hidden lg:flex" :seller="seller" :counts="seller.counts" />
             <main class="flex min-w-0 flex-[999_1_600px] flex-col gap-5 max-lg:gap-0">
-                <p v-if="status" role="status" class="rounded-btn bg-accent-50 px-3.5 py-3 text-[13.5px] text-accent-ink max-lg:mx-4 max-lg:mt-3">{{ status }}</p>
-                <p v-if="error" role="alert" class="rounded-btn bg-danger-bg px-3.5 py-3 text-[13.5px] text-danger max-lg:mx-4 max-lg:mt-3">{{ error }}</p>
                 <slot />
             </main>
         </div>

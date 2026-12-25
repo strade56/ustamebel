@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Ledger\LedgerAccount;
 use App\Domain\Ledger\LedgerTransaction;
 use App\Domain\Orders\EscrowService;
 use App\Models\AuditLog;
+use App\Models\Order;
 use App\Models\Payment;
 use App\Models\ProviderTransaction;
 use Illuminate\Console\Command;
@@ -17,7 +19,8 @@ use Throwable;
  *  1) provayder to‘lovni bajargan (state=2), lekin to‘lov yopilmagan → fund() qayta (idempotent);
  *  2) pul olingan, lekin to‘lov bekor/xato → Log::critical (qo‘lda hal qilinadi);
  *  3) to‘lov "paid", lekin ledgerda yozuv yo‘q → Log::critical;
- *  4) 48 soatdan eski, pul tushmagan ochiq to‘lovlar → cancelled.
+ *  4) yopiq yoki bekor buyurtma escrowida pul qolgan → Log::critical (ARCH-26);
+ *  5) 48 soatdan eski, pul tushmagan ochiq to‘lovlar → cancelled.
  */
 class PaymentsReconcile extends Command
 {
@@ -51,6 +54,14 @@ class PaymentsReconcile extends Command
         Payment::where('status', 'paid')->lazyById()->each(function (Payment $p) use (&$problems) {
             if (! LedgerTransaction::where('idempotency_key', "payment:{$p->id}:funded")->exists()) {
                 Log::critical("[payments:reconcile] to‘lov #{$p->id} 'paid', lekin ledgerda yozuv yo‘q");
+                $problems++;
+            }
+        });
+
+        LedgerAccount::where('code', 'like', 'escrow:order:%')->where('balance_tiyin', '>', 0)->lazyById()->each(function (LedgerAccount $a) use (&$problems) {
+            $id = (int) substr($a->code, strlen('escrow:order:'));
+            if (Order::whereKey($id)->whereIn('status', ['closed', 'cancelled'])->exists()) {
+                Log::critical("[payments:reconcile] yopiq buyurtma #{$id} escrowida {$a->balance_tiyin} tiyin qolgan");
                 $problems++;
             }
         });

@@ -49,6 +49,7 @@ class PhoneLoginController extends Controller
         return redirect()->intended(match (true) {
             $user->hasRole('measurer') => '/olchovchi',
             $user->hasAnyRole(['moderator', 'admin']) => '/admin',
+            $user->hasRole('seller') => '/usta/sorovlar',
             default => '/',
         });
     }

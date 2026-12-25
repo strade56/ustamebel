@@ -22,7 +22,7 @@ class DisputeController extends Controller
     public function resolve(Request $request, Dispute $dispute, DisputeService $service): RedirectResponse
     {
         $data = $request->validate([
-            'decision' => ['required', 'in:full_refund,partial,release'],
+            'decision' => ['required', 'in:full_refund,partial,release,rejected'],
             'buyer_som' => ['required_if:decision,partial', 'nullable', 'integer', 'min:1'],
             'justification' => ['required', 'string', 'min:10', 'max:2000'],
         ]);

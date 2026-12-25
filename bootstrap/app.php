@@ -25,10 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Model topilmasa (404) ham til o‘rnatilgan bo‘lsin
         $middleware->prependToPriorityList(SubstituteBindings::class, SetLocale::class);
         $middleware->alias(['role' => RoleMiddleware::class, 'staff2fa' => Staff2fa::class, 'webhook.ip' => WebhookIpAllowlist::class]);
-        // Proksi/load balancer ortida haqiqiy mijoz IP’si (throttle va audit_log uchun): TRUSTED_PROXIES="*" yoki "10.0.0.1,10.0.0.2"
-        if ($proxies = env('TRUSTED_PROXIES')) {
-            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
-        }
+        // Faqat APP_URL domeni (va subdomenlari): soxta Host bildirishnoma havolalariga tushmasin. Lokal va testda o‘chiq.
+        $middleware->trustHosts();
         // Tashqi callback’lar imzo/maxfiy sarlavha bilan tekshiriladi, CSRF emas
         $middleware->validateCsrfTokens(except: ['webhooks/*']);
         $middleware->redirectGuestsTo('/kirish');
@@ -46,7 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($status === 419) {
                 return back()->with('error', __('error.419.text'));
             }
-            if (in_array($status, [403, 404, 429, 503], true) || ($status === 500 && ! config('app.debug'))) {
+            if (in_array($status, [403, 404, 413, 429, 503], true) || ($status === 500 && ! config('app.debug'))) {
                 return Inertia::render('Error', ['status' => $status, 'locale' => app()->getLocale()])->toResponse($request)->setStatusCode($status);
             }
 

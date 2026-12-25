@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import Avatar from './Avatar.vue';
 import Badge from './Badge.vue';
@@ -21,11 +22,12 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
 </script>
 
 <template>
-    <article class="card flex flex-col gap-3.5 p-5">
+    <article class="card relative flex flex-col gap-3.5 p-5">
         <div class="flex items-center gap-3">
             <Avatar :initials="master.initials" :color="master.color" :size="52" />
             <div class="flex flex-1 flex-col gap-1">
-                <component :is="href ? 'a' : 'b'" :href="href" class="font-display text-[17px] font-bold text-ink no-underline">{{ master.name }}</component>
+                <Link v-if="href" :href="href" class="font-display text-[17px] font-bold text-ink no-underline after:absolute after:inset-0 after:rounded-[inherit]">{{ master.name }}</Link>
+                <b v-else class="font-display text-[17px] font-bold text-ink">{{ master.name }}</b>
                 <span class="muted text-[13px]">{{ master.district }}</span>
             </div>
         </div>

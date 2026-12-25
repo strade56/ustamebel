@@ -21,7 +21,6 @@ const props = defineProps<{ order: OrderView }>();
 
 const page = usePage();
 const locale = computed(() => page.props.locale as Locale);
-const status = computed(() => page.props.flash.status);
 const error = computed(() => (page.props.errors as Record<string, string>).order);
 const sum = (t: number | null) => money(t ?? 0, locale.value);
 
@@ -113,7 +112,6 @@ const nav = computed(() => [
         </div>
 
         <main class="flex flex-col gap-3.5 px-4 pt-1 pb-[100px]">
-            <p v-if="status" role="status" class="rounded-btn bg-accent-50 px-3.5 py-3 text-[13.5px] text-accent-ink">{{ status }}</p>
             <p v-if="error" role="alert" class="rounded-btn bg-danger-bg px-3.5 py-3 text-[13.5px] text-danger">{{ error }}</p>
 
             <OrderDispute v-if="view === 'dispute'" :order="order" :dispute="order.dispute!" />
@@ -178,7 +176,6 @@ const nav = computed(() => [
         <nav class="muted flex gap-2 text-sm" :aria-label="trans('track.breadcrumb')">
             <Link href="/buyurtmalarim" class="text-ink-muted">{{ trans('nav.my_orders') }}</Link><span>/</span><span>#{{ order.number }}</span>
         </nav>
-        <p v-if="status" role="status" class="rounded-btn bg-accent-50 px-3.5 py-3 text-[13.5px] text-accent-ink">{{ status }}</p>
         <p v-if="error" role="alert" class="rounded-btn bg-danger-bg px-3.5 py-3 text-[13.5px] text-danger">{{ error }}</p>
 
         <div class="flex flex-wrap items-end justify-between gap-4">

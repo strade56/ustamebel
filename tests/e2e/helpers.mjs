@@ -21,7 +21,7 @@ export async function login(p, phone, base = '') {
   let code = null; for (let i = 0; i < 40 && (!code || code === before); i++) { await p.waitForTimeout(500); code = lastOtp(phone); }
   await p.locator('input[autocomplete=one-time-code], input[name=code], input[inputmode=numeric]').first().fill(code);
   await p.getByRole('button', { name: /^tasdiqlash/i }).first().click({ timeout: 5000 }).catch(() => {}); // 6-raqamda forma o‘zi yuborilishi mumkin
-  await p.waitForLoadState('domcontentloaded'); await p.waitForTimeout(3000);
+  await p.waitForURL((u) => !u.pathname.startsWith('/kirish'), { timeout: 30_000 }); await p.waitForTimeout(500); // kirish tugamasa sessiya saqlanmaydi
 }
 export const attachConsole = (page) => {
   const errs = [];

@@ -42,7 +42,7 @@ class HandleInertiaRequests extends Middleware
                     'verification' => Seller::where('status', 'pending')->count(),
                     'disputes' => Dispute::where('status', '!=', 'resolved')->count(),
                     'reports' => SellerReport::where('status', 'open')->count(),
-                    'refunds' => Refund::where('status', 'failed')->count(),
+                    'refunds' => Refund::needsStaff()->count(),
                     'certificates' => SellerCertificate::where('status', 'pending')->count(),
                 ],
             ] : null,

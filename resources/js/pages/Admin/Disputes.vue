@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Admin — nizolar: ochiq nizolar ro‘yxati, dalillar, qaror (to‘liq / qisman / chiqarish), uzaytirish.
+// Admin — nizolar: ochiq nizolar ro‘yxati, dalillar, qaror (to‘liq / qisman / chiqarish / asossiz), uzaytirish.
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
@@ -31,11 +31,11 @@ const submit = async () => {
     const bad = form.justification.trim().length < 10 || (form.decision === 'partial' && (buyerSom.value < 1 || buyerSom.value >= frozenSom.value));
     if (bad) return void form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
     const buyer = form.decision === 'full_refund' ? frozenSom.value : form.decision === 'release' ? 0 : buyerSom.value;
-    const question = trans('dispute.admin.confirm', { buyer: money(buyer * 100, locale.value), seller: money((frozenSom.value - buyer) * 100, locale.value) });
+    const question = form.decision === 'rejected' ? trans('dispute.admin.confirm_rejected') : trans('dispute.admin.confirm', { buyer: money(buyer * 100, locale.value), seller: money((frozenSom.value - buyer) * 100, locale.value) });
     if (await askConfirm(question)) form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
 };
 const extend = () => props.selected && router.post(`/admin/nizolar/${props.selected.id}/uzaytirish`, {}, { preserveScroll: true });
-const DECISIONS = ['full_refund', 'partial', 'release'] as const;
+const DECISIONS = ['full_refund', 'partial', 'release', 'rejected'] as const;
 </script>
 
 <template>

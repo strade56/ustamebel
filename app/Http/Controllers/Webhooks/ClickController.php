@@ -139,6 +139,19 @@ class ClickController extends Controller
         return (is_string($v) || is_int($v)) && ctype_digit((string) $v) && strlen((string) $v) < 19 ? (int) $v : null;
     }
 
+    /**
+     * Imzosi tekshirilmagan so‘rov o‘chirilmaydigan jurnalga to‘liq yozilmaydi: faqat Click maydonlari, qisqartirilgan (SEC-104).
+     *
+     * @param  array<string, mixed>  $in
+     * @return array<string, string>
+     */
+    private static function brief(array $in): array
+    {
+        $known = array_intersect_key($in, array_flip(['click_trans_id', 'service_id', 'merchant_trans_id', 'merchant_prepare_id', 'amount', 'action', 'error', 'error_note', 'sign_time']));
+
+        return array_map(fn (mixed $v) => is_scalar($v) ? mb_substr((string) $v, 0, 64) : '?', $known);
+    }
+
     /** Kutilmagan xato HTTP 500 bermasin: -7 qaytadi, Click qayta uradi; iz jurnalda (ARCH-04). */
     private function guard(callable $run): int
     {
@@ -146,7 +159,7 @@ class ClickController extends Controller
             return $run();
         } catch (Throwable $e) {
             report($e);
-            WebhookLog::record('click', null, request()->all(), ['exception' => class_basename($e)], 'exception');
+            WebhookLog::record('click', null, self::brief(request()->all()), ['exception' => class_basename($e)], 'exception');
 
             return -7;
         }
@@ -158,7 +171,7 @@ class ClickController extends Controller
      */
     private function reply(array $in, int $error, array $extra): JsonResponse
     {
-        WebhookLog::record('click', isset($extra['merchant_prepare_id']) || (string) ($in['action'] ?? '') === '0' ? 'prepare' : 'complete', $in, ['error' => $error], $error === 0 ? 'ok' : 'error');
+        WebhookLog::record('click', isset($extra['merchant_prepare_id']) || (string) ($in['action'] ?? '') === '0' ? 'prepare' : 'complete', $error === -1 ? self::brief($in) : $in, ['error' => $error], $error === 0 ? 'ok' : 'error');
         $out = [
             'click_trans_id' => $in['click_trans_id'] ?? null,
             'merchant_trans_id' => $in['merchant_trans_id'] ?? null,

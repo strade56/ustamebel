@@ -9,6 +9,7 @@ import OtpInput from '@/components/ui/OtpInput.vue';
 import PhoneInput from '@/components/ui/PhoneInput.vue';
 import Select from '@/components/ui/Select.vue';
 import { useCountdown } from '@/lib/countdown';
+import { shrink } from '@/lib/image';
 import { moneyRange, phone as formatPhone, type Locale } from '@/lib/format';
 
 type Option = { value: number; label: string };
@@ -68,11 +69,13 @@ function locate() {
 const MAX_PHOTOS = 6;
 const fileInput = ref<HTMLInputElement>();
 const previews = ref<string[]>([]);
-function addPhotos(e: Event) {
-    const files = Array.from((e.target as HTMLInputElement).files ?? []).slice(0, MAX_PHOTOS - form.photos.length);
+async function addPhotos(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const picked = await Promise.all(Array.from(input.files ?? []).map(shrink));
+    const files = picked.slice(0, MAX_PHOTOS - form.photos.length);
     form.photos.push(...files);
     previews.value.push(...files.map((f) => URL.createObjectURL(f)));
-    (e.target as HTMLInputElement).value = '';
+    input.value = '';
 }
 function removePhoto(i: number) {
     URL.revokeObjectURL(previews.value[i]);

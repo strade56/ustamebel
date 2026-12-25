@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
 import { group, money, type Locale } from '@/lib/format';
+import { shrink } from '@/lib/image';
 
 interface Card {
     id: number;
@@ -67,7 +68,10 @@ const stageName = computed(() => (props.selected ? colName(props.selected.status
 const form = useForm<{ photos: File[]; act: File | null; note: string }>({ photos: [], act: null, note: '' });
 const previews = computed(() => form.photos.map((f) => URL.createObjectURL(f)));
 onBeforeUnmount(() => previews.value.forEach((u) => URL.revokeObjectURL(u)));
-const pickPhotos = (e: Event) => (form.photos = [...form.photos, ...Array.from((e.target as HTMLInputElement).files ?? [])].slice(0, 12));
+const pickPhotos = async (e: Event) => {
+    const files = await Promise.all(Array.from((e.target as HTMLInputElement).files ?? []).map(shrink));
+    form.photos = [...form.photos, ...files].slice(0, 12);
+};
 const pickAct = (e: Event) => (form.act = (e.target as HTMLInputElement).files?.[0] ?? null);
 const errors = computed(() => Object.entries(form.errors).map(([, v]) => v));
 const submit = () => selectedId.value && form.post(`/usta/buyurtmalar/${selectedId.value}/yopish`, { forceFormData: true, preserveScroll: true, onSuccess: () => form.reset() });

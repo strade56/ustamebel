@@ -6,6 +6,7 @@ import { computed } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import Chip from '@/components/ui/Chip.vue';
 import Icon from '@/components/ui/Icon.vue';
+import { ask } from '@/lib/confirm';
 
 interface Row { id: number; name: string; district: string; arrived: string; docs: number; docsTotal: number; sla: { hours: number; late: boolean } }
 interface Detail {
@@ -22,7 +23,14 @@ const open = computed(() => props.selected && ['pending', 'needs_info'].includes
 const slaText = (s: { hours: number; late: boolean }) => (s.late ? trans('verify.sla_late') : trans('verify.sla_hours', { n: String(s.hours) }));
 const slaTone = (s: { hours: number; late: boolean }) => (s.late ? 'bg-danger-bg text-danger' : s.hours <= 4 ? 'bg-warning-tint text-walnut' : 'bg-sand-200 text-walnut');
 const go = (params: Record<string, string | number>) => router.get('/admin/tekshirish', params, { preserveScroll: true, preserveState: false });
-const act = (kind: 'tasdiq' | 'qoshimcha' | 'rad') => props.selected && form.post(`/admin/tekshirish/${props.selected.id}/${kind}`, { preserveScroll: true, onSuccess: () => form.reset() });
+const act = async (kind: 'tasdiq' | 'qoshimcha' | 'rad') => {
+    if (!props.selected) return;
+    const { id, name } = props.selected;
+    // Izohsiz rad etishda savol berilmaydi: server xatoni ko‘rsatadi
+    const question = kind === 'tasdiq' ? 'verify.approve_ask' : kind === 'rad' && form.note.trim() ? 'verify.reject_ask' : null;
+    if (question && !(await ask(trans(question, { name })))) return;
+    form.post(`/admin/tekshirish/${id}/${kind}`, { preserveScroll: true, onSuccess: () => form.reset() });
+};
 </script>
 
 <template>
@@ -50,7 +58,7 @@ const act = (kind: 'tasdiq' | 'qoshimcha' | 'rad') => props.selected && form.pos
                     </thead>
                     <tbody>
                         <tr v-for="r in rows" :key="r.id" class="cursor-pointer" :class="selected?.id === r.id && 'bg-accent-50'" @click="go({ tab, ariza: r.id })">
-                            <td><b>{{ r.name }}</b></td>
+                            <td><button type="button" class="cursor-pointer text-left font-bold" :aria-current="selected?.id === r.id || undefined" @click.stop="go({ tab, ariza: r.id })">{{ r.name }}</button></td>
                             <td class="muted">{{ r.district }}</td>
                             <td class="muted">{{ r.arrived }}</td>
                             <td>{{ r.docs }}/{{ r.docsTotal }}</td>

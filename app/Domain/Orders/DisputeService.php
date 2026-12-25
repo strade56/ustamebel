@@ -46,6 +46,9 @@ class DisputeService
             AuditLog::record('dispute.opened', $dispute, ['actor_id' => $user->id, 'meta' => ['order_id' => $order->id, 'reasons' => $reasons]]);
             $other = $user->id === $order->buyer_id ? $order->seller->user : $order->buyer;
             $this->notifier->send($other, $order, 'dispute_opened', ['dispute' => (string) $dispute->number], sms: true);
+            foreach (User::role(['moderator', 'admin'])->get() as $moderator) {
+                $this->notifier->send($moderator, $order, 'dispute_new', ['dispute' => (string) $dispute->number, 'url' => route('admin.disputes', ['nizo' => $dispute->id])]);
+            }
 
             return $dispute;
         });
@@ -63,8 +66,9 @@ class DisputeService
     }
 
     /**
-     * Moderator qarori: full_refund (bekor), release (ustaga, buyurtma davom etadi) yoki partial (xaridorga $buyerTiyin, qolgani ustaga).
-     * Muzlatilgan escrow qoldig‘i to‘liq taqsimlanadi; asoslash ikki tomonga yuboriladi.
+     * Moderator qarori: full_refund (bekor), release (ustaga, buyurtma davom etadi), partial (xaridorga $buyerTiyin, qolgani ustaga)
+     * yoki rejected (nizo asossiz: pul qimirlamaydi, buyurtma nizodan oldingi holatga qaytadi).
+     * rejected dan boshqasida muzlatilgan escrow qoldig‘i to‘liq taqsimlanadi; asoslash ikki tomonga yuboriladi.
      */
     public function resolve(Dispute $dispute, User $moderator, string $decision, ?int $buyerTiyin, string $justification): void
     {
@@ -78,17 +82,21 @@ class DisputeService
             $escrow = $this->ledger->balance(Ledger::escrow($order->id));
             $refund = match ($decision) {
                 'full_refund' => $escrow,
-                'release' => 0,
+                'release', 'rejected' => 0,
                 'partial' => (int) $buyerTiyin,
                 default => throw new OrderTransitionException('order.error.transition', $order->status, 'dispute.resolve'),
             };
             if ($decision === 'partial' && ($refund <= 0 || $refund >= $escrow)) {
                 throw new OrderTransitionException('dispute.error.split', $order->status, 'dispute.resolve');
             }
-            $release = $escrow - $refund;
+            $release = $decision === 'rejected' ? 0 : $escrow - $refund;
 
             // Avval holat (escrow muzlatilishi shu yerda ochiladi), keyin pul
-            $to = $decision === 'full_refund' ? 'cancelled' : $this->machine->resumeStatus($order);
+            $to = match ($decision) {
+                'full_refund' => 'cancelled',
+                'rejected' => (string) $order->status_before_dispute,
+                default => $this->machine->resumeStatus($order),
+            };
             $this->machine->transition($order, $to, $moderator, 'dispute_resolved');
             if ($refund > 0) {
                 $this->ledger->transfer("dispute:{$dispute->id}:refund", 'dispute.refund', Ledger::escrow($order->id), Ledger::REFUNDS, $refund, $order);
@@ -116,7 +124,7 @@ class DisputeService
         if ($dispute->status === 'resolved') {
             throw new OrderTransitionException('order.error.transition', 'disputed', 'dispute.extend');
         }
-        $dispute->update(['deadline_at' => $dispute->deadline_at->copy()->addHours(24), 'escalated_at' => $dispute->escalated_at ?? now()]);
+        $dispute->update(['deadline_at' => $dispute->deadline_at->copy()->addHours(24), 'extended_at' => now(), 'escalated_at' => null]); // yangi muddat ham o‘tsa yana eskalatsiya (FUNC-114)
         AuditLog::record('dispute.extended', $dispute, ['actor_id' => $moderator->id]);
     }
 

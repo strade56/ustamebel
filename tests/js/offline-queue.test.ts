@@ -42,6 +42,11 @@ test('flush stops at the first network failure and keeps the rest', async () => 
     assert.deepEqual([...store.items.keys()], ['b', 'c']);
 });
 
+test('413 is a rejection, so one huge photo does not block the queue', () => {
+    assert.equal(classify(413).status, 'rejected');
+    assert.equal(classify(500).status, 'retry');
+});
+
 test('a rejected item is kept with its error and never retried', async () => {
     const store = memory([item('a', 1)]);
     const send: Sender = async () => ({ status: 'rejected', message: 'Allaqachon o‘lchangan' });

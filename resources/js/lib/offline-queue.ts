@@ -44,7 +44,8 @@ export async function flush(store: QueueStore, send: Sender): Promise<{ sent: nu
 /** Server javobini natijaga: 200/201 — yuborildi; 409 — buyurtma allaqachon o‘lchangan (qayta yuborish foydasiz); 4xx — rad; qolgani — keyinroq. */
 export function classify(status: number, message = ''): SendResult {
     if (status === 200 || status === 201) return { status: 'sent' };
-    if (status === 409 || status === 404 || status === 403 || status === 422) return { status: 'rejected', message: message || String(status) };
+    // 413: fayl server chegarasidan katta — qayta yuborish foydasiz va navbatdagi qolganlarni to‘xtatib qo‘yardi (UX-101)
+    if ([403, 404, 409, 413, 422].includes(status)) return { status: 'rejected', message: message || String(status) };
 
     return { status: 'retry' }; // 401/419 (sessiya), 5xx, tarmoq
 }

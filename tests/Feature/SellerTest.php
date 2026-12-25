@@ -371,6 +371,15 @@ describe('telegram and timer', function () {
             ->and($this->telegram->sent[0]['chat'])->toBe('111');
     });
 
+    it('lets the invited master answer outside their area (FUNC-107)', function () {
+        $seller = Seller::where('status', 'verified')->firstOrFail();
+        $request = ServiceRequest::where('status', 'open')->whereDoesntHave('offers', fn ($q) => $q->where('seller_id', $seller->id))->where('buyer_id', '!=', $seller->user_id)->firstOrFail();
+        $seller->serviceAreas()->detach();
+        expect($seller->fresh()->serves($request))->toBeFalse();
+        $request->invited_seller_id = $seller->id;
+        expect($seller->fresh()->serves($request))->toBeTrue();
+    });
+
     it('also notifies the invited master, with the direct-request text, even outside their area', function () {
         $this->akmal->user->update(['telegram_chat_id' => '111']);
         $sardor = Seller::firstWhere('brand_name', 'Sardor Wood');

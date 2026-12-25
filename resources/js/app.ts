@@ -3,26 +3,30 @@ import { createApp, h, type DefineComponent } from 'vue';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import ConsentHost from '@/components/ConsentHost.vue';
 import ConfirmHost from '@/components/ConfirmHost.vue';
+import FlashHost from '@/components/FlashHost.vue';
 import { watchErrors } from '@/lib/a11y';
 import { getActiveLanguage, i18nVue, loadLanguageAsync } from 'laravel-vue-i18n';
 
 createInertiaApp({
     title: (title) => (title ? `${title} — UstaMebel` : 'UstaMebel'),
     resolve: (name) => {
-        const pages = import.meta.glob<DefineComponent>('./pages/**/*.vue', { eager: true });
-        return pages[`./pages/${name}.vue`];
+        // O‘lchovchi sahifalari asosiy faylda: internet yo‘q joyda ham ochilishi kerak (sw.js). Qolganlari alohida yuklanadi (UX-15)
+        const offline = import.meta.glob<DefineComponent>('./pages/Measurer/*.vue', { eager: true });
+        const pages = import.meta.glob<DefineComponent>(['./pages/**/*.vue', '!./pages/Measurer/*.vue']);
+        const path = `./pages/${name}.vue`;
+        return offline[path] ?? pages[path]();
     },
-    setup({ el, App, props, plugin }) {
+    async setup({ el, App, props, plugin }) {
         const locale = (props.initialPage.props.locale as string) ?? 'uz';
-        createApp({ render: () => [h(App, props), h(ConfirmHost), h(ConsentHost)] })
+        const langs = import.meta.glob<{ default: Record<string, string> }>('../../lang/*.json');
+        // Tarjima oldindan yuklanadi: birinchi ko‘rinishda kalitlar chiqmasin (UX-107). Yuklanmasa ham sahifa ochiladi
+        await langs[`../../lang/${locale}.json`]?.().catch(() => undefined);
+        createApp({ render: () => [h(App, props), h(FlashHost), h(ConfirmHost), h(ConsentHost)] })
             .use(plugin)
             .use(i18nVue, {
                 lang: locale,
                 fallbackLang: 'uz',
-                resolve: async (lang: string) => {
-                    const langs = import.meta.glob<{ default: Record<string, string> }>('../../lang/*.json');
-                    return await langs[`../../lang/${lang}.json`]();
-                },
+                resolve: async (lang: string) => await langs[`../../lang/${lang}.json`](),
             })
             .mount(el);
 

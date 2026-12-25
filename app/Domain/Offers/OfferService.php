@@ -77,9 +77,18 @@ class OfferService
             if ($request->offers_count >= ServiceRequest::MAX_OFFERS) {
                 $request->update(['status' => 'closed']);
             }
+            $this->updateResponseTime($seller);
             AuditLog::record('offer.sent', $offer, ['meta' => ['request' => $request->number, 'lead_tiyin' => $quote['price']]]);
 
             return $offer;
         });
+    }
+
+    /** O‘rtacha javob vaqti: oxirgi 20 taklif, so‘rov ochilganidan taklifgacha (FUNC-108). */
+    private function updateResponseTime(Seller $seller): void
+    {
+        $minutes = Offer::with('request')->where('seller_id', $seller->id)->latest('id')->limit(20)->get()
+            ->avg(fn (Offer $o) => $o->request->created_at->diffInMinutes($o->created_at, true));
+        Seller::whereKey($seller->id)->update(['avg_response_minutes' => (int) round((float) $minutes)]);
     }
 }

@@ -32,7 +32,7 @@ class RefundController extends Controller
                     'date' => $r->created_at?->format('d.m.Y H:i'),
                     'retry' => $r->status === 'failed' && $r->payment_id !== null,
                     'unknown' => $this->unknown($r),
-                    'manual' => $r->status === 'failed' && $request->user()->hasRole('admin'),
+                    'manual' => $r->staffNeeded() && $request->user()->hasRole('admin'),
                 ]),
         ]);
     }
@@ -43,7 +43,7 @@ class RefundController extends Controller
         $data = $request->validate(['note' => ['required', 'string', 'min:5', 'max:300']]);
         DB::transaction(function () use ($request, $refund, $refunds, $data) {
             $refund = Refund::whereKey($refund->id)->lockForUpdate()->firstOrFail();
-            if ($refund->status !== 'failed') {
+            if (! $refund->staffNeeded()) {
                 return;
             }
             $refunds->settle($refund->load('payment', 'order.buyer'), 'manual:'.$request->user()->id);

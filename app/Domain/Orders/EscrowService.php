@@ -52,8 +52,9 @@ class EscrowService
             $this->notifier->send($order->seller->user, $order, 'funded', ['amount' => Money::format($payment->amount_tiyin, $order->seller->user->locale)]);
 
             // Pul qabul qilindi (commit). Buyurtma o‘tishi xato bersa ham pul saqlanadi; orders:tick qayta urinadi (ARCH-04)
-            DB::afterCommit(function () use ($order) {
+            DB::afterCommit(function () use ($order, $payment) {
                 try {
+                    $this->refundIfCancelled($order, $payment);
                     $this->progress($order->refresh());
                 } catch (Throwable $e) {
                     report($e);
@@ -225,13 +226,34 @@ class EscrowService
     /** Avans 24 soatda to‘lanmadi — tizim bekor qiladi. */
     public function cancelUnpaid(Order $order): void
     {
-        // Bekor bilan birga ochiq to‘lovlar ham yopiladi: kech kelgan webhook bekor buyurtmani to‘ldirmasin (ARCH-26)
-        DB::transaction(function () use ($order) {
+        // Avval ochiq to‘lovlar yopiladi (parallel webhook tugashini kutadi), keyin avans qayta tekshiriladi:
+        // pul shu orada tushgan bo‘lsa buyurtma bekor qilinmaydi (ARCH-26)
+        $cancelled = DB::transaction(function () use ($order) {
+            $locked = $this->lock($order);
+            $locked->payments()->whereIn('status', ['created', 'pending'])->update(['status' => 'cancelled']);
+            if ($locked->stage('advance')->funded_at) {
+                return false;
+            }
             $this->machine->transition($order, 'cancelled', null, 'advance_timeout');
-            $order->payments()->whereIn('status', ['created', 'pending'])->update(['status' => 'cancelled']);
+
+            return true;
         });
+        if (! $cancelled) {
+            return;
+        }
         $this->notifier->send($order->buyer, $order, 'cancelled_unpaid');
         $this->notifier->send($order->seller->user, $order, 'cancelled_unpaid');
+    }
+
+    /** To‘lov bekor qilish bilan bir vaqtda tushgan bo‘lsa, pul bekor buyurtma escrowida qolmasin: darhol qaytarishga (ARCH-26). */
+    private function refundIfCancelled(Order $order, Payment $payment): void
+    {
+        DB::transaction(function () use ($order, $payment) {
+            $locked = $this->lock($order);
+            if ($locked->status === 'cancelled') {
+                $this->refundAll($locked, "order:{$locked->id}:refund:payment:{$payment->id}");
+            }
+        });
     }
 
     /** Escrowda pul yetarli bo‘lsa, tizim o‘tishlarini bajaradi (avans → o‘lchash, ishlab chiqarish, o‘rnatish). */
@@ -289,11 +311,11 @@ class EscrowService
     }
 
     /** Escrowdagi butun qoldiq xaridorga qaytariladi (provayderga yuborish — RefundService, refunds:process). */
-    public function refundAll(Order $order): void
+    public function refundAll(Order $order, ?string $key = null): void
     {
         $left = $this->ledger->balance(Ledger::escrow($order->id));
         if ($left > 0) {
-            $this->ledger->transfer("order:{$order->id}:refund", 'order.refund', Ledger::escrow($order->id), Ledger::REFUNDS, $left, $order);
+            $this->ledger->transfer($key ?? "order:{$order->id}:refund", 'order.refund', Ledger::escrow($order->id), Ledger::REFUNDS, $left, $order);
             $this->refunds->queue($order, $left);
             AuditLog::record('order.refunded', $order, ['meta' => ['amount' => $left]]);
         }

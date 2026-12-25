@@ -45,6 +45,7 @@ function paste(v: string) {
                 :class="error && 'border-danger'"
                 :aria-label="trans('auth.digit_n', { n: String(i) })"
                 :aria-invalid="!!error || undefined"
+                @focus="($event.target as HTMLInputElement).select()"
                 @input="onInput(i - 1, $event)"
                 @keydown="onKey(i - 1, $event)"
                 @paste.prevent="paste(($event.clipboardData?.getData('text') ?? '').replace(/\D/g, ''))"

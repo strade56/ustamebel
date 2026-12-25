@@ -116,8 +116,10 @@ class Seller extends Model
 
     public function serves(ServiceRequest $request): bool
     {
-        return $this->serviceAreas->contains('id', $request->district_id)
-            && $this->furnitureTypes->contains('id', $request->furniture_type_id);
+        // Xaridor shaxsan taklif qilgan usta hudud yoki turidan qat’i nazar javob bera oladi (FUNC-107)
+        return $request->invited_seller_id === $this->id
+            || ($this->serviceAreas->contains('id', $request->district_id)
+                && $this->furnitureTypes->contains('id', $request->furniture_type_id));
     }
 
     public function isVerified(): bool

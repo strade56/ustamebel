@@ -34,6 +34,12 @@ it('sends a code and logs a new buyer in', function () {
         ->and(AuditLog::where('event', 'auth.login')->count())->toBe(1);
 });
 
+it('sends a seller to the cabinet after login (UX-103)', function () {
+    $user = User::factory()->create(['phone' => '998901234567'])->assignRole('seller');
+    $this->post('/kirish/sms', ['phone' => $user->phone]);
+    $this->post('/kirish/tasdiq', ['phone' => $user->phone, 'code' => sentCode($this->sms)])->assertRedirect('/usta/sorovlar');
+});
+
 it('does not store the code in plain text', function () {
     $this->post('/kirish/sms', ['phone' => '+998901234567']);
     expect(SmsCode::first()->code_hash)->not->toBe(sentCode($this->sms));

@@ -4,6 +4,7 @@ namespace App\Domain\Orders;
 
 use App\Domain\Ledger\Ledger;
 use App\Models\AuditLog;
+use App\Models\MeasurementReport;
 use App\Models\Order;
 use App\Models\OrderStage;
 use App\Models\User;
@@ -31,11 +32,11 @@ class OrderStateMachine
         'production' => ['installation' => ['system'], 'disputed' => self::DISPUTE],
         'installation' => ['acceptance' => ['seller'], 'disputed' => self::DISPUTE],
         'acceptance' => ['closed' => ['buyer'], 'disputed' => self::DISPUTE],
-        // Moderator qarori: to‘liq qaytarish → bekor; qisman/chiqarish → nizodan oldingi holatdan keyingisi.
+        // Moderator qarori: to‘liq qaytarish → bekor; qisman/chiqarish → resumeStatus(); asossiz → nizodan oldingi holat.
         // Nizoni ochgan taraf yopsa ("kelishdik") — aynan nizodan oldingi holatga qaytadi (guard; kim ochganini DisputeService tekshiradi).
         'disputed' => [
             'cancelled' => ['moderator'],
-            'measuring' => self::DISPUTE,
+            'measuring' => ['moderator', ...self::DISPUTE],
             'estimate_approval' => ['moderator', ...self::DISPUTE],
             'production' => ['moderator', ...self::DISPUTE],
             'installation' => ['moderator', ...self::DISPUTE],
@@ -132,9 +133,8 @@ class OrderStateMachine
     {
         if ($order->status === 'disputed') {
             $prev = (string) $order->status_before_dispute;
-            $ok = in_array('moderator', $roles, true)
-                ? $to === 'cancelled' || $to === $this->next($prev) || ($to === $prev && $this->resumeStatus($order) === $prev)
-                : $to === $prev;
+            $ok = $to === $prev
+                || (in_array('moderator', $roles, true) && ($to === 'cancelled' || $to === $this->next($prev)));
 
             // Moderator keyingi bosqichga o‘tkazganda ham o‘sha bosqich avansi to‘langan bo‘lishi shart (FUNC-08)
             if ($ok && $to !== 'cancelled' && $to === $this->next($prev) && in_array('moderator', $roles, true) && in_array($to, ['production', 'installation'], true)
@@ -178,6 +178,10 @@ class OrderStateMachine
     public function resumeStatus(Order $order): string
     {
         $prev = (string) $order->status_before_dispute;
+        // O‘lchov hali qilinmagan: smetaga o‘tib bo‘lmaydi, o‘lchash davom etadi (FUNC-104)
+        if ($prev === 'measuring' && ! MeasurementReport::where('order_id', $order->id)->exists()) {
+            return $prev;
+        }
         $next = $this->next($prev) ?? $prev;
         if (in_array($next, ['production', 'installation'], true) && ! $order->stage($next)->funded_at) {
             return $prev;
@@ -235,6 +239,9 @@ class OrderStateMachine
             $order->save();
         } finally {
             self::$applying = false;
+        }
+        if ($to === 'closed') {
+            $order->seller()->update(['orders_done' => Order::where('seller_id', $order->seller_id)->where('status', 'closed')->count()]);
         }
     }
 }

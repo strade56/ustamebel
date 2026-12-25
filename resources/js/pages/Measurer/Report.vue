@@ -9,6 +9,7 @@ import WallScheme from '@/components/measurer/WallScheme.vue';
 import PageBar from '@/components/PageBar.vue';
 import Button from '@/components/ui/Button.vue';
 import Icon from '@/components/ui/Icon.vue';
+import { shrink } from '@/lib/image';
 import { httpSender, idbStore, newId, type QueueItem } from '@/lib/offline-queue';
 
 const props = defineProps<{
@@ -39,7 +40,10 @@ const fields: { key: 'width' | 'height' | 'depth' | 'skew' | 'socket' | 'plinth'
     { key: 'socket', label: 'measurer.socket' },
     { key: 'plinth', label: 'measurer.plinth' },
 ];
-const pick = (k: string, e: Event) => (shots[k] = (e.target as HTMLInputElement).files?.[0] ?? null);
+const pick = async (k: string, e: Event) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    shots[k] = file ? await shrink(file) : null;
+};
 
 const state = ref<'idle' | 'sending' | 'queued' | 'error'>('idle');
 const error = ref('');
@@ -62,7 +66,7 @@ async function submit() {
     const r = navigator.onLine ? await httpSender(item) : { status: 'retry' as const };
     if (r.status === 'sent') return void (location.href = '/olchovchi');
     if (r.status === 'rejected') {
-        error.value = r.message;
+        error.value = r.message === '413' ? trans('error.413.text') : r.message;
         state.value = 'error';
         return;
     }

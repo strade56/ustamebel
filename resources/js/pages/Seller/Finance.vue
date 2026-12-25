@@ -59,10 +59,7 @@ const planText = (p: Plan) =>
         p.quota ? trans('finance.plan_quota', { n: String(p.quota) }) : trans('finance.plan_unlimited'),
         p.leadDiscountBps ? trans('finance.plan_discount', { n: pct(p.leadDiscountBps) }) : trans('finance.plan_full_price'),
         trans('finance.plan_commission', { n: pct(p.commissionBps) }),
-        p.code === 'pro' ? trans('finance.plan_top3') : '',
-    ]
-        .filter(Boolean)
-        .join(' · ');
+    ].join(' · ');
 const BADGE = { paid: 'success', awaiting: 'warning', disputed: 'danger' } as const;
 const errors = computed(() => usePage().props.errors as Record<string, string>);
 </script>

@@ -52,7 +52,7 @@ class AdminDisputes
             'openedAt' => Dates::moment($d->created_at->copy()->setTimezone(config('app.timezone'))),
             'frozen' => $d->frozen_tiyin,
             'hours' => (int) max(0, floor(now()->diffInMinutes($d->deadline_at, false) / 60)),
-            'extended' => $d->escalated_at !== null,
+            'extended' => $d->extended_at !== null,
             'reasons' => $d->reasons,
             'description' => $d->description,
             'buyerFiles' => $events->where('type', '!=', 'seller_reply')->flatMap($files)->values(),

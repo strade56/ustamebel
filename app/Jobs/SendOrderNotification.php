@@ -29,15 +29,21 @@ class SendOrderNotification implements ShouldQueue
             return;
         }
         $text = __("notify.{$this->key}", ['number' => $order->number, 'url' => route('orders.show', $order), ...$this->params], $user->locale);
+        // Kanallar mustaqil: Telegram xatosi SMS’ni bekor qilmasin (ARCH-08)
+        if ($user->telegram_chat_id) {
+            $this->attempt(fn () => $telegram->send((string) $user->telegram_chat_id, $text));
+        }
+        if ($this->sms) {
+            $this->attempt(fn () => $smsSender->send($user->phone, $text));
+        }
+    }
+
+    private function attempt(callable $send): void
+    {
         try {
-            if ($user->telegram_chat_id) {
-                $telegram->send((string) $user->telegram_chat_id, $text);
-            }
-            if ($this->sms) {
-                $smsSender->send($user->phone, $text);
-            }
+            $send();
         } catch (Throwable $e) {
-            Log::warning('Bildirishnoma yuborilmadi', ['order' => $order->id, 'key' => $this->key, 'error' => $e->getMessage()]);
+            Log::warning('Bildirishnoma yuborilmadi', ['order' => $this->orderId, 'key' => $this->key, 'error' => $e->getMessage()]);
         }
     }
 }

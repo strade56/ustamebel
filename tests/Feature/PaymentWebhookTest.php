@@ -187,6 +187,14 @@ describe('Click SHOP API', function () {
             ->and(click('prepare', $p, ['merchant_trans_id' => '1e3'])['error'])->toBe(-5);
     });
 
+    it('does not store an unsigned body in full (SEC-104)', function () {
+        $p = startPayment('click');
+        click('prepare', $p, ['sign_string' => 'bad', 'error_note' => str_repeat('x', 5000), 'junk' => str_repeat('y', 5000)]);
+        $log = WebhookLog::latest('id')->first();
+        expect($log->request)->not->toHaveKey('junk')->and(strlen($log->request['error_note']))->toBe(64)
+            ->and($log->request['merchant_trans_id'])->toBe((string) $p->id);
+    });
+
     it('prepares and completes a payment once', function () {
         $p = startPayment('click');
         $prep = click('prepare', $p);
@@ -316,6 +324,14 @@ describe('payments:reconcile', function () {
 
         $this->artisan('payments:reconcile')->assertSuccessful();
         expect(app(Ledger::class)->balance(Ledger::escrow($this->order->id)) - $before)->toBe($p->amount_tiyin);
+    });
+
+    it('flags money left in the escrow of a finished order (ARCH-26)', function () {
+        $this->artisan('payments:reconcile')->assertSuccessful();
+        $id = Order::where('status', 'closed')->value('id') ?? $this->order->id;
+        DB::table('orders')->where('id', $id)->update(['status' => 'closed']);
+        app(Ledger::class)->transfer('t:stuck', 'test', Ledger::clearing('payme'), Ledger::escrow($id), 100);
+        $this->artisan('payments:reconcile')->assertFailed();
     });
 
     it('flags money received on a cancelled payment, and cancels stale untouched ones', function () {

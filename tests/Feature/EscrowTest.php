@@ -184,6 +184,20 @@ describe('escrow flow', function () {
         $this->post("/buyurtma/{$o->id}/bekor")->assertSessionHasErrors('order');
     });
 
+    it('keeps the order when the advance arrives just before the timeout, and refunds money that lands on a cancelled order (ARCH-26)', function () {
+        $stale = Order::findOrFail($this->order->id); // taymer eski nusxani ushlab turibdi
+        payStage($this->order, 'advance');
+        $this->escrow->cancelUnpaid($stale);
+        expect($this->order->refresh()->status)->toBe('measuring');
+
+        $late = $this->order->payments()->create(['order_stage_id' => $this->order->stage('production')->id, 'provider' => 'payme', 'amount_tiyin' => 5_000_000, 'stage_codes' => ['production'], 'status' => 'pending']);
+        $d = app(DisputeService::class)->open($this->order, $this->buyer, ['quality'], 'Kelishmovchilik');
+        app(DisputeService::class)->resolve($d, User::factory()->create()->assignRole('moderator'), 'full_refund', null, 'Xaridor haq');
+        $this->escrow->fund($late);
+        expect($this->ledger->balance(Ledger::escrow($this->order->id)))->toBe(0)
+            ->and(Refund::where('payment_id', $late->id)->value('amount_tiyin'))->toBe(5_000_000);
+    });
+
     it('refuses cancelling once the advance is paid', function () {
         payStage($this->order, 'advance');
         $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/bekor")->assertSessionHasErrors('order');
@@ -197,6 +211,11 @@ describe('escrow flow', function () {
 
         expect($provider)->toBeInstanceOf(UnconfiguredPayoutProvider::class)
             ->and(fn () => $provider->send(new Payout))->toThrow(PayoutFailed::class);
+
+        // Provayder yo‘q: kunlik yechish hech narsa yozmaydi (NEW-007)
+        app()->instance(PayoutProvider::class, $provider);
+        $this->artisan('payouts:daily')->assertSuccessful();
+        expect(Payout::count())->toBe(0);
     });
 
     it('answers a friendly error instead of 500 when the payment provider is not configured', function () {
@@ -419,6 +438,19 @@ describe('timers', function () {
         expect($d->refresh()->escalated_at)->not->toBeNull()
             ->and($d->status)->toBe('new')
             ->and($this->order->refresh()->status)->toBe('disputed');
+    });
+
+    it('tells moderators about a new dispute and escalates again after an extension (FUNC-114)', function () {
+        payStage($this->order, 'advance');
+        $mod = User::role('moderator')->firstOr(fn () => User::factory()->create()->assignRole('moderator'));
+        Queue::fake();
+        $d = app(DisputeService::class)->open($this->order, $this->buyer, ['quality'], 'O‘lchovchi kelmadi');
+        Queue::assertPushed(SendOrderNotification::class, fn ($j) => $j->key === 'dispute_new' && $j->userId === $mod->id && str_contains($j->params['url'], '/admin/nizolar'));
+
+        app(DisputeService::class)->extend($d, $mod);
+        $this->travel(73)->hours();
+        $this->artisan(OrderTimers::class);
+        expect($d->refresh()->escalated_at)->not->toBeNull();
     });
 });
 

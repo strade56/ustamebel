@@ -51,7 +51,7 @@ const splits = [
                 </Badge>
                 <h1 class="text-[32px] leading-[1.1] tracking-[-0.02em] lg:text-[54px] lg:leading-[1.06] lg:tracking-[-0.025em]">{{ trans('home.hero_title') }}</h1>
                 <p class="muted max-w-[560px] text-[15.5px] leading-normal lg:text-lg lg:leading-[1.55]">
-                    <span class="hidden lg:inline">{{ trans('home.hero_text_lead') }} </span>{{ trans('home.hero_text') }}
+                    <span class="hidden lg:inline">{{ trans('home.hero_text_lead') }}</span>{{ ' ' }}{{ trans('home.hero_text') }}
                 </p>
                 <form class="card flex flex-col gap-3 p-4 lg:flex-row lg:flex-wrap lg:items-end lg:p-[18px] lg:shadow-[0_10px_30px_rgba(60,40,20,.06)]" @submit.prevent="go">
                     <label class="flex flex-col gap-1.5 lg:flex-[1.3_1_160px]">

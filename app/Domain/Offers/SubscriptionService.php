@@ -11,6 +11,7 @@ use App\Models\Seller;
 use App\Models\Subscription;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /** Tarif almashtirish: pullik tarif lid balansidan 1 oyga yechiladi; muddati tugaganda renewDue() yangilaydi yoki bepul tarifga tushiradi. */
 class SubscriptionService
@@ -21,14 +22,20 @@ class SubscriptionService
     public function renewDue(): int
     {
         $n = 0;
-        Subscription::with('seller.user', 'plan')->where('status', 'active')->whereNotNull('ends_at')->where('ends_at', '<=', now())->each(function (Subscription $sub) use (&$n) {
+        Subscription::with('seller.user', 'plan')->where('status', 'active')->whereNotNull('ends_at')->where('ends_at', '<=', now())->lazyById()->each(function (Subscription $sub) use (&$n) {
             try {
                 DB::transaction(function () use ($sub) {
                     $this->ledger->transfer("subscription:{$sub->id}:renew:{$sub->ends_at->timestamp}", 'subscription.charge', Ledger::leadWallet($sub->seller_id), 'platform:subscriptions', (int) $sub->plan->price_tiyin, $sub);
                     $sub->update(['ends_at' => now()->addMonth()]);
                 });
                 $n++;
-            } catch (LedgerException) {
+            } catch (Throwable $e) {
+                // Tarif faqat mablag‘ yetmaganda tushadi; boshqa xato qolgan obunalarni to‘xtatmaydi, ertaga qayta uriniladi
+                if (! $e instanceof LedgerException || ! $e->isInsufficientFunds()) {
+                    report($e);
+
+                    return;
+                }
                 $sub->update(['status' => 'ended']);
                 $this->notifier->notify($sub->seller, 'plan_lapsed', ['plan' => $sub->plan->code]);
             }

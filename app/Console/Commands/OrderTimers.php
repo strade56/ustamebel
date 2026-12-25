@@ -80,7 +80,7 @@ class OrderTimers extends Command
             ->lazyById()->each(fn (Dispute $d) => $this->safely(function () use ($d, $notifier, $moderators) {
                 $d->update(['escalated_at' => now()]);
                 foreach ($moderators as $m) {
-                    $notifier->send($m, $d->order, 'escalated', ['dispute' => (string) $d->number]);
+                    $notifier->send($m, $d->order, 'escalated', ['dispute' => (string) $d->number, 'url' => route('admin.disputes', ['nizo' => $d->id])]);
                 }
                 AuditLog::record('dispute.escalated', $d);
             }));

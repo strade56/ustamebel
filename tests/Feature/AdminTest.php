@@ -95,7 +95,7 @@ it('splits escrow on a partial decision and pays the seller net of commission', 
     $d->refresh();
     $fee = intdiv(($escrow - $refund) * $d->order->commission_bps + 5000, 10_000);
     expect($d->refund_tiyin)->toBe($refund)->and($d->release_tiyin)->toBe($escrow - $refund)
-        ->and($d->order->fresh()->status)->toBe('estimate_approval')
+        ->and($d->order->fresh()->status)->toBe('measuring') // dalolatnoma yo‘q: o‘lchash davom etadi (FUNC-104)
         ->and(app(Ledger::class)->balance(Ledger::sellerBalance($this->seller->id)))->toBe($escrow - $refund - $fee)
         ->and(app(Ledger::class)->balance(Ledger::COMMISSION))->toBe($fee);
 });
@@ -108,11 +108,23 @@ it('rejects invalid splits and double resolution; extends the deadline', functio
 
     $before = $d->deadline_at;
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/uzaytirish")->assertRedirect();
-    expect($before->diffInHours($d->fresh()->deadline_at))->toBe(24.0)->and($d->fresh()->escalated_at)->not->toBeNull();
+    expect($before->diffInHours($d->fresh()->deadline_at))->toBe(24.0)->and($d->fresh()->extended_at)->not->toBeNull()->and($d->fresh()->escalated_at)->toBeNull();
 
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Usta haq, to‘lov chiqariladi'])->assertRedirect();
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Yana bir marta urinish'])->assertSessionHasErrors('decision');
     $this->actingAs($this->buyer)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Xaridor emas moderator'])->assertForbidden();
+});
+
+it('closes an unfounded dispute without moving money (FUNC-105)', function () {
+    $d = adDispute($this);
+    $prev = $d->order->status_before_dispute;
+    $escrow = app(Ledger::class)->balance(Ledger::escrow($d->order_id));
+
+    $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'rejected', 'justification' => 'Dalil topilmadi, ish davom etadi'])->assertSessionHasNoErrors();
+    expect($d->fresh())->status->toBe('resolved')->resolution->toBe('rejected')->refund_tiyin->toBe(0)->release_tiyin->toBe(0)
+        ->and($d->order->fresh()->status)->toBe($prev)
+        ->and(app(Ledger::class)->balance(Ledger::escrow($d->order_id)))->toBe($escrow);
+    $this->actingAs($d->order->buyer)->get("/buyurtma/{$d->order_id}")->assertOk();
 });
 
 it('resolves a dispute without moving into an unfunded stage (FUNC-08, NEW-008)', function () {

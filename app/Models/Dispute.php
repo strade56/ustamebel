@@ -16,6 +16,7 @@ class Dispute extends Model
         'reasons' => 'array',
         'deadline_at' => 'datetime',
         'escalated_at' => 'datetime',
+        'extended_at' => 'datetime',
         'resolved_at' => 'datetime',
     ];
 

@@ -149,10 +149,14 @@ class OrderPage
             }
         }
         // Nizo qarori (QA2-004): hal bo‘lgan nizo sahifadan yo‘qolgani uchun natija, summa va asos tarixda
-        foreach ($order->disputes()->where('status', 'resolved')->whereIn('resolution', ['full_refund', 'release', 'partial'])->get() as $d) {
+        foreach ($order->disputes()->where('status', 'resolved')->whereIn('resolution', ['full_refund', 'release', 'partial', 'rejected'])->get() as $d) {
             $out[] = ['ts' => $d->resolved_at, 'at' => $this->moment($d->resolved_at), 'tone' => null,
                 'text' => __('history.dispute_resolved.'.$d->resolution).' · '.$d->justification,
-                'amount' => $d->resolution === 'release' ? $d->release_tiyin : $d->refund_tiyin];
+                'amount' => match ($d->resolution) {
+                    'release' => $d->release_tiyin,
+                    'rejected' => null,
+                    default => $d->refund_tiyin,
+                }];
         }
         usort($out, fn ($a, $b) => $b['ts'] <=> $a['ts']);
 
