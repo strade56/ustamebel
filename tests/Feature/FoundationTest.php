@@ -7,6 +7,7 @@ use App\Models\Plan;
 use App\Models\Seller;
 use App\Models\Setting;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Validator;
 
 it('seeds the catalog, roles and demo data', function () {
@@ -27,6 +28,18 @@ it('seeds the catalog, roles and demo data', function () {
         ->and($akmal->serviceAreas()->count())->toBe(7);
 
     expect(User::role('moderator')->count())->toBe(1);
+});
+
+it('seeds only reference data in production and opens the first admin from the console', function () {
+    $this->app['env'] = 'production';
+    app(DatabaseSeeder::class)->setContainer($this->app)->run();
+    $this->app['env'] = 'testing';
+    expect(Plan::count())->toBe(3)->and(User::count())->toBe(0)->and(Seller::count())->toBe(0);
+
+    $this->artisan('user:grant-role', ['phone' => '998900000001', 'role' => 'seller'])->assertFailed();
+    $this->artisan('user:grant-role', ['phone' => '12', 'role' => 'admin'])->assertFailed();
+    $this->artisan('user:grant-role', ['phone' => '998900000001', 'role' => 'admin'])->assertSuccessful();
+    expect(User::sole()->hasRole('admin'))->toBeTrue()->and(AuditLog::where('event', 'auth.role_granted')->count())->toBe(1);
 });
 
 it('renders the component gallery', function () {

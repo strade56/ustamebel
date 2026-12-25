@@ -12,16 +12,19 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-interaction --prefer-dist --optimize-autoloader --ignore-platform-reqs
 
 FROM php:8.4-fpm-alpine AS app
-RUN apk add --no-cache icu-libs libpq libzip freetype libpng libjpeg-turbo \
-    && apk add --no-cache --virtual .build icu-dev libpq-dev libzip-dev freetype-dev libpng-dev libjpeg-turbo-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" pdo_pgsql intl zip gd bcmath pcntl opcache \
+RUN apk add --no-cache icu-libs libpq libzip freetype libpng libjpeg-turbo libwebp \
+    && apk add --no-cache --virtual .build icu-dev libpq-dev libzip-dev freetype-dev libpng-dev libjpeg-turbo-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql intl zip gd exif bcmath pcntl opcache \
     && apk del .build
+COPY deploy/php.ini /usr/local/etc/php/conf.d/ustamebel.ini
 WORKDIR /var/www/html
 COPY --chown=www-data:www-data . .
 COPY --from=vendor --chown=www-data:www-data /app/vendor ./vendor
 COPY --from=assets --chown=www-data:www-data /app/public/build ./public/build
-RUN php artisan package:discover --ansi && chown -R www-data:www-data storage bootstrap/cache
+# storage/ tasvirga kirmaydi (.dockerignore): bo‘sh papkalar shu yerda ochiladi, hajm (volume) shulardan to‘ladi
+RUN mkdir -p storage/app/public storage/app/private storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && php artisan package:discover --ansi && chown -R www-data:www-data storage bootstrap/cache
 USER www-data
 CMD ["php-fpm"]
 

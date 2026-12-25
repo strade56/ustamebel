@@ -8,6 +8,10 @@ docs
 .impeccable
 tests
 test-results
-storage/logs
-storage/framework
+# lokal yuklamalar (KYC!), dev paketlar keshi va lokal build tasvirga tushmasin
+storage
+bootstrap/cache/*.php
+public/storage
+public/hot
+public/build
 database/*.sqlite

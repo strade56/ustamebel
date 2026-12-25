@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /** SMS kodni tekshirib, foydalanuvchini topadi/yaratadi va tizimga kiritadi (kirish sahifasi va so‘rov formasi uchun). */
@@ -19,10 +20,14 @@ class PhoneLogin
             throw ValidationException::withMessages(['code' => __('auth.code_invalid')]);
         }
 
-        $user = User::firstOrCreate(['phone' => $phone], ['locale' => app()->getLocale()]);
-        if ($user->wasRecentlyCreated) {
-            $user->assignRole('buyer');
-        }
+        $user = DB::transaction(function () use ($phone) { // rol berilmasa, rolsiz foydalanuvchi ham qolmaydi
+            $user = User::firstOrCreate(['phone' => $phone], ['locale' => app()->getLocale()]);
+            if ($user->wasRecentlyCreated) {
+                $user->assignRole('buyer');
+            }
+
+            return $user;
+        });
         $user->forceFill(['phone_verified_at' => $user->phone_verified_at ?? now()])->save();
 
         // Xodimlar (admin/moderator) uchun "eslab qolish" yo‘q: SMS-OTP yagona omil, 5 yillik cookie xavfli (SEC-02)

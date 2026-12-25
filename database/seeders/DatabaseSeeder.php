@@ -12,6 +12,11 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             CatalogSeeder::class,
             SettingsSeeder::class,
+        ]);
+        if (app()->isProduction()) {
+            return; // demo foydalanuvchi va ustalar prod bazaga tushmaydi
+        }
+        $this->call([
             DemoSeeder::class,
             MarketSeeder::class,
         ]);

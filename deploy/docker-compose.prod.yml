@@ -1,7 +1,7 @@
 # Ishga tushirish: docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --build
 # .env (DB_HOST=pgsql, QUEUE_CONNECTION=database ...) repo ildizidagi .env.example'dan tayyorlanadi.
 x-app: &app
-  build: { context: .., dockerfile: deploy/Dockerfile }
+  build: { context: .., dockerfile: deploy/Dockerfile, target: app }
   env_file: ../.env
   volumes: [storage:/var/www/html/storage]
   depends_on: { pgsql: { condition: service_healthy } }
