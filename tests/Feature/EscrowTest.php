@@ -17,6 +17,7 @@ use App\Domain\Refunds\RefundProvider;
 use App\Domain\Refunds\RefundService;
 use App\Domain\Refunds\UnconfiguredRefundProvider;
 use App\Domain\Users\UserNotifier;
+use App\Jobs\SendOrderNotification;
 use App\Models\AuditLog;
 use App\Models\Dispute;
 use App\Models\Offer;
@@ -34,6 +35,7 @@ use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -292,6 +294,21 @@ describe('disputes', function () {
             ->and($o->stage('production')->status)->toBe('awaiting_confirmation')
             ->and($d->refresh()->resolution)->toBe('withdrawn')
             ->and(LedgerAccount::firstWhere('code', Ledger::escrow($o->id))->frozen_at)->toBeNull();
+    });
+
+    it('lets only the party that opened the dispute close it', function () {
+        $o = $this->order;
+        toEstimate($o);
+        $d = app(DisputeService::class)->open($o->refresh(), $this->akmal->user, ['quality'], 'Xaridor smetani asossiz rad etyapti');
+
+        $this->actingAs($this->buyer)->get("/buyurtma/{$o->id}")->assertInertia(fn ($p) => $p->where('order.dispute.mine', false));
+        $this->post("/nizo/{$d->id}/yopish")->assertSessionHasErrors('dispute');
+        expect($o->refresh()->status)->toBe('disputed')->and($d->refresh()->status)->not->toBe('resolved');
+
+        Queue::fake();
+        $this->actingAs($this->akmal->user)->post("/nizo/{$d->id}/yopish")->assertSessionHasNoErrors();
+        expect($o->refresh()->status)->toBe('estimate_approval')->and($d->refresh()->resolved_by)->toBe($this->akmal->user_id);
+        Queue::assertPushed(SendOrderNotification::class, fn ($job) => $job->userId === $this->buyer->id);
     });
 
     it('does not pay a stage twice after a dispute release (QA2-001)', function () {

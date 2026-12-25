@@ -28,7 +28,7 @@ const STAGES = ['advance', 'production', 'installation'] as const;
             <section class="card flex flex-col gap-3 p-[22px]">
                 <h2 class="text-lg">{{ trans('admin.settings.split') }}</h2>
                 <div class="grid gap-3 sm:grid-cols-3">
-                    <label v-for="(s, i) in STAGES" :key="s" class="flex flex-col gap-1.5"><span class="lbl">{{ trans(`order.stage.${s}`) }}, %</span><input v-model.number="form.split[i]" type="number" min="0" max="100" step="0.5" class="inp" /></label>
+                    <label v-for="(s, i) in STAGES" :key="s" class="flex flex-col gap-1.5"><span class="lbl">{{ trans(`order.stage.${s}`) }}, %</span><input v-model.number="form.split[i]" type="number" min="1" max="100" step="0.5" class="inp" /></label>
                 </div>
                 <p class="text-[13px]" :class="sum === 100 ? 'text-success' : 'text-danger'">{{ trans('admin.settings.split_total', { n: String(sum) }) }}</p>
             </section>
@@ -44,7 +44,7 @@ const STAGES = ['advance', 'production', 'installation'] as const;
                 <h2 class="text-lg">{{ trans('admin.settings.leads') }}</h2>
                 <div v-for="(l, i) in form.leads" :key="i" class="grid gap-3 sm:grid-cols-2">
                     <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('admin.settings.budget_to') }}</span><input v-model.number="l.max_budget" type="number" min="1" class="inp" :placeholder="trans('admin.settings.unlimited')" /></label>
-                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('admin.settings.lead_price') }}</span><input v-model.number="l.price" type="number" min="0" class="inp" /></label>
+                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('admin.settings.lead_price') }}</span><input v-model.number="l.price" type="number" min="1" class="inp" /></label>
                 </div>
             </section>
 

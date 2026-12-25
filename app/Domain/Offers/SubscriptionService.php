@@ -39,11 +39,11 @@ class SubscriptionService
 
     public function change(Seller $seller, Plan $plan): void
     {
-        if ($seller->plan()->id === $plan->id) {
-            return;
-        }
-
         DB::transaction(function () use ($seller, $plan) {
+            // Ikki parallel so‘rov ikki marta yechmasin: joriy tarif qulf ostida qayta o‘qiladi
+            if (Seller::whereKey($seller->id)->lockForUpdate()->firstOrFail()->plan()->id === $plan->id) {
+                return;
+            }
             Subscription::where('seller_id', $seller->id)->where('status', 'active')->update(['status' => 'ended', 'ends_at' => now()]);
             $sub = Subscription::create(['seller_id' => $seller->id, 'plan_id' => $plan->id, 'starts_at' => now(), 'ends_at' => $plan->price_tiyin > 0 ? now()->addMonth() : null, 'status' => 'active']);
             if ($plan->price_tiyin > 0) {

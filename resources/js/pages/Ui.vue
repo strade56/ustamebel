@@ -192,7 +192,7 @@ const loading = ref(false);
         <section class="flex flex-col gap-6">
             <h2 class="sec">10 · {{ trans('ui.navigation') }}</h2>
             <div class="flex flex-wrap items-start gap-6">
-                <SellerSidebar :seller="{ name: 'Akmal Mebel', plan: 'pro', verified: true, telegram: true }" :counts="{ requests: 18, orders: 7, messages: 3 }" />
+                <SellerSidebar :seller="{ name: 'Akmal Mebel', plan: 'pro', verified: true, telegram: true }" :counts="{ requests: 18, orders: 7 }" />
                 <AdminSidebar :user="{ name: 'Dilnoza Mirzayeva', initials: 'DM', role: trans('role.moderator') }" :counts="{ verification: 12, disputes: 4 }" />
                 <div class="flex items-center gap-3"><Avatar initials="AM" /><Avatar initials="SW" color="#3D5A4F" /><Avatar initials="NR" round light :size="40" /></div>
             </div>

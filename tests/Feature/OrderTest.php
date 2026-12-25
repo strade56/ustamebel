@@ -174,10 +174,10 @@ describe('state machine', function () {
         foreach ($roles as $role) {
             $order = makeOrder();
             $prev = OrderStateMachine::FLOW[array_search($to, OrderStateMachine::FLOW, true) - 1] ?? null;
-            // nizodan: moderator — keyingi holatga, xaridor ("kelishdik") — o‘sha holatga qaytadi
+            // nizodan: moderator — keyingi holatga, taraflar ("kelishdik") — o‘sha holatga qaytadi
             forceState($order, $from, $from === 'disputed' ? match (true) {
                 $to === 'cancelled' => 'production',
-                $role === 'buyer' => $to,
+                in_array($role, ['buyer', 'seller'], true) => $to,
                 default => $prev,
             } : null);
             satisfyGuards($order, $to);

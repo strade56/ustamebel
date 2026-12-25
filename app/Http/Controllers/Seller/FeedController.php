@@ -38,7 +38,8 @@ class FeedController extends Controller
 
         $q = ServiceRequest::with('furnitureType', 'district', 'estimate')
             ->whereIn('status', ['open', 'closed'])
-            ->where('created_at', '>=', now()->subDays(2))
+            // qayta ochilgan so‘rov eski bo‘lsa ham ochiq turganda ko‘rinadi
+            ->where(fn ($q) => $q->where('status', 'open')->orWhere('created_at', '>=', now()->subDays(2)))
             ->whereIn('district_id', $f['districts'])
             ->whereIn('furniture_type_id', $f['types']);
         if ($range = self::BUDGETS[$f['budget']]) {

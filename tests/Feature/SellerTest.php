@@ -316,6 +316,15 @@ describe('seller pages', function () {
         $item = $this->akmal->portfolio()->latest('id')->first();
         expect($item->caption)->toBe('Oshxona')->and($item->getFirstMedia('photo')->disk)->toBe('public');
 
+        // Mijoz bergan nom va kengaytma ommaviy diskka tushmaydi, EXIF ham qolmaydi
+        $jpeg = UploadedFile::fake()->image('a.jpg', 40, 30)->getContent();
+        $exif = "Exif\0\0GPS-SINOV";
+        $raw = substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2);
+        $this->post('/usta/portfolio', ['photo' => UploadedFile::fake()->createWithContent('rasm.html', $raw)->mimeType('image/jpeg')])->assertSessionHasNoErrors();
+        $media = $this->akmal->portfolio()->latest('id')->first()->getFirstMedia('photo');
+        expect($media->file_name)->toMatch('/^[A-Za-z0-9]{20}\.jpg$/')
+            ->and(Storage::disk('public')->get($media->getPathRelativeToRoot()))->not->toContain('GPS-SINOV');
+
         $foreign = Seller::firstWhere('brand_name', 'Sardor Wood')->portfolio()->create([]);
         $this->delete("/usta/portfolio/{$foreign->id}")->assertNotFound();
         $this->delete("/usta/portfolio/{$item->id}")->assertRedirect();
@@ -490,6 +499,14 @@ describe('telegram and timer', function () {
         $this->actingAs($buyer)->post("/sorov/{$req->id}/qayta-ochish")->assertSessionHas('status');
         expect($req->fresh()->status)->toBe('open')->and($req->fresh()->acceptsOffers())->toBeTrue();
 
+        // 2 kundan eski bo‘lsa ham, qayta ochilgach usta lentasida ko‘rinadi; yopig‘i esa yo‘q
+        $inFeed = fn () => $this->actingAs($this->akmal->user)->get('/usta/sorovlar')->viewData('page')['props']['items'];
+        $req->forceFill(['created_at' => now()->subDays(5)])->save();
+        expect(collect($inFeed())->pluck('id'))->toContain($req->id);
+        $req->refresh()->update(['status' => 'closed']);
+        expect(collect($inFeed())->pluck('id'))->not->toContain($req->id);
+        $this->actingAs($buyer);
+
         $req->update(['status' => 'closed', 'offers_count' => ServiceRequest::MAX_OFFERS]);
         $this->post("/sorov/{$req->id}/qayta-ochish")->assertSessionHasErrors('request');
     });
@@ -652,6 +669,9 @@ it('renews an expired paid plan from the lead wallet, or drops to free when fund
     $this->ledger->transfer('topup-sub', 'lead.topup', 'clearing:payme', Ledger::leadWallet($this->akmal->id), Money::fromSom(600_000));
     $svc->change($this->akmal, Plan::firstWhere('code', 'standard'));
     $sub = $this->akmal->fresh()->subscription;
+    // Parallel ikkinchi so‘rov: eski (bepul tarifli) nusxa bilan kelsa ham qayta yechilmaydi
+    $svc->change($this->akmal, Plan::firstWhere('code', 'standard'));
+    expect($this->akmal->fresh()->subscription->id)->toBe($sub->id);
     $before = $this->ledger->balance(Ledger::leadWallet($this->akmal->id));
 
     expect($svc->renewDue())->toBe(0); // muddati hali tugamagan

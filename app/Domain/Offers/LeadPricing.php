@@ -16,13 +16,15 @@ class LeadPricing
     public function base(ServiceRequest $request): int
     {
         $budget = $request->budget_high_tiyin ?? $request->furnitureType->from_price_tiyin;
-        foreach (Setting::get('lead_price_matrix', []) as $row) {
+        $rows = Setting::get('lead_price_matrix', []);
+        foreach ($rows as $row) {
             if ($row['max_budget'] === null || $budget <= Money::fromSom($row['max_budget'])) {
                 return Money::fromSom($row['price']);
             }
         }
 
-        return 0;
+        // Jadvalda cheksiz qator bo‘lmasa — oxirgi narx (0 bo‘lsa ledger o‘tkazmani rad etadi)
+        return Money::fromSom($rows ? end($rows)['price'] : 0);
     }
 
     /** @return array{price:int, base:int, discount_bps:int} */

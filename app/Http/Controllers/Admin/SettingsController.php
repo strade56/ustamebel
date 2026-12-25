@@ -28,13 +28,13 @@ class SettingsController extends Controller
     {
         $data = $request->validate([
             'split' => ['required', 'array', 'size:3'],
-            'split.*' => ['required', 'numeric', 'min:0', 'max:100'],
+            'split.*' => ['required', 'numeric', 'min:1', 'max:100'],
             'plans' => ['required', 'array'],
             'plans.*.id' => ['required', 'integer', 'exists:plans,id'],
             'plans.*.commission' => ['required', 'numeric', 'min:0', 'max:30'],
             'leads' => ['required', 'array', 'min:1'],
             'leads.*.max_budget' => ['nullable', 'integer', 'min:1'],
-            'leads.*.price' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'leads.*.price' => ['required', 'integer', 'min:1', 'max:1000000'],
         ]);
         $bps = array_map(fn ($v) => (int) round($v * 100), $data['split']);
         if (array_sum($bps) !== 10_000) {

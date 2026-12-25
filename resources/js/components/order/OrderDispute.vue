@@ -109,6 +109,6 @@ const eventText = (e: OrderDispute['events'][number]) => {
     <div class="flex flex-col gap-2">
         <Button v-if="!adding" block icon="camera" @click="adding = true">{{ trans('dispute.add_evidence') }}</Button>
         <Button variant="secondary" block icon="chat" disabled :title="trans('track.soon')">{{ trans('dispute.write_moderator') }}</Button>
-        <Button v-if="order.role === 'buyer'" variant="ghost" block @click="withdraw">{{ trans('dispute.withdraw') }}</Button>
+        <Button v-if="dispute.mine" variant="ghost" block @click="withdraw">{{ trans('dispute.withdraw') }}</Button>
     </div>
 </template>

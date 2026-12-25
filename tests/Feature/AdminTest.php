@@ -19,6 +19,8 @@ use App\Models\SellerReport;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Sms\LogSmsSender;
+use App\Services\Sms\SmsSender;
 use App\Services\Telegram\LogTelegramNotifier;
 use App\Services\Telegram\TelegramNotifier;
 use Database\Seeders\DatabaseSeeder;
@@ -54,7 +56,9 @@ it('keeps admin pages for moderators only', function () {
 
 it('approves, asks for info and rejects sellers with an audit trail', function () {
     [$a, $b, $c] = Seller::where('status', 'pending')->orderBy('id')->get()->all();
+    $this->app->instance(SmsSender::class, $sms = new LogSmsSender);
     $this->actingAs($this->mod)->post("/admin/tekshirish/{$a->id}/tasdiq", ['note' => 'Hammasi joyida'])->assertRedirect();
+    expect($sms->sent[0]['message'])->toContain(route('seller.profile'));
     expect($a->fresh()->status)->toBe('verified')->and($a->fresh()->verified_at)->not->toBeNull()
         ->and($a->documents()->where('status', '!=', 'approved')->count())->toBe(0);
 
@@ -161,6 +165,8 @@ it('validates settings and keeps the escrow split at 100%; moderator cannot chan
     $this->actingAs($this->mod)->get('/admin/sozlamalar')->assertForbidden();
     $this->actingAs($this->mod)->post('/admin/sozlamalar', $payload)->assertForbidden();
     $this->actingAs($admin)->post('/admin/sozlamalar', [...$payload, 'split' => [30, 50, 30]])->assertSessionHasErrors('split');
+    // Nol ulush yoki nol lid narxi ledgerda xato beradi — saqlashda to‘xtatiladi
+    $this->actingAs($admin)->post('/admin/sozlamalar', [...$payload, 'split' => [100, 0, 0], 'leads' => [['max_budget' => null, 'price' => 0]]])->assertSessionHasErrors(['split.1', 'split.2', 'leads.0.price']);
     $this->actingAs($admin)->post('/admin/sozlamalar', $payload)->assertSessionHasNoErrors();
     $log = AuditLog::where('event', 'setting.updated')->where('meta->key', 'lead_price_matrix')->latest('id')->first();
     expect($log->meta['to'][0]['price'])->toBe(21000)->and($log->meta)->toHaveKey('from')

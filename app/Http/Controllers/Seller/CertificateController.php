@@ -32,7 +32,7 @@ class CertificateController extends Controller
             $cert->addMedia($file)->usingFileName(Str::random(20).'.pdf')->toMediaCollection('file');
         } else {
             // ommaviy rasm: EXIF tozalanadi
-            [$clean, $ext] = ImageScrub::clean($file);
+            [$clean, $ext] = ImageScrub::clean($file, 'file');
             $cert->addMedia($clean)->usingFileName(Str::random(20).'.'.$ext)->toMediaCollection('file');
         }
         AuditLog::record('seller.certificate_uploaded', $cert);

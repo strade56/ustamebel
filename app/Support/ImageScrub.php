@@ -8,13 +8,16 @@ use Illuminate\Validation\ValidationException;
 /** Rasmni qayta kodlaydi: EXIF (GPS, qurilma, vaqt) va boshqa metama’lumotlar tushib qoladi, yo‘nalish saqlanadi. */
 class ImageScrub
 {
+    /** GD har pikselga 4 bayt oladi (burishda ikki marta): undan kattasi PHP xotirasini tugatib 500 beradi. */
+    private const MAX_PIXELS = 40_000_000;
+
     /** @return array{0: string, 1: string} [vaqtinchalik fayl yo‘li, kengaytma] */
-    public static function clean(UploadedFile $file): array
+    public static function clean(UploadedFile $file, string $field = 'photos'): array
     {
-        $raw = (string) file_get_contents($file->getRealPath());
-        $img = @imagecreatefromstring($raw);
+        [$w, $h] = @getimagesize($file->getRealPath()) ?: [0, 0];
+        $img = $w * $h <= self::MAX_PIXELS ? @imagecreatefromstring((string) file_get_contents($file->getRealPath())) : false;
         if ($img === false) {
-            throw ValidationException::withMessages(['photos' => __('validation.image', ['attribute' => 'photo'])]);
+            throw ValidationException::withMessages([$field => __('validation.image', ['attribute' => 'photo'])]);
         }
 
         if (str_starts_with((string) $file->getMimeType(), 'image/jpeg')) {

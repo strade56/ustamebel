@@ -32,14 +32,14 @@ class OrderStateMachine
         'installation' => ['acceptance' => ['seller'], 'disputed' => self::DISPUTE],
         'acceptance' => ['closed' => ['buyer'], 'disputed' => self::DISPUTE],
         // Moderator qarori: to‘liq qaytarish → bekor; qisman/chiqarish → nizodan oldingi holatdan keyingisi.
-        // Xaridor nizoni yopsa ("kelishdik") — aynan nizodan oldingi holatga qaytadi (guard).
+        // Nizoni ochgan taraf yopsa ("kelishdik") — aynan nizodan oldingi holatga qaytadi (guard; kim ochganini DisputeService tekshiradi).
         'disputed' => [
             'cancelled' => ['moderator'],
-            'measuring' => ['buyer'],
-            'estimate_approval' => ['moderator', 'buyer'],
-            'production' => ['moderator', 'buyer'],
-            'installation' => ['moderator', 'buyer'],
-            'acceptance' => ['moderator', 'buyer'],
+            'measuring' => self::DISPUTE,
+            'estimate_approval' => ['moderator', ...self::DISPUTE],
+            'production' => ['moderator', ...self::DISPUTE],
+            'installation' => ['moderator', ...self::DISPUTE],
+            'acceptance' => ['moderator', ...self::DISPUTE],
             'closed' => ['moderator'],
         ],
         'closed' => [],

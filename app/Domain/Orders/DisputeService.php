@@ -120,19 +120,23 @@ class DisputeService
         AuditLog::record('dispute.extended', $dispute, ['actor_id' => $moderator->id]);
     }
 
-    /** Xaridor: "Usta bilan kelishdik" — buyurtma nizodan oldingi holatga qaytadi, escrow ochiladi. */
-    public function withdraw(Dispute $dispute, User $buyer): void
+    /** Nizoni ochgan taraf: "kelishdik" — buyurtma nizodan oldingi holatga qaytadi, escrow ochiladi. */
+    public function withdraw(Dispute $dispute, User $user): void
     {
-        DB::transaction(function () use ($dispute, $buyer) {
+        DB::transaction(function () use ($dispute, $user) {
             $order = $dispute->order()->firstOrFail();
             if ($dispute->status === 'resolved') {
                 throw new OrderTransitionException('order.error.transition', $order->status, 'dispute.withdraw');
             }
-            $this->machine->transition($order, (string) $order->status_before_dispute, $buyer, 'dispute_withdrawn');
-            $dispute->update(['status' => 'resolved', 'resolution' => 'withdrawn', 'resolved_by' => $buyer->id, 'resolved_at' => now()]);
-            $this->event($dispute, $buyer, 'withdrawn', null, []);
-            AuditLog::record('dispute.withdrawn', $dispute, ['actor_id' => $buyer->id]);
-            $this->notifier->send($order->seller->user, $order, 'dispute_withdrawn', ['dispute' => (string) $dispute->number]);
+            // Qarshi taraf shikoyatni o‘zi yopib, muzlatilgan pulni ochib yubora olmaydi
+            if ($dispute->opened_by !== $user->id) {
+                throw new OrderTransitionException('dispute.error.opener', $order->status, 'dispute.withdraw');
+            }
+            $this->machine->transition($order, (string) $order->status_before_dispute, $user, 'dispute_withdrawn');
+            $dispute->update(['status' => 'resolved', 'resolution' => 'withdrawn', 'resolved_by' => $user->id, 'resolved_at' => now()]);
+            $this->event($dispute, $user, 'withdrawn', null, []);
+            AuditLog::record('dispute.withdrawn', $dispute, ['actor_id' => $user->id]);
+            $this->notifier->send($user->id === $order->buyer_id ? $order->seller->user : $order->buyer, $order, 'dispute_withdrawn', ['dispute' => (string) $dispute->number]);
         });
     }
 

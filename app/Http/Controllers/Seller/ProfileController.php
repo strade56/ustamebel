@@ -14,10 +14,12 @@ use App\Models\SellerDocument;
 use App\Models\SellerNotice;
 use App\Models\SellerQuestion;
 use App\Models\SellerReport;
+use App\Support\ImageScrub;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -267,8 +269,10 @@ class ProfileController extends Controller
             'furniture_type_id' => ['nullable', 'integer', Rule::exists('furniture_types', 'id')],
             'district_id' => ['nullable', 'integer', Rule::exists('districts', 'id')],
         ]);
+        // ommaviy rasm: EXIF tozalanadi, nom va kengaytma serverda beriladi
+        [$clean, $ext] = ImageScrub::clean($data['photo'], 'photo');
         $item = $seller->portfolio()->create(collect($data)->except('photo')->all());
-        $item->addMediaFromRequest('photo')->toMediaCollection('photo');
+        $item->addMedia($clean)->usingFileName(Str::random(20).'.'.$ext)->toMediaCollection('photo');
 
         return back()->with('status', __('profile.portfolio_added'));
     }

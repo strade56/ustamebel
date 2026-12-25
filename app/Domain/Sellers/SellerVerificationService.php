@@ -58,7 +58,7 @@ class SellerVerificationService
             $seller->save();
             AuditLog::record("seller.{$status}", $seller, ['actor_id' => $moderator->id, 'meta' => ['note' => $note]]);
             $user = $seller->user;
-            DB::afterCommit(fn () => $this->sms->send($user->phone, __("notify.seller_{$status}", ['note' => (string) $note, 'url' => url('/usta')], $user->locale)));
+            DB::afterCommit(fn () => $this->sms->send($user->phone, __("notify.seller_{$status}", ['note' => (string) $note, 'url' => route('seller.profile')], $user->locale)));
         });
     }
 }

@@ -16,7 +16,6 @@ const error = computed(() => page.props.flash.error);
 const mobileItems = computed<NavItem[]>(() => [
     { href: '/usta/sorovlar', label: trans('seller.nav.requests_short'), icon: 'list' },
     { href: '/usta/buyurtmalar', label: trans('seller.nav.orders'), icon: 'box' },
-    { href: '/usta/xabarlar', label: trans('seller.nav.messages'), icon: 'chat' },
     { href: '/usta/moliya', label: trans('seller.nav.finance'), icon: 'wallet' },
     { href: '/usta/profil', label: trans('measurer.nav.profile'), icon: 'user' }, // mobilda til va chiqish shu yerda
 ]);
