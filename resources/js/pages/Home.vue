@@ -45,7 +45,7 @@ const splits = [
         <!-- Hero -->
         <section class="flex flex-wrap items-center gap-12">
             <div class="flex min-w-0 flex-[1_1_520px] flex-col gap-4 lg:gap-6">
-                <Badge kind="verified" class="self-start lg:h-[30px] lg:text-[13.5px]">
+                <Badge v-if="verifiedCount" kind="verified" class="self-start lg:h-[30px] lg:text-[13.5px]">
                     <span class="lg:hidden">{{ trans('home.hero_badge_short', { n: String(verifiedCount) }) }}</span>
                     <span class="hidden lg:inline">{{ trans('home.hero_badge', { n: String(verifiedCount) }) }}</span>
                 </Badge>
