@@ -173,10 +173,10 @@ describe('escrow flow', function () {
         expect($this->ledger->balance(Ledger::sellerBalance($this->akmal->id)))->toBe(0);
     });
 
-    it('lets the buyer cancel before the advance is paid, and only then', function () {
+    it('lets the buyer cancel before the advance is paid, once', function () {
         $o = $this->order;
         $this->post("/buyurtma/{$o->id}/bekor")->assertRedirect('/kirish');
-        $this->actingAs($this->akmal->user)->post("/buyurtma/{$o->id}/bekor")->assertSessionHasErrors('order');
+        $this->actingAs(User::firstWhere('phone', '998932104418'))->post("/buyurtma/{$o->id}/bekor")->assertNotFound();
         expect($o->fresh()->status)->toBe('awaiting_advance');
 
         $this->actingAs($this->buyer)->post("/buyurtma/{$o->id}/bekor")->assertRedirect()->assertSessionHas('status');
@@ -198,8 +198,9 @@ describe('escrow flow', function () {
             ->and(Refund::where('payment_id', $late->id)->value('amount_tiyin'))->toBe(5_000_000);
     });
 
-    it('refuses cancelling once the advance is paid', function () {
-        payStage($this->order, 'advance');
+    it('refuses a one-sided cancel once the seller has been paid', function () {
+        toEstimate($this->order);
+        $this->escrow->approveEstimate($this->order, $this->buyer);
         $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/bekor")->assertSessionHasErrors('order');
         expect($this->order->fresh()->status)->not->toBe('cancelled');
     });

@@ -4,6 +4,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import AppHeader from '@/components/AppHeader.vue';
+import CancelPanel from '@/components/order/CancelPanel.vue';
 import MeasurementCard from '@/components/order/MeasurementCard.vue';
 import OrderAction from '@/components/order/OrderAction.vue';
 import OrderClosed from '@/components/order/OrderClosed.vue';
@@ -91,6 +92,8 @@ const title = computed(() =>
     o.value.doors ? trans('track.title_doors', { type: o.value.type, n: String(o.value.doors), number: o.value.number }) : trans('track.title', { type: o.value.type, number: o.value.number }),
 );
 const subline = computed(() => [o.value.dims, o.value.material, o.value.address, trans('track.started', { date: o.value.startedAt })].filter(Boolean).join(' · '));
+// Xaridorda avans va smeta bosqichlarida o‘z tugmalari bor (OrderAction): ikkinchisini ko‘rsatmaymiz
+const cancel = computed(() => (o.value.cancel?.free && o.value.role === 'buyer' && o.value.status !== 'measuring' ? null : o.value.cancel));
 const nav = computed(() => [
     { href: '/', label: trans('nav.home'), icon: 'home' as const },
     { href: '/buyurtmalarim', label: trans('nav.orders'), icon: 'box' as const },
@@ -121,6 +124,7 @@ const nav = computed(() => [
                 <Badge kind="status" status="cancelled" class="self-start" />
                 <h2 class="text-[21px]">{{ trans('track.cancelled') }}</h2>
                 <p class="muted text-sm leading-[1.45]">{{ trans('track.cancelled_sub') }}</p>
+                <Link v-if="order.offersUrl" :href="order.offersUrl" class="btn btn-p self-start no-underline">{{ trans('track.other_offers') }}</Link>
             </section>
             <template v-else>
                 <section class="card flex flex-col gap-3.5 p-[18px]" :class="acting && 'border-warning-bar bg-warning-tint'">
@@ -168,6 +172,7 @@ const nav = computed(() => [
                     <div class="flex justify-between gap-3 text-sm"><span class="muted">{{ trans('track.address') }}</span><b class="text-right">{{ order.address }}</b></div>
                 </section>
             </template>
+            <CancelPanel v-if="cancel" :order-id="order.id" :cancel="cancel" class="card p-4" />
             <section v-if="order.measurement" class="card p-4"><MeasurementCard :m="order.measurement" :measurer="order.measurer" /></section>
         </main>
         <BottomNav :items="nav" :label="trans('nav.main')" />
@@ -205,6 +210,7 @@ const nav = computed(() => [
                 <section v-else-if="view === 'cancelled'" class="card flex flex-col gap-2 p-7">
                     <h2 class="text-2xl">{{ trans('track.cancelled') }}</h2>
                     <p class="muted text-[15px]">{{ trans('track.cancelled_sub') }}</p>
+                    <Link v-if="order.offersUrl" :href="order.offersUrl" class="btn btn-p self-start no-underline">{{ trans('track.other_offers') }}</Link>
                 </section>
                 <section v-else class="card flex flex-col gap-5 p-7" :class="acting && 'border-warning-bar'">
                     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -263,6 +269,7 @@ const nav = computed(() => [
                         <div v-if="order.measurer" class="flex justify-between"><span class="muted">{{ trans('track.measurer') }}</span><b>{{ order.measurer }}</b></div>
                     </div>
                 </section>
+                <CancelPanel v-if="cancel" :order-id="order.id" :cancel="cancel" class="card p-[22px]" />
                 <section v-if="view === 'track'" class="card flex items-start gap-3 bg-sand-100 px-[22px] py-[18px]">
                     <span class="mt-0.5 text-oak"><Icon name="alert" /></span>
                     <p class="muted text-[13.5px] leading-normal">{{ trans('track.problem_hint') }}</p>

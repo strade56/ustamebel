@@ -21,7 +21,7 @@ class MeasurerTasks
     public function today(User $user): array
     {
         $open = $this->orders($user)->where('status', 'measuring')->filter(fn (Order $o) => $o->request->preferred_date->lte(today()));
-        $done = MeasurementReport::where('measurer_id', $user->id)->whereDate('signed_at', today())->with('order.request.furnitureType', 'order.request.district', 'order.buyer', 'order.seller', 'order.offer')->get();
+        $done = MeasurementReport::withoutGlobalScope('current')->where('measurer_id', $user->id)->whereDate('signed_at', today())->with('order.request.furnitureType', 'order.request.district', 'order.buyer', 'order.seller', 'order.offer')->get();
 
         $tasks = $open->map(fn (Order $o) => $this->task($o, 'next'))->sortBy(fn (array $t) => $t['sort'])->values()
             ->map(fn (array $t, int $i) => [...$t, 'state' => $i === 0 ? 'current' : 'next']);
@@ -57,7 +57,7 @@ class MeasurerTasks
     /** @return list<array<string, mixed>> */
     public function reports(User $user): array
     {
-        return MeasurementReport::where('measurer_id', $user->id)->with('order.request.furnitureType', 'order.request.district')->latest('signed_at')->limit(50)->get()
+        return MeasurementReport::withoutGlobalScope('current')->where('measurer_id', $user->id)->with('order.request.furnitureType', 'order.request.district')->latest('signed_at')->limit(50)->get()
             ->map(fn (MeasurementReport $r) => [
                 'id' => $r->id,
                 'number' => $r->order->number,

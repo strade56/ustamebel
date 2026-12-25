@@ -3,6 +3,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, onBeforeUnmount, ref } from 'vue';
+import CancelPanel from '@/components/order/CancelPanel.vue';
 import MeasurementCard from '@/components/order/MeasurementCard.vue';
 import SellerLayout from '@/components/SellerLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -11,7 +12,7 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
 import { group, money, type Locale } from '@/lib/format';
 import { shrink } from '@/lib/image';
-import type { Measurement } from '@/types/order';
+import type { Measurement, OrderCancel } from '@/types/order';
 
 interface Card {
     id: number;
@@ -44,10 +45,12 @@ interface Detail extends Card {
     icanSent: boolean;
     minPhotos: number;
     measurement: Measurement | null;
+    cancel: OrderCancel | null;
 }
 
 const props = defineProps<{ columns: { key: string; items: Card[] }[]; total: number; escrowTotal: number; selected: Detail | null }>();
 const locale = computed(() => usePage().props.locale as Locale);
+const orderError = computed(() => (usePage().props.errors as Record<string, string>).order);
 
 // Preview: 5 ta ustun; nizodagilar alohida (faqat bo‘lsa)
 const DOT: Record<string, string> = { measuring: 'bg-star', estimate_approval: 'bg-info', production: 'bg-accent', installation: 'bg-walnut', acceptance: 'bg-success', disputed: 'bg-danger' };
@@ -248,6 +251,8 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
                     <p class="muted mt-1">{{ trans('seller.orders.waiting_text', { n: String(selected.photos) }) }}</p>
                 </div>
                 <p v-else class="muted rounded-btn bg-sand p-3.5 text-sm leading-normal">{{ trans(`seller.orders.info_${selected.status}`) }}</p>
+                <p v-if="orderError" role="alert" class="text-[13px] text-danger">{{ orderError }}</p>
+                <CancelPanel v-if="selected.cancel" :order-id="selected.id" :cancel="selected.cancel" class="border-t border-line-soft pt-4" />
             </aside>
         </div>
     </SellerLayout>

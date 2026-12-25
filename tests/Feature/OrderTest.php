@@ -52,7 +52,8 @@ function satisfyGuards(Order $order, string $to): void
 {
     $now = now();
     match ($to) {
-        'measuring' => $order->stage('advance')->update(['funded_at' => $now]),
+        'measuring' => [$order->stage('advance')->update(['funded_at' => $now]), $order->status === 'estimate_approval' && $order->stage('estimate')->update(['status' => 'awaiting_confirmation'])],
+        'cancelled' => $order->update(['cancel_requested_by' => User::firstWhere('phone', '998901112200')->id]), // ikkinchi taraf roziligi
         'production' => [$order->stage('production')->update(['funded_at' => $now]), $order->stage('estimate')->update(['confirmed_at' => $now])],
         'installation' => [$order->stage('production')->update(['confirmed_at' => $now]), $order->stage('installation')->update(['funded_at' => $now])],
         'acceptance' => collect(['photo', 'act_pdf'])->each(fn ($k) => $order->stage('installation')->evidence()->create(['uploaded_by' => $order->seller->user_id, 'kind' => $k])),

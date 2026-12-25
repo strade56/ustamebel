@@ -99,6 +99,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/buyurtma/{order}/smeta/narx-qabul', [OrderController::class, 'acceptRevision'])->name('orders.revision.accept');
         Route::post('/buyurtma/{order}/smeta/narx-rad', [OrderController::class, 'declineRevision'])->name('orders.revision.decline');
         Route::post('/buyurtma/{order}/bekor', [OrderController::class, 'cancel'])->name('orders.cancel');
+        Route::post('/buyurtma/{order}/bekor/taklif', [OrderController::class, 'proposeCancel'])->name('orders.cancel.propose');
+        Route::post('/buyurtma/{order}/bekor/qabul', [OrderController::class, 'acceptCancel'])->name('orders.cancel.accept');
+        Route::post('/buyurtma/{order}/bekor/rad', [OrderController::class, 'declineCancel'])->name('orders.cancel.decline');
         Route::post('/buyurtma/{order}/smeta/rad', [OrderController::class, 'rejectEstimate'])->name('orders.estimate.reject');
         Route::post('/buyurtma/{order}/bosqich/{stage:code}/tasdiq', [OrderController::class, 'confirmStage'])->scopeBindings()->name('orders.stage.confirm');
         Route::post('/buyurtma/{order}/tolov/{stage:code}', [PaymentController::class, 'start'])->scopeBindings()->name('payments.start');
@@ -200,6 +203,8 @@ Route::middleware(['auth', 'role:moderator|admin', 'staff2fa'])->prefix('admin')
     Route::post('/nizolar/{dispute}/uzaytirish', [AdminDisputeController::class, 'extend'])->middleware('throttle:30,1')->name('disputes.extend');
     Route::get('/buyurtmalar', [AdminOrderController::class, 'index'])->name('orders');
     Route::get('/buyurtmalar/{order}', [AdminOrderController::class, 'show'])->whereNumber('order')->name('orders.show');
+    Route::post('/buyurtmalar/{order}/olchovchi', [AdminOrderController::class, 'measurer'])->middleware('throttle:30,1')->name('orders.measurer');
+    Route::post('/buyurtmalar/{order}/qayta-olchash', [AdminOrderController::class, 'remeasure'])->middleware('throttle:30,1')->name('orders.remeasure');
     Route::get('/foydalanuvchilar', [AdminUserController::class, 'index'])->name('users');
     Route::get('/foydalanuvchilar/{user}', [AdminUserController::class, 'show'])->whereNumber('user')->name('users.show');
     Route::post('/foydalanuvchilar/{user}/bloklash', [AdminUserController::class, 'block'])->middleware(['role:admin', 'throttle:30,1'])->name('users.block');

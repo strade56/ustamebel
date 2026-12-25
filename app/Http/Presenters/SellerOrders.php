@@ -25,7 +25,7 @@ class SellerOrders
     public function build(Seller $seller, ?int $selected): array
     {
         $orders = Order::where('seller_id', $seller->id)->whereIn('status', self::COLUMNS)
-            ->with('stages', 'request.furnitureType', 'request.district', 'request.estimate', 'buyer')->latest('id')->get();
+            ->with('stages', 'request.furnitureType', 'request.district', 'request.estimate', 'buyer', 'seller.user')->latest('id')->get();
         $escrow = LedgerAccount::whereIn('code', $orders->map(fn (Order $o) => Ledger::escrow($o->id))->all())->pluck('balance_tiyin', 'code');
         $exported = AuditLog::where('event', 'order.ican_exported')->where('subject_type', (new Order)->getMorphClass())
             ->whereIn('subject_id', $orders->pluck('id'))->pluck('subject_id')->all();
@@ -101,6 +101,7 @@ class SellerOrders
             'icanSent' => $exported,
             'minPhotos' => self::MIN_PHOTOS,
             'measurement' => MeasurementView::make($o),
+            'cancel' => CancelView::make($o, $o->seller->user),
         ];
     }
 }

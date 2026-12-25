@@ -49,6 +49,12 @@ export interface Measurement {
     photos: { label: string; url: string }[];
 }
 
+export interface OrderCancel {
+    free: boolean;
+    refund: number;
+    request: { mine: boolean; reason: string | null } | null;
+}
+
 export interface OrderView {
     id: number;
     number: string;
@@ -73,6 +79,8 @@ export interface OrderView {
     master: MasterSummary & { phone: string; experience: number | null };
     measurer: string | null;
     measurement: Measurement | null;
+    cancel: OrderCancel | null;
+    offersUrl: string | null;
     escrow: { released: number; escrow: number; upcoming: number; total: number };
     stages: OrderStage[];
     actions: { pay: StageCode | null; revision: number | null; approveEstimate: boolean; confirm: 'production' | 'acceptance' | null; dispute: boolean };

@@ -48,7 +48,7 @@ class OrderController extends Controller
 
         // Hali buyurtmaga aylanmagan so‘rovlar (taklif kutayotgan yoki muddati o‘tgan) — takliflar sahifasiga havola
         $requests = ServiceRequest::with('furnitureType', 'district')->where('buyer_id', $request->user()->id)
-            ->whereDoesntHave('order')->latest('id')->limit(20)->get();
+            ->whereDoesntHave('order')->where('status', '!=', 'ordered')->latest('id')->limit(20)->get();
 
         return Inertia::render('Orders/Index', [
             'requests' => $requests->map(fn (ServiceRequest $r) => [
@@ -102,7 +102,26 @@ class OrderController extends Controller
 
     public function cancel(Request $request, Order $order, EscrowService $escrow): RedirectResponse
     {
-        return $this->act($request, $order, fn () => $escrow->cancelByBuyer($order, $request->user()), 'order.done.cancelled');
+        $reason = $request->validate(['reason' => ['nullable', 'string', 'max:300']])['reason'] ?? null;
+
+        return $this->act($request, $order, fn () => $escrow->cancel($order, $request->user(), $reason), 'order.done.cancelled', stay: true);
+    }
+
+    public function proposeCancel(Request $request, Order $order, EscrowService $escrow): RedirectResponse
+    {
+        $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:300']])['reason'];
+
+        return $this->act($request, $order, fn () => $escrow->proposeCancel($order, $request->user(), $reason), 'order.done.cancel_proposed', stay: true);
+    }
+
+    public function acceptCancel(Request $request, Order $order, EscrowService $escrow): RedirectResponse
+    {
+        return $this->act($request, $order, fn () => $escrow->acceptCancel($order, $request->user()), 'order.done.cancelled', stay: true);
+    }
+
+    public function declineCancel(Request $request, Order $order, EscrowService $escrow): RedirectResponse
+    {
+        return $this->act($request, $order, fn () => $escrow->declineCancel($order, $request->user()), 'order.done.cancel_declined', stay: true);
     }
 
     public function confirmStage(Request $request, Order $order, OrderStage $stage, EscrowService $escrow): RedirectResponse
@@ -134,7 +153,7 @@ class OrderController extends Controller
         abort_unless(app(OrderStateMachine::class)->roles($order, $user) !== [], 404);
     }
 
-    private function act(Request $request, Order $order, callable $fn, string $done): RedirectResponse
+    private function act(Request $request, Order $order, callable $fn, string $done, bool $stay = false): RedirectResponse
     {
         $this->authorizeView($request, $order);
         try {
@@ -143,6 +162,7 @@ class OrderController extends Controller
             return back()->withErrors(['order' => __($e->key)]);
         }
 
-        return to_route('orders.show', $order)->with('status', __($done));
+        // Bekor qilish usta kanbanidan ham bosiladi: o‘sha sahifada qolamiz
+        return ($stay ? back() : to_route('orders.show', $order))->with('status', __($done));
     }
 }

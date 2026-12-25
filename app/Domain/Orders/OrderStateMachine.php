@@ -24,14 +24,17 @@ class OrderStateMachine
 
     private const DISPUTE = ['buyer', 'seller'];
 
+    /** Pul ustaga o‘tgach ikkinchi taraf roziligi ham kerak (freeCancel). */
+    private const PARTIES = ['buyer', 'seller'];
+
     /** from => [to => ruxsat etilgan rollar] */
     public const TRANSITIONS = [
-        'awaiting_advance' => ['measuring' => ['system'], 'cancelled' => ['buyer', 'system']],
-        'measuring' => ['estimate_approval' => ['seller', 'measurer'], 'disputed' => self::DISPUTE],
-        'estimate_approval' => ['production' => ['system'], 'cancelled' => ['buyer'], 'disputed' => self::DISPUTE],
-        'production' => ['installation' => ['system'], 'disputed' => self::DISPUTE],
-        'installation' => ['acceptance' => ['seller'], 'disputed' => self::DISPUTE],
-        'acceptance' => ['closed' => ['buyer'], 'disputed' => self::DISPUTE],
+        'awaiting_advance' => ['measuring' => ['system'], 'cancelled' => ['buyer', 'seller', 'system']],
+        'measuring' => ['estimate_approval' => ['seller', 'measurer'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
+        'estimate_approval' => ['production' => ['system'], 'measuring' => ['moderator'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
+        'production' => ['installation' => ['system'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
+        'installation' => ['acceptance' => ['seller'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
+        'acceptance' => ['closed' => ['buyer'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
         // Moderator qarori: to‘liq qaytarish → bekor; qisman/chiqarish → resumeStatus(); asossiz → nizodan oldingi holat.
         // Nizoni ochgan taraf yopsa ("kelishdik") — aynan nizodan oldingi holatga qaytadi (guard; kim ochganini DisputeService tekshiradi).
         'disputed' => [
@@ -103,7 +106,7 @@ class OrderStateMachine
             return 'order.error.role';
         }
 
-        return $this->guard($order, $to, $roles);
+        return $this->guard($order, $to, $roles, $actor);
     }
 
     /** @return list<string> */
@@ -129,7 +132,7 @@ class OrderStateMachine
     }
 
     /** @param list<string> $roles shu o‘tish uchun aktyorning mos rollari */
-    private function guard(Order $order, string $to, array $roles): ?string
+    private function guard(Order $order, string $to, array $roles, ?User $actor): ?string
     {
         if ($order->status === 'disputed') {
             $prev = (string) $order->status_before_dispute;
@@ -146,7 +149,14 @@ class OrderStateMachine
         }
 
         return match ($to) {
-            'measuring' => $order->stage('advance')->funded_at ? null : 'order.error.not_funded',
+            'cancelled' => ! $actor || $this->freeCancel($order, $actor) || ($order->cancel_requested_by && $order->cancel_requested_by !== $actor->id)
+                ? null : 'order.error.cancel_agreement',
+            'measuring' => match (true) {
+                ! $order->stage('advance')->funded_at => 'order.error.not_funded',
+                // Qayta o‘lchash: faqat xaridor smetani tasdiqlaguncha (avans hali ustaga o‘tmagan)
+                $order->status === 'estimate_approval' && $order->stage('estimate')->status !== 'awaiting_confirmation' => 'order.error.transition',
+                default => null,
+            },
             'production' => match (true) {
                 ! $order->stage('production')->funded_at => 'order.error.not_funded',
                 ! $order->stage('estimate')->confirmed_at => 'order.error.not_confirmed',
@@ -161,6 +171,19 @@ class OrderStateMachine
             'acceptance' => $this->hasEvidence($order) ? null : 'order.error.evidence',
             default => null,
         };
+    }
+
+    /**
+     * Bir taraf o‘zi bekor qila oladimi (FUNC-11): ustaga hali pul o‘tmagan, xaridorga to‘liq qaytadi.
+     * Nizo qarori bilan pul olgan usta bir tomonlama chiqib keta olmaydi. Qolgan holatlarda ikkinchi taraf roziligi kerak.
+     */
+    public function freeCancel(Order $order, User $actor): bool
+    {
+        $early = in_array($order->status, ['awaiting_advance', 'measuring'], true)
+            || ($order->status === 'estimate_approval' && $order->stage('estimate')->status === 'awaiting_confirmation');
+
+        return $early && ($actor->id === $order->buyer_id
+            || ! $order->disputes()->where('status', 'resolved')->whereIn('resolution', ['release', 'partial'])->exists());
     }
 
     /** O‘rnatishni yakunlash: kamida bitta foto va dalolatnoma (PLAN §2 guard’lar). */
@@ -224,6 +247,15 @@ class OrderStateMachine
                 ...($state === 'awaiting_confirmation' ? ['submitted_at' => $now] : []), // 72 soat eslatmasi shundan sanaladi
             ]);
         }
+
+        if ($from === 'estimate_approval' && $to === 'measuring') { // qayta o‘lchash (FUNC-13)
+            $stages['measurement']->update(['confirmed_at' => null]);
+            $stages['estimate']->update(['status' => 'pending', 'submitted_at' => null, 'reminder_sent_at' => null]);
+            $order->proposed_total_tiyin = null;
+            $order->is_late = false;
+        }
+        // Bekor taklifi faqat o‘zi berilgan holatda amal qiladi
+        $order->fill(['cancel_requested_by' => null, 'cancel_reason' => null, 'cancel_refund_tiyin' => null]);
 
         if ($from === 'disputed') {
             $order->status_before_dispute = null;

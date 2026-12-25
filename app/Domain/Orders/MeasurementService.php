@@ -26,7 +26,10 @@ class MeasurementService
     {
         return DB::transaction(function () use ($order, $measurer, $data, $photos, $signature) {
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-            if ($existing = MeasurementReport::firstWhere('order_id', $locked->id)) {
+            // Amaldagi dalolatnoma yoki arxivga o‘tganining kech kelgan nusxasi (offline navbat)
+            $existing = MeasurementReport::withoutGlobalScope('current')->where('order_id', $locked->id)
+                ->where(fn ($q) => $q->whereNull('superseded_at')->orWhere('signed_at', $data['signed_at']))->first();
+            if ($existing) {
                 return [$existing, false];
             }
             if ($locked->status !== 'measuring' || $locked->measurer_id !== $measurer->id) {
@@ -45,6 +48,24 @@ class MeasurementService
             $this->notifier->send($locked->seller->user, $locked, $report->skewWarning() ? 'measured_seller_skew' : 'measured_seller', ['mm' => $report->wall_skew_mm]);
 
             return [$report, true];
+        });
+    }
+
+    /** Moderator qayta o‘lchashga qaytaradi: eski dalolatnoma arxivga, buyurtma yana o‘lchashda (FUNC-13). */
+    public function remeasure(Order $order, User $moderator, CarbonInterface $day, string $reason): void
+    {
+        DB::transaction(function () use ($order, $moderator, $day, $reason) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $this->machine->transition($locked, 'measuring', $moderator, $reason);
+            MeasurementReport::where('order_id', $locked->id)->update(['superseded_at' => now()]);
+            $locked->request->update(['preferred_date' => $day]);
+            $locked->stage('measurement')->update(['due_at' => $day->copy()->endOfDay()]);
+            foreach ([$locked->buyer, $locked->seller->user] as $user) {
+                $this->notifier->send($user, $locked, 'remeasure', ['date' => $day->format('d.m.Y')]);
+            }
+            if ($locked->measurer) {
+                $this->notifier->send($locked->measurer, $locked, 'measurer_assigned', ['date' => $day->format('d.m.Y'), 'url' => route('measurer.today')]);
+            }
         });
     }
 }

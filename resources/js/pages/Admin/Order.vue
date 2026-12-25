@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // Admin — buyurtma kartasi (faqat o‘qish): taraflar, bosqichlar, pul, nizolar, dalolatnoma, yozishma.
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import MeasurementCard from '@/components/order/MeasurementCard.vue';
 import Badge from '@/components/ui/Badge.vue';
 import EscrowCard from '@/components/ui/EscrowCard.vue';
+import Select from '@/components/ui/Select.vue';
 import { ask } from '@/lib/confirm';
 import { money, type Locale } from '@/lib/format';
 import type { OrderView } from '@/types/order';
@@ -15,6 +16,10 @@ const props = defineProps<{
     order: OrderView;
     buyer: { id: number; name: string; phone: string };
     sellerUserId: number;
+    measurerId: number | null;
+    measureDate: string;
+    measurers: { value: number; label: string }[]; // faqat o‘lchash bosqichida
+    canRemeasure: boolean;
     payments: { id: number; provider: string; status: string; amount: number; stages: string[] | null; date: string; error: string | null }[];
     refunds: { id: number; status: string; amount: number; date: string; error: string | null }[];
     disputes: { id: number; number: string; open: boolean; date: string; text: string | null }[];
@@ -23,6 +28,13 @@ const props = defineProps<{
 }>();
 const locale = computed(() => usePage().props.locale as Locale);
 const sum = (t: number | null) => (t ? money(t, locale.value) : '—');
+const errors = computed(() => Object.values(usePage().props.errors as Record<string, string>));
+const base = `/admin/buyurtmalar/${props.order.id}`;
+const assign = useForm({ measurer_id: props.measurerId ?? ('' as number | '') });
+const redo = useForm({ date: '', reason: '' });
+const remeasure = async () => {
+    if (await ask(trans('admin.order.remeasure_ask'))) redo.post(`${base}/qayta-olchash`, { preserveScroll: true, onSuccess: () => redo.reset() });
+};
 // Shaxsiy yozishma: ochilgani audit jurnaliga tushadi, shuning uchun avval ogohlantiramiz
 const openChat = async () => {
     if (await ask(trans('admin.order.chat_ask'))) router.get(`/admin/buyurtmalar/${props.order.id}`, { chat: 1 }, { preserveScroll: true });
@@ -39,6 +51,8 @@ const openChat = async () => {
             <Badge v-if="order.isLate" kind="danger">{{ trans('track.late') }}</Badge>
         </div>
         <p class="muted text-[15px]">{{ [order.type, order.dims, order.material, order.address, trans('track.started', { date: order.startedAt })].filter(Boolean).join(' · ') }}</p>
+
+        <p v-for="e in errors" :key="e" role="alert" class="rounded-btn bg-danger-bg px-3.5 py-3 text-[13.5px] text-danger">{{ e }}</p>
 
         <div class="grid gap-4 md:grid-cols-2">
             <section class="card flex flex-col gap-1.5 p-[18px]">
@@ -81,6 +95,24 @@ const openChat = async () => {
                 </tbody>
             </table>
         </section>
+
+        <section v-if="measurers.length || order.status === 'measuring'" class="card flex flex-col gap-3 p-[22px]">
+            <h2 class="text-lg">{{ trans('admin.order.measurer') }}</h2>
+            <p class="text-sm" :class="order.measurer ? 'muted' : 'text-danger'">{{ order.measurer ?? trans('admin.order.measurer_none') }} · {{ measureDate }}</p>
+            <form v-if="measurers.length" class="flex flex-wrap items-end gap-3" @submit.prevent="assign.post(`${base}/olchovchi`, { preserveScroll: true })">
+                <Select v-model="assign.measurer_id" class="flex-[0_1_320px]" :label="trans('admin.order.measurer_pick')" :options="measurers" />
+                <button type="submit" class="btn btn-s" :disabled="assign.processing || !assign.measurer_id || assign.measurer_id === measurerId">{{ trans('admin.order.measurer_save') }}</button>
+            </form>
+        </section>
+        <form v-if="canRemeasure" class="card flex flex-col gap-3 p-[22px]" @submit.prevent="remeasure">
+            <h2 class="text-lg">{{ trans('admin.order.remeasure') }}</h2>
+            <p class="muted text-sm">{{ trans('admin.order.remeasure_hint') }}</p>
+            <div class="flex flex-wrap items-end gap-3">
+                <label class="flex flex-col gap-2"><span class="lbl">{{ trans('admin.order.remeasure_date') }}</span><input v-model="redo.date" type="date" required class="inp" /></label>
+                <label class="flex flex-[1_1_260px] flex-col gap-2"><span class="lbl">{{ trans('admin.order.remeasure_reason') }}</span><input v-model="redo.reason" type="text" required minlength="5" maxlength="300" class="inp" /></label>
+                <button type="submit" class="btn btn-s" :disabled="redo.processing">{{ trans('admin.order.remeasure') }}</button>
+            </div>
+        </form>
 
         <section v-if="order.measurement" class="card p-[22px]"><MeasurementCard :m="order.measurement" :measurer="order.measurer" /></section>
 

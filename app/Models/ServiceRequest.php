@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,10 +57,20 @@ class ServiceRequest extends Model implements HasMedia
         return $this->hasMany(Offer::class, 'request_id');
     }
 
-    /** @return HasOne<Order, $this> */
+    /**
+     * Amaldagi buyurtma: bekor bo‘lgani so‘rovni band qilmaydi (FUNC-112).
+     *
+     * @return HasOne<Order, $this>
+     */
     public function order(): HasOne
     {
-        return $this->hasOne(Order::class, 'request_id');
+        return $this->hasOne(Order::class, 'request_id')->where('status', '!=', 'cancelled');
+    }
+
+    /** O‘lchash kuni: xaridor tanlagan sana, u o‘tib ketgan bo‘lsa — ertaga. */
+    public function measureDate(): CarbonInterface
+    {
+        return $this->preferred_date->lt(today()) ? today()->addDay() : $this->preferred_date;
     }
 
     /** Qayta ochish mumkinmi: yopilgan, buyurtma yo‘q, o‘rinlar to‘lmagan, 7 kundan eski emas. */

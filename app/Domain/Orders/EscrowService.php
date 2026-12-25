@@ -21,7 +21,7 @@ use Throwable;
  */
 class EscrowService
 {
-    public function __construct(private Ledger $ledger, private OrderStateMachine $machine, private OrderNotifier $notifier, private MeasurerAssigner $measurers, private RefundService $refunds, private LeadTopupService $topups) {}
+    public function __construct(private Ledger $ledger, private OrderStateMachine $machine, private OrderNotifier $notifier, private MeasurerAssigner $measurers, private RefundService $refunds, private LeadTopupService $topups, private OrderService $orders) {}
 
     /** To‘lov tushdi (provayder callback’i yoki sandbox). Idempotent. */
     public function fund(Payment $payment): void
@@ -155,6 +155,7 @@ class EscrowService
             $this->ensure($order, $buyer, 'estimate_approval', $order->stage('estimate')->status === 'awaiting_confirmation', 'estimate.reject');
             $this->machine->transition($order, 'cancelled', $buyer, $reason ?: 'estimate_rejected');
             $this->refundAll($order);
+            $this->orders->reopenRequest($order, sellerLeft: false);
             $this->notifier->send($order->seller->user, $order, 'estimate_rejected');
         });
     }
@@ -210,17 +211,107 @@ class EscrowService
         });
     }
 
-    /** Xaridor avans to‘lanmasdan buyurtmadan voz kechdi: bekor, kutilayotgan to‘lovlar ham bekor (kech kelgan webhook ta’sir qilmasin). */
-    public function cancelByBuyer(Order $order, User $buyer): void
+    /** Pul ustaga o‘tmasdan bir taraf voz kechdi: bekor, escrow to‘liq xaridorga, so‘rov va takliflar qaytadi (FUNC-11, FUNC-112). */
+    public function cancel(Order $order, User $actor, ?string $reason = null): void
     {
-        DB::transaction(function () use ($order, $buyer) {
+        DB::transaction(function () use ($order, $actor, $reason) {
             $order = $this->lock($order);
-            $this->ensure($order, $buyer, 'awaiting_advance', true, 'order.cancel');
-            $order->payments()->whereIn('status', ['created', 'pending'])->update(['status' => 'cancelled']);
-            $this->machine->transition($order, 'cancelled', $buyer, 'buyer_cancelled');
-            $this->refundAll($order);
-            $this->notifier->send($order->seller->user, $order, 'buyer_cancelled');
+            if (! $this->machine->freeCancel($order, $actor)) {
+                throw new OrderTransitionException('order.error.cancel_agreement', $order->status, 'order.cancel');
+            }
+            $byBuyer = $actor->id === $order->buyer_id;
+            $paid = $order->stage('advance')->funded_at !== null;
+            $this->close($order, $actor, $byBuyer ? 'buyer_cancelled' : 'seller_cancelled', $reason);
+            $this->orders->reopenRequest($order, sellerLeft: ! $byBuyer);
+            if ($byBuyer) {
+                $this->notifier->send($order->seller->user, $order, $paid ? 'buyer_cancelled_paid' : 'buyer_cancelled');
+            } else {
+                $this->notifier->send($order->buyer, $order, 'seller_cancelled', ['url' => route('requests.offers', $order->request_id)], sms: true);
+            }
         });
+    }
+
+    /** Pul ustaga o‘ta boshlagach: bir taraf bekor qilishni taklif qiladi, ikkinchisi tasdiqlaydi. Escrow qoldig‘i xaridorga qaytadi. */
+    public function proposeCancel(Order $order, User $actor, string $reason): void
+    {
+        DB::transaction(function () use ($order, $actor, $reason) {
+            $order = $this->lock($order);
+            $this->ensureParty($order, $actor);
+            if ($order->cancel_requested_by || ! $this->needsAgreement($order, $actor)) {
+                throw new OrderTransitionException('order.error.transition', $order->status, 'cancel.propose');
+            }
+            $refund = $this->ledger->balance(Ledger::escrow($order->id));
+            $order->update(['cancel_requested_by' => $actor->id, 'cancel_reason' => $reason, 'cancel_refund_tiyin' => $refund]);
+            AuditLog::record('order.cancel_proposed', $order, ['actor_id' => $actor->id, 'reason' => $reason, 'meta' => ['refund' => $refund]]);
+            $other = $this->otherParty($order, $actor);
+            $this->notifier->send($other, $order, 'cancel_proposed', ['amount' => Money::format($refund, $other->locale), 'url' => $this->pageFor($order, $other)], sms: true);
+        });
+    }
+
+    /** Ikkinchi taraf rad etdi yoki taklif qilgan taraf qaytarib oldi. */
+    public function declineCancel(Order $order, User $actor): void
+    {
+        DB::transaction(function () use ($order, $actor) {
+            $order = $this->lock($order);
+            $this->ensureParty($order, $actor);
+            if (! $order->cancel_requested_by) {
+                throw new OrderTransitionException('order.error.transition', $order->status, 'cancel.decline');
+            }
+            $order->update(['cancel_requested_by' => null, 'cancel_reason' => null, 'cancel_refund_tiyin' => null]);
+            AuditLog::record('order.cancel_declined', $order, ['actor_id' => $actor->id]);
+            $other = $this->otherParty($order, $actor);
+            $this->notifier->send($other, $order, 'cancel_declined', ['url' => $this->pageFor($order, $other)]);
+        });
+    }
+
+    public function acceptCancel(Order $order, User $actor): void
+    {
+        DB::transaction(function () use ($order, $actor) {
+            $order = $this->lock($order);
+            $this->ensureParty($order, $actor);
+            if (! $order->cancel_requested_by || $order->cancel_requested_by === $actor->id) {
+                throw new OrderTransitionException('order.error.transition', $order->status, 'cancel.accept');
+            }
+            // Taklifdan keyin bosqich tasdiqlangan yoki to‘langan: taraflar boshqa summaga rozi bo‘lgan edi
+            if ((int) $order->cancel_refund_tiyin !== $this->ledger->balance(Ledger::escrow($order->id))) {
+                throw new OrderTransitionException('order.error.cancel_changed', $order->status, 'cancel.accept');
+            }
+            $this->close($order, $actor, 'cancel_agreed', $order->cancel_reason);
+            foreach ([$order->buyer, $order->seller->user] as $user) {
+                $this->notifier->send($user, $order, 'cancel_agreed');
+            }
+        });
+    }
+
+    /** Bekor qilish uchun ikkinchi taraf roziligi kerak bo‘lgan holatmi. */
+    public function needsAgreement(Order $order, User $actor): bool
+    {
+        return in_array($order->status, ['measuring', 'estimate_approval', 'production', 'installation', 'acceptance'], true) && ! $this->machine->freeCancel($order, $actor);
+    }
+
+    /** Ochiq to‘lovlar yopiladi (kech kelgan webhook’ni refundIfCancelled qaytaradi), buyurtma bekor, escrow xaridorga. */
+    private function close(Order $order, User $actor, string $code, ?string $note): void
+    {
+        $order->payments()->whereIn('status', ['created', 'pending'])->update(['status' => 'cancelled']);
+        $this->machine->transition($order, 'cancelled', $actor, $code, $note ? ['note' => $note] : []);
+        $this->refundAll($order);
+    }
+
+    private function ensureParty(Order $order, User $actor): void
+    {
+        if (! in_array($actor->id, [$order->buyer_id, $order->seller->user_id], true)) {
+            throw new OrderTransitionException('order.error.role', $order->status, 'cancel');
+        }
+    }
+
+    private function otherParty(Order $order, User $actor): User
+    {
+        return $actor->id === $order->buyer_id ? $order->seller->user : $order->buyer;
+    }
+
+    private function pageFor(Order $order, User $user): string
+    {
+        return $user->id === $order->buyer_id ? route('orders.show', $order) : route('seller.orders', ['buyurtma' => $order->id]);
     }
 
     /** Avans 24 soatda to‘lanmadi — tizim bekor qiladi. */
@@ -235,6 +326,7 @@ class EscrowService
                 return false;
             }
             $this->machine->transition($order, 'cancelled', null, 'advance_timeout');
+            $this->orders->reopenRequest($order, sellerLeft: false);
 
             return true;
         });

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\MediaLibrary\HasMedia;
@@ -19,7 +20,13 @@ class MeasurementReport extends Model implements HasMedia
 
     protected $guarded = [];
 
-    protected $casts = ['signed_at' => 'datetime'];
+    protected $casts = ['signed_at' => 'datetime', 'superseded_at' => 'datetime'];
+
+    /** Qayta o‘lchashdan keyin eski dalolatnoma arxivda qoladi; hamma joyda faqat amaldagisi ko‘rinadi (FUNC-13). */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('current', fn (Builder $q) => $q->whereNull('superseded_at'));
+    }
 
     public function registerMediaCollections(): void
     {

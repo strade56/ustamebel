@@ -68,6 +68,9 @@ class OrderPage
             ],
             'measurer' => $order->measurer?->name,
             'measurement' => MeasurementView::make($order),
+            'cancel' => CancelView::make($order, $viewer),
+            // Pul o‘tmasdan bekor bo‘lgan: xaridor o‘sha so‘rovning boshqa takliflarini tanlashi mumkin (FUNC-112)
+            'offersUrl' => $isBuyer && $order->status === 'cancelled' && $request->status === 'closed' ? route('requests.offers', $request, false) : null,
             'escrow' => [
                 'released' => (int) $released,
                 'escrow' => $escrow,
@@ -135,12 +138,15 @@ class OrderPage
                 'order.stage_released' => [__('history.released.'.$m['stage']), $m['amount'], 'success'],
                 'order.stage_submitted' => [__('history.submitted', ['n' => $m['photos'] ?? 0]), null, null],
                 'order.refunded' => [__('history.refunded'), $m['amount'], null],
+                'order.cancel_proposed' => [__('history.cancel_proposed', ['reason' => $r->reason]), $m['refund'], null],
+                'order.cancel_declined' => [__('history.cancel_declined'), null, null],
                 'order.transition' => match (true) {
                     $r->to === 'estimate_approval' && $r->from === 'measuring' => [__('history.measured'), null, null],
                     $r->to === 'acceptance' && $r->from === 'installation' => [__('history.installed'), null, null],
                     $r->to === 'disputed' => [__('history.disputed'), null, 'danger'],
                     $r->from === 'disputed' => [__('history.dispute_closed'), null, null],
-                    $r->to === 'cancelled' => [__('history.cancelled'), null, null],
+                    $r->to === 'cancelled' => [__('history.cancelled').(isset($m['note']) ? ' · '.$m['note'] : ''), null, null],
+                    $r->to === 'measuring' && $r->from === 'estimate_approval' => [__('history.remeasure', ['reason' => $r->reason]), null, null],
                     default => null,
                 },
                 default => null,

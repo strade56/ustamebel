@@ -45,6 +45,19 @@ class OrderTimers extends Command
         Order::where('status', 'measuring')->whereNull('measurer_id')
             ->lazyById()->each(fn (Order $o) => $this->safely(fn () => app(MeasurerAssigner::class)->assign($o)));
 
+        // 1 soatdan beri o‘lchovchisiz: xodimlarga bir marta xabar (FUNC-13)
+        Order::where('status', 'measuring')->whereNull('measurer_id')
+            ->whereHas('stages', fn ($q) => $q->where('code', 'advance')->where('confirmed_at', '<=', $now->copy()->subHour()))
+            ->lazyById()->each(fn (Order $o) => $this->safely(function () use ($o, $notifier) {
+                if (AuditLog::where('event', 'order.measurer_missing')->where('subject_type', $o->getMorphClass())->where('subject_id', $o->id)->exists()) {
+                    return;
+                }
+                foreach (User::role(['moderator', 'admin'])->get() as $m) {
+                    $notifier->send($m, $o, 'measurer_missing', ['url' => route('admin.orders.show', $o)]);
+                }
+                AuditLog::record('order.measurer_missing', $o);
+            }));
+
         Order::with('buyer', 'seller.user')->where('status', 'awaiting_advance')
             ->whereHas('stages', fn ($q) => $q->where('code', 'advance')->whereNull('funded_at')->where('due_at', '<=', $now))
             ->lazyById()->each(fn (Order $o) => $this->safely(fn () => $escrow->cancelUnpaid($o)));

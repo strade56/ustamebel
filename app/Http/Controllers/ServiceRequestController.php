@@ -118,7 +118,7 @@ class ServiceRequestController extends Controller
     public function close(Request $request, ServiceRequest $serviceRequest, SellerNotifier $notifier): RedirectResponse
     {
         abort_unless($serviceRequest->buyer_id === $request->user()->id, 404);
-        if ($serviceRequest->status === 'open' && ! Order::where('request_id', $serviceRequest->id)->exists()) {
+        if ($serviceRequest->status === 'open' && ! $serviceRequest->order()->exists()) {
             $serviceRequest->update(['status' => 'closed']);
             AuditLog::record('request.closed', $serviceRequest, ['meta' => ['reason' => 'buyer']]);
             // Taklif yuborgan ustalarga: so‘rov yopildi, kutish shart emas
@@ -145,7 +145,9 @@ class ServiceRequestController extends Controller
     public function offers(Request $request, ServiceRequest $serviceRequest): Response|RedirectResponse
     {
         abort_unless($serviceRequest->buyer_id === $request->user()?->id, 404);
-        if ($order = Order::firstWhere('request_id', $serviceRequest->id)) {
+        // Kelishuv yoki nizo bilan bekor bo‘lgan buyurtmada so‘rov qaytmaydi: o‘sha buyurtma ko‘rsatiladi
+        $order = $serviceRequest->order ?? ($serviceRequest->status === 'ordered' ? Order::where('request_id', $serviceRequest->id)->latest('id')->first() : null);
+        if ($order) {
             return to_route('orders.show', $order);
         }
         $serviceRequest->load('furnitureType', 'district', 'estimate');
@@ -169,7 +171,7 @@ class ServiceRequestController extends Controller
                 'closable' => $serviceRequest->status === 'open',
                 'reopenable' => $serviceRequest->reopenable(),
                 'offersCount' => $serviceRequest->offers_count,
-                'measureDate' => __('date.day_month', ['d' => $serviceRequest->preferred_date->day, 'm' => __('date.month.'.$serviceRequest->preferred_date->month)]),
+                'measureDate' => __('date.day_month', ['d' => $serviceRequest->measureDate()->day, 'm' => __('date.month.'.$serviceRequest->measureDate()->month)]),
                 // Mos ustalar: tekshirilgan + shu tumanda ishlaydi + shu turni qiladi (PLAN §4)
                 'matched' => Seller::where('status', 'verified')
                     ->whereHas('serviceAreas', fn ($q) => $q->whereKey($serviceRequest->district_id))

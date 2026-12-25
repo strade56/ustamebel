@@ -44,6 +44,7 @@ class OrderService
             $advance = intdiv($total * $split[0], 10_000);
             $production = intdiv($total * $split[1], 10_000);
             $amounts = ['advance' => $advance, 'production' => $production, 'installation' => $total - $advance - $production];
+            $request->update(['preferred_date' => $request->measureDate()]); // qayta tanlangan eski so‘rovda sana o‘tib ketgan bo‘lishi mumkin
             $deadline = $request->preferred_date->copy()->addDays($offer->duration_days)->endOfDay();
 
             $order = Order::create([
@@ -81,5 +82,21 @@ class OrderService
 
             return $order;
         });
+    }
+
+    /**
+     * Pul ustaga o‘tmasdan bekor bo‘ldi: so‘rov va boshqa takliflar qaytadi, xaridor boshidan boshlamaydi (FUNC-112).
+     * Usta o‘zi voz kechgan bo‘lsa, uning taklifi qaytmaydi.
+     */
+    public function reopenRequest(Order $order, bool $sellerLeft): void
+    {
+        $request = ServiceRequest::whereKey($order->request_id)->lockForUpdate()->firstOrFail();
+        if ($request->status !== 'ordered') {
+            return;
+        }
+        $request->offers()->where('status', 'rejected')->update(['status' => 'sent']);
+        $request->offers()->whereKey($order->offer_id)->update(['status' => $sellerLeft ? 'withdrawn' : 'sent']);
+        $request->update(['status' => 'closed']);
+        AuditLog::record('request.restored', $request, ['meta' => ['order_id' => $order->id]]);
     }
 }

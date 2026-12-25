@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Orders\MeasurementService;
+use App\Domain\Orders\MeasurerAssigner;
 use App\Domain\Orders\OrderStateMachine;
+use App\Domain\Orders\OrderTransitionException;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\OrderPage;
 use App\Models\AuditLog;
@@ -11,13 +14,16 @@ use App\Models\Message;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Refund;
+use App\Models\User;
 use App\Support\Dates;
 use App\Support\Phone;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Buyurtmalar ro‘yxati va kartasi — faqat o‘qish (FUNC-19). */
+/** Buyurtmalar ro‘yxati va kartasi (FUNC-19); xodim amali — o‘lchovchini almashtirish va qayta o‘lchash (FUNC-13). */
 class OrderController extends Controller
 {
     private const STATUSES = [...OrderStateMachine::FLOW, 'disputed', 'cancelled'];
@@ -57,7 +63,7 @@ class OrderController extends Controller
         ]);
     }
 
-    public function show(Request $request, Order $order, OrderPage $page): Response
+    public function show(Request $request, Order $order, OrderPage $page, MeasurerAssigner $assigner): Response
     {
         // Yozishma faqat so‘ralganda ochiladi va kim ochgani jurnalga yoziladi
         $chat = $request->boolean('chat');
@@ -65,7 +71,13 @@ class OrderController extends Controller
             AuditLog::record('order.chat_viewed', $order);
         }
 
+        $load = $order->status === 'measuring' ? $assigner->load($order->request->preferred_date) : null;
+
         return Inertia::render('Admin/Order', [
+            'measurerId' => $order->measurer_id,
+            'measureDate' => Dates::day($order->request->preferred_date),
+            'measurers' => $load ? User::role('measurer')->orderBy('name')->get()->map(fn (User $u) => ['value' => $u->id, 'label' => __('admin.order.measurer_load', ['name' => $u->name ?? $u->phone, 'n' => $load[$u->id] ?? 0])]) : [],
+            'canRemeasure' => app(OrderStateMachine::class)->can($order, 'measuring', $request->user()) && $order->status === 'estimate_approval',
             'order' => $page->build($order, $request->user()),
             'buyer' => ['id' => $order->buyer_id, 'name' => $order->buyer->name ?? __('admin.order.buyer'), 'phone' => Phone::format($order->buyer->phone)],
             'sellerUserId' => $order->seller->user_id,
@@ -88,5 +100,33 @@ class OrderController extends Controller
                 'photo' => ($media = $m->getFirstMedia('photo')) ? route('orders.file', [$order->id, $media]) : null,
             ]) : null,
         ]);
+    }
+
+    public function measurer(Request $request, Order $order, MeasurerAssigner $assigner): RedirectResponse
+    {
+        $id = $request->validate(['measurer_id' => ['required', 'integer', 'exists:users,id']])['measurer_id'];
+
+        return $this->act(fn () => $assigner->reassign($order, User::findOrFail($id), $request->user()), 'admin.order.measurer_done');
+    }
+
+    public function remeasure(Request $request, Order $order, MeasurementService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before:+60 days'],
+            'reason' => ['required', 'string', 'min:5', 'max:300'],
+        ]);
+
+        return $this->act(fn () => $service->remeasure($order, $request->user(), Carbon::parse($data['date']), $data['reason']), 'admin.order.remeasure_done');
+    }
+
+    private function act(callable $fn, string $done): RedirectResponse
+    {
+        try {
+            $fn();
+        } catch (OrderTransitionException $e) {
+            return back()->withErrors(['order' => __($e->key)]);
+        }
+
+        return back()->with('status', __($done));
     }
 }
