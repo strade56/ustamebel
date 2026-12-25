@@ -13,4 +13,6 @@ Fayllar: `Dockerfile` (app/worker/scheduler uchun bitta tasvir), `nginx.conf`, `
 
 `worker` bo‘lmasa bildirishnomalar yuborilmaydi, `scheduler` bo‘lmasa taymerlar va eslatmalar ishlamaydi.
 
-HOLAT: bu fayllar Docker daemon yo‘q mashinada yozilgan va ISHGA TUSHIRIB SINALMAGAN. Birinchi qurishda PHP kengaytmalari, `storage` ruxsatlari va ommaviy `storage` (KYC fayllari ochiq bo‘lmasligi) ni tekshiring. HTTPS/TLS terminatori alohida.
+Birinchi migratsiyagacha `worker` va logda `relation "cache" does not exist` xatosi chiqadi, bu normal: migratsiyadan keyin o‘zi ishlab ketadi.
+
+HOLAT: 2026-12-25 da Docker 29 da qurilib, shu tartib bo‘yicha toza bazada sinalgan (sahifalar, seed, birinchi admin, yuklash chegaralari, yopiq `storage`). Sinalmagan: haqiqiy SMS bilan kirish, to‘lov, HTTPS. HTTPS/TLS terminatori alohida.

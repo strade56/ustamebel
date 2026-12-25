@@ -6,6 +6,8 @@ vendor
 !.env.example
 docs
 .impeccable
+.claude
+.github
 tests
 test-results
 # lokal yuklamalar (KYC!), dev paketlar keshi va lokal build tasvirga tushmasin
