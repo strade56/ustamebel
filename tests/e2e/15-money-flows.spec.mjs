@@ -17,6 +17,12 @@ test.beforeAll(async ({ browser }) => {
   await login(p, `998900${String(Date.now()).slice(-6)}`);
   await p.locator('dialog[open]').getByRole('button', { name: 'Roziman' }).click(); await p.locator('dialog[open]').waitFor({ state: 'hidden' });
   buyerState = await c.storageState(); await c.close();
+  // toza seed bazasida xodim/usta hali rozilik bermagan: oyna tugmalarni to‘sadi
+  for (const r of ['seller', 'measurer', 'moderator']) {
+    const x = await browser.newContext({ storageState: state(r) }), q = await x.newPage(); await q.goto('/hisob'); await q.waitForTimeout(1000);
+    const d = q.locator('dialog[open]'); if (await d.count()) { await d.getByRole('button', { name: 'Roziman' }).click(); await d.waitFor({ state: 'hidden' }); }
+    await x.close();
+  }
 });
 test.beforeEach(async ({ browser }) => {
   P = { buyer: await (await browser.newContext({ storageState: buyerState, viewport: { width: 1366, height: 1500 } })).newPage() };

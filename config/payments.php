@@ -9,7 +9,7 @@ return [
         'merchant_id' => env('PAYME_MERCHANT_ID'),
         'login' => env('PAYME_LOGIN', 'Paycom'), // shortcut: login rasmiy hujjatda aniq ko‘rsatilmagan — Payme texnik mutaxassisidan tasdiqlansin
         'key' => env('PAYME_KEY'),
-        'checkout_url' => env('PAYME_CHECKOUT_URL', 'https://checkout.paycom.uz'),
+        'checkout_url' => env('PAYME_CHECKOUT_URL') ?: 'https://checkout.paycom.uz', // .env’da bo‘sh qator ham standartni beradi
         'account_field' => 'payment_id',
         'allowed_ips' => env('PAYME_ALLOWED_IPS'), // vergul bilan; bo‘sh = tekshirilmaydi
         'timeout_ms' => 43_200_000, // 12 soat — keyin holat -1, sabab 4
