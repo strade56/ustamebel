@@ -421,6 +421,42 @@ describe('timers', function () {
             ->and($this->order->stage('estimate')->reminder_sent_at)->not->toBeNull();
     });
 
+    it('reminds the buyer of an unpaid stage at 24 and 72 hours, then tells staff, once each', function () {
+        Queue::fake();
+        toEstimate($this->order);
+        $this->escrow->approveEstimate($this->order->refresh(), $this->buyer);
+        $count = fn (string $key) => Queue::pushed(SendOrderNotification::class, fn ($j) => $j->key === $key)->count();
+        $staff = User::role(['moderator', 'admin'])->count();
+
+        foreach ([23 => [0, 0], 25 => [1, 0], 71 => [1, 0], 73 => [2, 0], 121 => [2, $staff], 300 => [2, $staff]] as $hours => $expected) {
+            $this->travelTo($this->order->stage('estimate')->confirmed_at->copy()->addHours($hours));
+            $this->artisan(OrderTimers::class);
+            $this->artisan(OrderTimers::class);
+            expect([$count('payment_reminder'), $count('payment_overdue')])->toBe($expected);
+        }
+        expect($staff)->toBeGreaterThan(0)
+            ->and(Queue::pushed(SendOrderNotification::class, fn ($j) => $j->key === 'payment_reminder' && $j->sms && $j->userId === $this->buyer->id)->first()->params['url'])
+            ->toEndWith("/buyurtma/{$this->order->id}/tolov/production");
+    });
+
+    it('starts the payment clock again after a dispute and stops once the stage is paid', function () {
+        Queue::fake();
+        toEstimate($this->order);
+        $this->escrow->approveEstimate($this->order->refresh(), $this->buyer);
+        $reminders = fn () => Queue::pushed(SendOrderNotification::class, fn ($j) => str_starts_with($j->key, 'payment_'))->count();
+        Dispute::create(['order_id' => $this->order->id, 'order_stage_id' => $this->order->stage('production')->id, 'opened_by' => $this->buyer->id,
+            'reasons' => ['quality'], 'description' => 'x', 'status' => 'resolved', 'deadline_at' => now(), 'resolved_at' => now()->addHours(100)]);
+
+        $this->travel(121)->hours();
+        $this->artisan(OrderTimers::class);
+        expect($reminders())->toBe(0);
+
+        payStage($this->order->refresh(), 'production');
+        $this->travel(48)->hours();
+        $this->artisan(OrderTimers::class);
+        expect($reminders())->toBe(0);
+    });
+
     it('marks the order late when a stage misses its due date', function () {
         payStage($this->order, 'advance');
         $this->travel(30)->days();

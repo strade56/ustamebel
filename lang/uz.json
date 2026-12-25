@@ -1585,5 +1585,7 @@
     "admin.order.remeasure_date": "O‘lchash kuni",
     "admin.order.remeasure_reason": "Sabab",
     "admin.order.remeasure_ask": "Buyurtma qayta o‘lchashga qaytariladi. Davom etasizmi?",
-    "admin.order.remeasure_done": "Qayta o‘lchash belgilandi"
+    "admin.order.remeasure_done": "Qayta o‘lchash belgilandi",
+    "notify.payment_reminder": "UstaMebel: #:number — “:stage” bosqichi to‘lovi kutilmoqda. To‘lovsiz ish boshlanmaydi: :url",
+    "notify.payment_overdue": "UstaMebel: #:number — xaridor “:stage” to‘lovini 5 kundan beri qilmadi. Bog‘laning: :url"
 }

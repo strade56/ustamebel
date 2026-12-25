@@ -1585,5 +1585,7 @@
     "admin.order.remeasure_date": "День замера",
     "admin.order.remeasure_reason": "Причина",
     "admin.order.remeasure_ask": "Заказ вернётся на повторный замер. Продолжить?",
-    "admin.order.remeasure_done": "Повторный замер назначен"
+    "admin.order.remeasure_done": "Повторный замер назначен",
+    "notify.payment_reminder": "UstaMebel: #:number — ожидается оплата этапа «:stage». Без неё работа не начнётся: :url",
+    "notify.payment_overdue": "UstaMebel: #:number — покупатель 5 дней не оплачивает этап «:stage». Свяжитесь с ним: :url"
 }

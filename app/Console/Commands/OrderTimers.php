@@ -16,11 +16,15 @@ use Throwable;
 /**
  * Buyurtma taymerlari (PLAN §2):
  * avans 24 soatda to‘lanmasa — bekor; tasdiq 72 soat kutsa — xaridorga eslatma (avtomatik tasdiq YO‘Q);
+ * bosqich to‘lovi 24/72 soat kutsa — xaridorga eslatma, 120 soatda — xodimlarga xabar;
  * bosqich muddati o‘tsa — is_late; nizo muddati o‘tsa — moderatorlarga eskalatsiya (avtomatik qaror YO‘Q).
  */
 class OrderTimers extends Command
 {
     public const REMIND_AFTER_HOURS = 72;
+
+    /** Ishlab chiqarish/o‘rnatish to‘lovi kutilgan soat: ikki eslatma, keyin xodimlarga (FUNC-12). */
+    public const PAYMENT_STEPS = [24, 72, 120];
 
     protected $signature = 'orders:tick';
 
@@ -70,6 +74,10 @@ class OrderTimers extends Command
                 AuditLog::record('order.reminder', $s->order, ['meta' => ['stage' => $s->code]]);
             }));
 
+        OrderStage::with('order.buyer', 'order.stages', 'order.disputes')->whereIn('code', ['production', 'installation'])->where('status', 'awaiting_funding')
+            ->whereHas('order', fn ($q) => $q->whereIn('status', ['estimate_approval', 'production']))
+            ->lazyById()->each(fn (OrderStage $s) => $this->safely(fn () => $this->remindPayment($s, $notifier)));
+
         Order::with('buyer', 'seller.user')->where('is_late', false)->whereNotIn('status', ['closed', 'cancelled'])
             ->whereHas('stages', fn ($q) => $q->whereNull('confirmed_at')->whereNotIn('status', ['pending'])->where('due_at', '<=', $now))
             ->lazyById()->each(fn (Order $o) => $this->safely(function () use ($o, $notifier) {
@@ -97,6 +105,38 @@ class OrderTimers extends Command
                 }
                 AuditLog::record('dispute.escalated', $d);
             }));
+    }
+
+    /** Muddati kelgan eng yuqori qadam bir marta; to‘lov kutish oldingi bosqich tasdig‘idan (yoki nizo yopilganidan) sanaladi. */
+    private function remindPayment(OrderStage $stage, OrderNotifier $notifier): void
+    {
+        $order = $stage->order;
+        $since = collect([
+            $order->stages->firstWhere('code', $stage->code === 'production' ? 'estimate' : 'production')?->confirmed_at,
+            $order->disputes->max('resolved_at'),
+        ])->filter()->max();
+        $step = collect(self::PAYMENT_STEPS)->filter(fn (int $h) => $since?->copy()->addHours($h)->isPast())->last();
+        if (! $step) {
+            return;
+        }
+        $sent = AuditLog::where('event', 'order.payment_reminder')->where('subject_type', $order->getMorphClass())->where('subject_id', $order->id)
+            ->where('created_at', '>=', $since)->get()->max(fn (AuditLog $l) => $l->meta['hours'] ?? 0);
+        if ($sent >= $step) {
+            return;
+        }
+
+        AuditLog::record('order.payment_reminder', $order, ['meta' => ['stage' => $stage->code, 'hours' => $step]]);
+        if ($step < max(self::PAYMENT_STEPS)) {
+            $notifier->send($order->buyer, $order, 'payment_reminder', [
+                'stage' => __("order.stage.{$stage->code}", [], $order->buyer->locale),
+                'url' => route('payments.show', [$order, $stage->code]),
+            ], sms: true);
+
+            return;
+        }
+        foreach (User::role(['moderator', 'admin'])->get() as $m) {
+            $notifier->send($m, $order, 'payment_overdue', ['stage' => __("order.stage.{$stage->code}", [], $m->locale), 'url' => route('admin.orders.show', $order)]);
+        }
     }
 
     /** Bitta yozuvdagi xato butun tsiklni to‘xtatmasin. */

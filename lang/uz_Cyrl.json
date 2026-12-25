@@ -1585,5 +1585,7 @@
     "admin.order.remeasure_date": "Ўлчаш куни",
     "admin.order.remeasure_reason": "Сабаб",
     "admin.order.remeasure_ask": "Буюртма қайта ўлчашга қайтарилади. Давом этасизми?",
-    "admin.order.remeasure_done": "Қайта ўлчаш белгиланди"
+    "admin.order.remeasure_done": "Қайта ўлчаш белгиланди",
+    "notify.payment_reminder": "UstaMebel: #:number — “:stage” босқичи тўлови кутилмоқда. Тўловсиз иш бошланмайди: :url",
+    "notify.payment_overdue": "UstaMebel: #:number — харидор “:stage” тўловини 5 кундан бери қилмади. Боғланинг: :url"
 }

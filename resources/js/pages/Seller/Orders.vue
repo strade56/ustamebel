@@ -2,7 +2,7 @@
 // Buyurtmalar-kanban: ustunlar, kartalar va tanlangan buyurtmada "Bosqichni yopish" (foto + dalolatnoma).
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import CancelPanel from '@/components/order/CancelPanel.vue';
 import MeasurementCard from '@/components/order/MeasurementCard.vue';
 import SellerLayout from '@/components/SellerLayout.vue';
@@ -65,7 +65,15 @@ const hint = (c: Card) => {
     if (c.status === 'disputed') return trans('seller.orders.hint_dispute');
     return c.late ? trans('seller.orders.hint_late', { date: c.due ?? '' }) : trans('seller.orders.hint_days', { date: c.due ?? '', n: String(c.daysLeft ?? 0) });
 };
-const open = (id: number) => router.get('/usta/buyurtmalar', { buyurtma: id }, { preserveScroll: true, preserveState: true, only: ['selected'] });
+// Tor ekranda panel kanban ostida ochiladi: ko‘rinmasa, unga suriladi va fokus beriladi (UX-110)
+const panel = ref<HTMLElement | null>(null);
+const reveal = async () => {
+    await nextTick();
+    if (!panel.value || panel.value.getBoundingClientRect().top < window.innerHeight / 2) return;
+    panel.value.scrollIntoView({ block: 'start' });
+    panel.value.focus({ preventScroll: true });
+};
+const open = (id: number) => router.get('/usta/buyurtmalar', { buyurtma: id }, { preserveScroll: true, preserveState: true, only: ['selected'], onSuccess: reveal });
 const close = () => router.get('/usta/buyurtmalar', {}, { preserveScroll: true });
 
 const stageName = computed(() => (props.selected ? colName(props.selected.status) : ''));
@@ -173,7 +181,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
             </div>
 
             <!-- Tanlangan buyurtma -->
-            <aside v-if="selected" class="card flex min-w-0 max-w-[420px] flex-[1_1_360px] flex-col gap-4 p-[22px] max-lg:max-w-none" :aria-label="`#${selected.number}`">
+            <aside v-if="selected" ref="panel" tabindex="-1" class="card flex scroll-mt-4 min-w-0 max-w-[420px] flex-[1_1_360px] flex-col gap-4 p-[22px] max-lg:max-w-none" :aria-label="`#${selected.number}`">
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <span class="muted text-[12.5px] font-semibold">#{{ selected.number }} · {{ stageName }}</span>
