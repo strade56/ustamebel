@@ -181,3 +181,17 @@ it('stops the measurer seeing the order once measuring is over', function () {
     expect(app(OrderStateMachine::class)->roles($o->refresh(), $m))->toBe([]);
     $this->actingAs($m)->get(route('orders.show', $o))->assertNotFound();
 });
+
+it('shows the report to the buyer, the seller and staff, and its files to nobody else (FUNC-101)', function () {
+    $o = mtPayAdvance($this->order);
+    $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm())->assertCreated();
+    $file = route('orders.file', [$o->id, MeasurementReport::sole()->getFirstMedia('signature')], false);
+    $mod = User::firstWhere('phone', '998901112233');
+
+    $this->actingAs($o->buyer)->get("/buyurtma/{$o->id}")->assertInertia(fn ($p) => $p->where('order.measurement.width', 2410)->where('order.measurement.skewWarn', true)->has('order.measurement.photos', 4));
+    foreach ([$o->buyer, $o->seller->user, $mod] as $u) {
+        $this->actingAs($u)->get($file)->assertOk();
+    }
+    $this->actingAs($o->seller->user)->get("/usta/buyurtmalar?buyurtma={$o->id}")->assertInertia(fn ($p) => $p->where('selected.measurement.signer', 'Nodira Rahimova'));
+    $this->actingAs(User::factory()->create()->assignRole('buyer'))->get($file)->assertNotFound();
+});

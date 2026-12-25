@@ -42,7 +42,7 @@ class MeasurementService
             $this->machine->transition($locked, 'estimate_approval', $measurer, 'measured');
             AuditLog::record('order.measured', $locked, ['actor_id' => $measurer->id, 'meta' => ['report_id' => $report->id, 'skew' => $report->wall_skew_mm]]);
             $this->notifier->send($locked->buyer, $locked, 'measured');
-            $this->notifier->send($locked->seller->user, $locked, 'measured_seller');
+            $this->notifier->send($locked->seller->user, $locked, $report->skewWarning() ? 'measured_seller_skew' : 'measured_seller', ['mm' => $report->wall_skew_mm]);
 
             return [$report, true];
         });

@@ -4,6 +4,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import AppHeader from '@/components/AppHeader.vue';
+import MeasurementCard from '@/components/order/MeasurementCard.vue';
 import OrderAction from '@/components/order/OrderAction.vue';
 import OrderClosed from '@/components/order/OrderClosed.vue';
 import OrderDispute from '@/components/order/OrderDispute.vue';
@@ -167,6 +168,7 @@ const nav = computed(() => [
                     <div class="flex justify-between gap-3 text-sm"><span class="muted">{{ trans('track.address') }}</span><b class="text-right">{{ order.address }}</b></div>
                 </section>
             </template>
+            <section v-if="order.measurement" class="card p-4"><MeasurementCard :m="order.measurement" :measurer="order.measurer" /></section>
         </main>
         <BottomNav :items="nav" :label="trans('nav.main')" />
     </div>
@@ -217,6 +219,8 @@ const nav = computed(() => [
                     <OrderAction v-if="acting" :order="order" :focus="focus" desktop />
                     <p v-else class="muted text-[15px] leading-normal">{{ head.sub }}</p>
                 </section>
+
+                <section v-if="order.measurement" class="card px-7 py-6"><MeasurementCard :m="order.measurement" :measurer="order.measurer" /></section>
 
                 <section class="card px-7 py-6">
                     <h3 class="mb-4 text-lg">{{ trans('track.history') }}</h3>

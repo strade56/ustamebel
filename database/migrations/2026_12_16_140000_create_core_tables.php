@@ -59,7 +59,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('experience_since')->nullable();
             $table->unsignedSmallInteger('warranty_months')->default(12);
             $table->string('monthly_capacity', 32)->nullable();
-            $table->string('status', 16)->default('draft')->index(); // draft|pending|needs_info|verified|rejected
+            $table->string('status', 16)->default('draft')->index(); // draft|pending|needs_info|verified|rejected|suspended
             $table->timestamp('verified_at')->nullable();
             $table->timestamp('payout_enabled_at')->nullable();
             $table->decimal('rating_avg', 3, 2)->default(0);

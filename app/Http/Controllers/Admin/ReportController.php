@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Ustalarga shikoyatlar navbati. shortcut: faqat "ko‘rib chiqildi" belgisi; jazo (bloklash) keyin. */
+/** Ustalarga shikoyatlar navbati. Jazo (to‘xtatish) usta kartasida: admin.users.show. */
 class ReportController extends Controller
 {
     public function __construct(private UserNotifier $notifier) {}
@@ -22,7 +22,7 @@ class ReportController extends Controller
             'rows' => SellerReport::with('seller', 'reporter')->orderByRaw("status = 'open' desc")->latest('id')->limit(100)->get()
                 ->map(fn (SellerReport $r) => [
                     'id' => $r->id,
-                    'seller' => ['id' => $r->seller_id, 'name' => $r->seller->brand_name],
+                    'seller' => ['id' => $r->seller_id, 'name' => $r->seller->brand_name, 'user' => $r->seller->user_id],
                     'reporter' => $r->reporter->name,
                     'reason' => $r->reason,
                     'note' => $r->note,

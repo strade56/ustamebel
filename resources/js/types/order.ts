@@ -34,6 +34,21 @@ export interface OrderDispute {
     events: { type: string; body: string | null; at: string; mine: boolean; photos: number; videos: number }[];
 }
 
+export interface Measurement {
+    width: number;
+    height: number;
+    depth: number;
+    skew: number | null;
+    socket: number | null;
+    plinth: number | null;
+    skewWarn: boolean;
+    note: string | null;
+    signer: string | null;
+    signedAt: string;
+    signature: string | null;
+    photos: { label: string; url: string }[];
+}
+
 export interface OrderView {
     id: number;
     number: string;
@@ -57,6 +72,7 @@ export interface OrderView {
     durationDays: number | null;
     master: MasterSummary & { phone: string; experience: number | null };
     measurer: string | null;
+    measurement: Measurement | null;
     escrow: { released: number; escrow: number; upcoming: number; total: number };
     stages: OrderStage[];
     actions: { pay: StageCode | null; revision: number | null; approveEstimate: boolean; confirm: 'production' | 'acceptance' | null; dispute: boolean };

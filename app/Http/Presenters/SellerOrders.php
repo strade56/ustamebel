@@ -100,6 +100,7 @@ class SellerOrders
             'canIcan' => $o->status === 'production',
             'icanSent' => $exported,
             'minPhotos' => self::MIN_PHOTOS,
+            'measurement' => MeasurementView::make($o),
         ];
     }
 }

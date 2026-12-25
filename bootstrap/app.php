@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RejectBlocked;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\Staff2fa;
@@ -21,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [SecurityHeaders::class, SetLocale::class, HandleInertiaRequests::class]);
+        $middleware->web(append: [SecurityHeaders::class, SetLocale::class, RejectBlocked::class, HandleInertiaRequests::class]);
         // Model topilmasa (404) ham til o‘rnatilgan bo‘lsin
         $middleware->prependToPriorityList(SubstituteBindings::class, SetLocale::class);
         $middleware->alias(['role' => RoleMiddleware::class, 'staff2fa' => Staff2fa::class, 'webhook.ip' => WebhookIpAllowlist::class]);

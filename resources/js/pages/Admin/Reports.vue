@@ -5,7 +5,7 @@ import { trans } from 'laravel-vue-i18n';
 import AdminLayout from '@/components/AdminLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
 
-defineProps<{ rows: { id: number; seller: { id: number; name: string }; reporter: string; reason: string; note: string | null; date: string; open: boolean }[] }>();
+defineProps<{ rows: { id: number; seller: { id: number; name: string; user: number }; reporter: string; reason: string; note: string | null; date: string; open: boolean }[] }>();
 const done = (id: number) => router.post(`/admin/shikoyatlar/${id}/korildi`, {}, { preserveScroll: true });
 </script>
 
@@ -21,7 +21,10 @@ const done = (id: number) => router.post(`/admin/shikoyatlar/${id}/korildi`, {},
                 <span class="muted text-[13px]">{{ r.reporter }} · {{ r.date }}</span>
             </div>
             <p v-if="r.note">{{ r.note }}</p>
-            <button v-if="r.open" type="button" class="btn btn-s h-11 self-start" @click="done(r.id)">{{ trans('admin.reports.done') }}</button>
+            <div class="flex flex-wrap gap-2">
+                <button v-if="r.open" type="button" class="btn btn-s h-11" @click="done(r.id)">{{ trans('admin.reports.done') }}</button>
+                <Link :href="`/admin/foydalanuvchilar/${r.seller.user}`" class="btn btn-s h-11 no-underline">{{ trans('admin.reports.card') }}</Link>
+            </div>
         </article>
     </AdminLayout>
 </template>

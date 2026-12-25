@@ -1,18 +1,20 @@
 <script setup lang="ts">
 // Admin — nizolar: ochiq nizolar ro‘yxati, dalillar, qaror (to‘liq / qisman / chiqarish / asossiz), uzaytirish.
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
+import MeasurementCard from '@/components/order/MeasurementCard.vue';
 import { money, type Locale } from '@/lib/format';
 import { ask as askConfirm } from '@/lib/confirm';
+import type { Measurement } from '@/types/order';
 
 interface Row { id: number; number: string; status: string; hours: number; late: boolean; order: string; type: string; seller: string; frozen: number }
 interface FileRef { name: string; url: string; image: boolean }
 interface Detail {
-    id: number; number: string; stage: string; order: { number: string; type: string; total: number }; buyer: string; seller: string; openedAt: string;
+    id: number; number: string; stage: string; order: { id: number; number: string; type: string; total: number }; buyer: string; seller: string; openedAt: string;
     frozen: number; hours: number; extended: boolean; reasons: string[]; description: string; buyerFiles: FileRef[]; sellerReply: string | null; sellerFiles: FileRef[];
-    chat: { mine: boolean; name: string; day: string; text: string | null }[]; chatCount: number;
+    chat: { mine: boolean; name: string; day: string; text: string | null }[]; chatCount: number; measurement: Measurement | null;
 }
 const props = defineProps<{ rows: Row[]; frozenTotal: number; selected: Detail | null }>();
 const locale = computed(() => usePage().props.locale as Locale);
@@ -64,7 +66,7 @@ const DECISIONS = ['full_refund', 'partial', 'release', 'rejected'] as const;
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <h2 class="text-xl">{{ trans('dispute.admin.heading', { number: selected.number, stage: trans(`order.stage.${selected.stage}`) }) }}</h2>
-                            <p class="muted mt-1 text-[13.5px]">{{ selected.order.type }} #{{ selected.order.number }} · {{ money(selected.order.total, locale) }}</p>
+                            <p class="muted mt-1 text-[13.5px]"><Link :href="`/admin/buyurtmalar/${selected.order.id}`" class="font-semibold">{{ selected.order.type }} #{{ selected.order.number }}</Link> · {{ money(selected.order.total, locale) }}</p>
                             <p class="muted text-[13.5px]">{{ trans('dispute.admin.parties', { buyer: selected.buyer, seller: selected.seller, at: selected.openedAt }) }}</p>
                         </div>
                         <div class="rounded-btn bg-sand p-3 text-right">
@@ -88,6 +90,8 @@ const DECISIONS = ['full_refund', 'partial', 'release', 'rejected'] as const;
                         <div class="flex flex-wrap gap-2"><a v-for="f in selected.sellerFiles" :key="f.url" :href="f.url" target="_blank" class="text-[13px] font-semibold">{{ f.name }}</a></div>
                     </div>
                 </div>
+
+                <div v-if="selected.measurement" class="card p-[18px]"><MeasurementCard :m="selected.measurement" /></div>
 
                 <div v-if="selected.chat.length" class="card flex flex-col gap-2 p-[18px]">
                     <span class="sec">{{ trans('dispute.admin.chat', { n: String(selected.chat.length), total: String(selected.chatCount) }) }}</span>

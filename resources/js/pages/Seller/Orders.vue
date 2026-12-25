@@ -3,6 +3,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, onBeforeUnmount, ref } from 'vue';
+import MeasurementCard from '@/components/order/MeasurementCard.vue';
 import SellerLayout from '@/components/SellerLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
@@ -10,6 +11,7 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
 import { group, money, type Locale } from '@/lib/format';
 import { shrink } from '@/lib/image';
+import type { Measurement } from '@/types/order';
 
 interface Card {
     id: number;
@@ -41,6 +43,7 @@ interface Detail extends Card {
     canIcan: boolean;
     icanSent: boolean;
     minPhotos: number;
+    measurement: Measurement | null;
 }
 
 const props = defineProps<{ columns: { key: string; items: Card[] }[]; total: number; escrowTotal: number; selected: Detail | null }>();
@@ -188,6 +191,8 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
                         <p class="font-display text-[17px] font-extrabold" :class="selected.late ? 'text-danger' : 'text-warning'">{{ selected.due ?? '—' }}</p>
                     </div>
                 </div>
+
+                <MeasurementCard v-if="selected.measurement" :m="selected.measurement" class="border-t border-line-soft pt-4" />
 
                 <form v-if="selected.canRevise" class="flex flex-col gap-2 border-t border-line-soft pt-4" @submit.prevent="revise">
                     <b class="text-[15px]">{{ trans('seller.orders.revision_title') }}</b>

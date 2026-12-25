@@ -10,6 +10,7 @@ use App\Domain\Orders\OrderTransitionException;
 use App\Domain\Sellers\SellerNotifier;
 use App\Http\Presenters\OrderPage;
 use App\Models\DisputeEvent;
+use App\Models\MeasurementReport;
 use App\Models\Message;
 use App\Models\Offer;
 use App\Models\Order;
@@ -109,13 +110,14 @@ class OrderController extends Controller
         return $this->act($request, $order, fn () => $escrow->confirm($order, $stage, $request->user()), "order.done.confirmed_{$stage->code}");
     }
 
-    /** Buyurtma fayllari (bosqich dalillari, nizo fotolari) — faqat buyurtma ishtirokchilariga, maxfiy diskdan. */
+    /** Buyurtma fayllari (bosqich dalillari, o‘lchash dalolatnomasi, nizo fotolari) — faqat buyurtma ishtirokchilariga, maxfiy diskdan. */
     public function file(Request $request, Order $order, Media $media): StreamedResponse
     {
         $this->authorizeView($request, $order);
         $owner = $media->model;
         $belongs = match (true) {
             $owner instanceof StageEvidence => OrderStage::whereKey($owner->order_stage_id)->where('order_id', $order->id)->exists(),
+            $owner instanceof MeasurementReport => $owner->order_id === $order->id,
             $owner instanceof Message => $owner->order_id === $order->id,
             $owner instanceof Review => $owner->order_id === $order->id,
             $owner instanceof DisputeEvent => $order->disputes()->whereKey($owner->dispute_id)->exists(),

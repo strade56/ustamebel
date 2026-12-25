@@ -46,7 +46,7 @@ class AdminDisputes
             'id' => $d->id,
             'number' => $d->number,
             'stage' => $d->order_stage_id ? $d->stage->code : (string) $o->status_before_dispute,
-            'order' => ['number' => $o->number, 'type' => $o->request->furnitureType->localizedName(), 'total' => $o->total_tiyin],
+            'order' => ['id' => $o->id, 'number' => $o->number, 'type' => $o->request->furnitureType->localizedName(), 'total' => $o->total_tiyin],
             'buyer' => (string) $o->buyer->name,
             'seller' => $o->seller->brand_name,
             'openedAt' => Dates::moment($d->created_at->copy()->setTimezone(config('app.timezone'))),
@@ -64,6 +64,7 @@ class AdminDisputes
                 'day' => Dates::day($m->created_at->copy()->setTimezone(config('app.timezone'))),
                 'text' => $m->body ?? $m->caption,
             ]),
+            'measurement' => MeasurementView::make($o),
             'chatCount' => Message::where('order_id', $o->id)->count(),
         ];
     }

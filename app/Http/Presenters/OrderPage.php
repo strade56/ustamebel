@@ -67,6 +67,7 @@ class OrderPage
                 'experience' => $order->seller->experience_since ? now()->year - $order->seller->experience_since : null,
             ],
             'measurer' => $order->measurer?->name,
+            'measurement' => MeasurementView::make($order),
             'escrow' => [
                 'released' => (int) $released,
                 'escrow' => $escrow,

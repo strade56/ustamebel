@@ -24,7 +24,7 @@ class User extends Authenticatable
 
     protected function casts(): array
     {
-        return ['phone_verified_at' => 'datetime', 'totp_secret' => 'encrypted', 'totp_confirmed_at' => 'datetime', 'consent_at' => 'datetime'];
+        return ['phone_verified_at' => 'datetime', 'totp_secret' => 'encrypted', 'totp_confirmed_at' => 'datetime', 'consent_at' => 'datetime', 'blocked_at' => 'datetime'];
     }
 
     /** @return HasOne<Seller, $this> */

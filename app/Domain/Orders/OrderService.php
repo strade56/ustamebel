@@ -29,6 +29,10 @@ class OrderService
                 $fail('order.error.already_ordered');
             }
 
+            if (! $offer->seller->isVerified()) {
+                $fail('order.error.seller_unavailable'); // taklifdan keyin to‘xtatilgan usta
+            }
+
             // Xaridor ko‘rgan narx o‘zgargan bo‘lsa, yangi narxga jim rozi bo‘lib qolmasin (SEC-16)
             if ($expectedPrice !== null && $expectedPrice !== $offer->price_tiyin) {
                 $fail('order.error.price_changed');

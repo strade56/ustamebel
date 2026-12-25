@@ -28,6 +28,10 @@ class PhoneLogin
 
             return $user;
         });
+        if ($user->blocked_at) {
+            AuditLog::record('auth.blocked', $user);
+            throw ValidationException::withMessages(['code' => __('auth.blocked')]);
+        }
         $user->forceFill(['phone_verified_at' => $user->phone_verified_at ?? now()])->save();
 
         // Xodimlar (admin/moderator) uchun "eslab qolish" yo‘q: SMS-OTP yagona omil, 5 yillik cookie xavfli (SEC-02)
