@@ -1587,5 +1587,13 @@
     "admin.order.remeasure_ask": "Buyurtma qayta o‘lchashga qaytariladi. Davom etasizmi?",
     "admin.order.remeasure_done": "Qayta o‘lchash belgilandi",
     "notify.payment_reminder": "UstaMebel: #:number — “:stage” bosqichi to‘lovi kutilmoqda. To‘lovsiz ish boshlanmaydi: :url",
-    "notify.payment_overdue": "UstaMebel: #:number — xaridor “:stage” to‘lovini 5 kundan beri qilmadi. Bog‘laning: :url"
+    "notify.payment_overdue": "UstaMebel: #:number — xaridor “:stage” to‘lovini 5 kundan beri qilmadi. Bog‘laning: :url",
+    "track.checking": "To‘lov tekshirilmoqda",
+    "track.checking_sub": "To‘lov tizimining javobini kutyapmiz, odatda bir daqiqagacha. Qayta to‘lamang: sahifa o‘zi yangilanadi.",
+    "track.checking_slow": "To‘lov hali tasdiqlanmadi. Kartangizdan pul yechilgan bo‘lsa, qayta to‘lamang va biroz kuting. Yechilmagan bo‘lsa, qayta to‘lashingiz mumkin.",
+    "measurer.missing": "Yuborish uchun quyidagilar yetishmayapti:",
+    "measurer.missing_photo": "Foto: :name",
+    "measurer.missing_consent": "Xaridor roziligi belgisi",
+    "measurer.save_failed": "Internet yo‘q va dalolatnoma qurilmada saqlanmadi. Sahifani yopmang: internet qaytganda yana yuboring.",
+    "measurer.draft_restored": "Oldin kiritilganlar tiklandi. Yuborishdan oldin tekshiring."
 }

@@ -75,7 +75,12 @@ class OrderController extends Controller
     {
         $this->authorizeView($request, $order);
 
-        return Inertia::render('Orders/Show', ['order' => $page->build($order, $request->user())]);
+        return Inertia::render('Orders/Show', [
+            'order' => $page->build($order, $request->user()),
+            // Provayderdan qaytgan, lekin tasdig‘i (webhook) hali kelmagan to‘lov
+            'paying' => $order->buyer_id === $request->user()->id && $request->integer('tolov')
+                && $order->payments()->whereKey($request->integer('tolov'))->whereIn('status', ['created', 'pending'])->exists(),
+        ]);
     }
 
     public function approveEstimate(Request $request, Order $order, EscrowService $escrow): RedirectResponse

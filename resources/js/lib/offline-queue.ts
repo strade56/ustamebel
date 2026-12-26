@@ -61,9 +61,11 @@ export function idbStore(name = 'ustamebel-measurer'): QueueStore {
     const run = async <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
         const db = await open();
         return new Promise<T>((resolve, reject) => {
-            const req = fn(db.transaction('reports', mode).objectStore('reports'));
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error);
+            const tx = db.transaction('reports', mode);
+            const req = fn(tx.objectStore('reports'));
+            // Xotira to‘lganda xato commit paytida chiqadi: so‘rov emas, tranzaksiya tugashi kutiladi (UX-106)
+            tx.oncomplete = () => resolve(req.result);
+            tx.onabort = () => reject(tx.error);
         });
     };
 

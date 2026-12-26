@@ -9,6 +9,7 @@ import OtpInput from '@/components/ui/OtpInput.vue';
 import PhoneInput from '@/components/ui/PhoneInput.vue';
 import Select from '@/components/ui/Select.vue';
 import { useCountdown } from '@/lib/countdown';
+import { useDraft } from '@/lib/draft';
 import { shrink } from '@/lib/image';
 import { moneyRange, phone as formatPhone, type Locale } from '@/lib/format';
 
@@ -43,6 +44,11 @@ const form = useForm({
     photos: [] as File[],
     code: '',
 });
+
+const clearDraft = useDraft(`request:${user.value?.id ?? 'guest'}`, form, [
+    ...(props.typeId ? [] : (['furniture_type_id'] as const)), 'district_id', 'address', 'apartment', 'floor', 'lat', 'lng', 'preferred_date', 'preferred_slot',
+]);
+if (!props.dates.some((d) => d.value === form.preferred_date)) form.preferred_date = props.dates[0]?.value; // eskirgan kun
 
 // Joylashuv: brauzer geolokatsiyasi. shortcut: Yandex xarita va geokoder kaliti kelguncha statik xarita (ochiq savol 15)
 const locating = ref(false);
@@ -106,7 +112,7 @@ function sendCode() {
 }
 
 const submit = () =>
-    form.transform((d) => ({ ...d, phone: props.smsPhone ?? '' })).post('/sorov', { forceFormData: true, preserveScroll: true, onError: () => form.reset('code') });
+    form.transform((d) => ({ ...d, phone: props.smsPhone ?? '' })).post('/sorov', { forceFormData: true, preserveScroll: true, onSuccess: clearDraft, onError: () => form.reset('code') });
 const dow = (n: number) => trans(`date.dow_short.${n}`);
 </script>
 

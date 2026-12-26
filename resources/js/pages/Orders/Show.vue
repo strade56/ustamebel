@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Kuzatuv: Kuzatuv-mobil, Kuzatuv-desktop, Kuzatuv-nizo, Kuzatuv-yopilgan.
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage, usePoll } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppHeader from '@/components/AppHeader.vue';
 import CancelPanel from '@/components/order/CancelPanel.vue';
 import MeasurementCard from '@/components/order/MeasurementCard.vue';
@@ -19,7 +19,7 @@ import { group, money, type Locale } from '@/lib/format';
 import { currentStage, focusOf } from '@/lib/order';
 import type { OrderStage, OrderView } from '@/types/order';
 
-const props = defineProps<{ order: OrderView }>();
+const props = defineProps<{ order: OrderView; paying: boolean }>();
 
 const page = usePage();
 const locale = computed(() => page.props.locale as Locale);
@@ -30,7 +30,22 @@ const o = computed(() => props.order);
 const focus = computed(() => focusOf(o.value));
 const current = computed(() => currentStage(o.value.stages));
 const view = computed(() => (o.value.status === 'disputed' && o.value.dispute ? 'dispute' : o.value.status === 'closed' ? 'closed' : o.value.status === 'cancelled' ? 'cancelled' : 'track'));
-const acting = computed(() => focus.value.kind !== 'wait');
+
+// Provayderdan qaytdi, webhook kutilmoqda: 5 soniyada bir so‘raymiz. 2 daqiqadan keyin to‘lash tugmasi ogohlantirish bilan qaytadi (UX-112)
+const unpaid = computed(() => props.paying && focus.value.kind === 'pay');
+const slow = ref(false);
+const checking = computed(() => unpaid.value && !slow.value);
+const poll = usePoll(5000, { only: ['order', 'paying'] }, { autoStart: false });
+let slowTimer: ReturnType<typeof setTimeout> | undefined;
+onMounted(() => {
+    if (!unpaid.value) return;
+    poll.start();
+    slowTimer = setTimeout(() => (slow.value = true), 120_000);
+});
+watch(unpaid, (v) => !v && poll.stop());
+onBeforeUnmount(() => clearTimeout(slowTimer));
+
+const acting = computed(() => focus.value.kind !== 'wait' && !checking.value);
 
 const PROVIDER: Record<string, string> = { payme: 'Payme', click: 'Click', installment: 'payment.provider.installment' };
 const providerName = (p: string | null) => (p ? (p === 'installment' ? trans(PROVIDER[p]) : PROVIDER[p]) : '');
@@ -71,6 +86,7 @@ const horizontal = computed(() => stageItems(true));
 
 const head = computed(() => {
     const f = focus.value;
+    if (checking.value) return { title: trans('track.checking'), sub: trans('track.checking_sub'), desk: '' };
     const stage = current.value;
     const date = stage?.due ?? '';
     switch (f.kind) {
@@ -127,7 +143,8 @@ const nav = computed(() => [
                 <Link v-if="order.offersUrl" :href="order.offersUrl" class="btn btn-p self-start no-underline">{{ trans('track.other_offers') }}</Link>
             </section>
             <template v-else>
-                <section class="card flex flex-col gap-3.5 p-[18px]" :class="acting && 'border-warning-bar bg-warning-tint'">
+                <p v-if="unpaid && slow" role="alert" class="rounded-btn bg-warning-bg px-3.5 py-3 text-[13.5px] text-warning">{{ trans('track.checking_slow') }}</p>
+                <section class="card flex flex-col gap-3.5 p-[18px]" :role="checking ? 'status' : undefined" :class="acting && 'border-warning-bar bg-warning-tint'">
                     <div class="flex items-center justify-between">
                         <span class="bdg bg-info-bg text-info">{{ trans(`order.stage.${current?.code ?? 'closed'}`) }} · {{ position }}/7</span>
                         <span v-if="daysText" class="text-[13px] font-semibold" :class="order.isLate ? 'text-danger' : 'text-warning'">{{ daysText }}</span>
@@ -212,7 +229,7 @@ const nav = computed(() => [
                     <p class="muted text-[15px]">{{ trans('track.cancelled_sub') }}</p>
                     <Link v-if="order.offersUrl" :href="order.offersUrl" class="btn btn-p self-start no-underline">{{ trans('track.other_offers') }}</Link>
                 </section>
-                <section v-else class="card flex flex-col gap-5 p-7" :class="acting && 'border-warning-bar'">
+                <section v-else class="card flex flex-col gap-5 p-7" :role="checking ? 'status' : undefined" :class="acting && 'border-warning-bar'">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-col gap-1.5">
                             <span class="sec">{{ trans('track.step', { n: String(position), stage: trans(`order.stage.${current?.code ?? 'closed'}`) }) }}</span>
@@ -222,6 +239,7 @@ const nav = computed(() => [
                             <Icon name="clock" :size="14" />{{ trans('track.due_badge', { date: current.due }) }}<template v-if="order.daysLeft !== null"> · {{ trans('track.days_n', { n: String(order.daysLeft)}) }}</template>
                         </span>
                     </div>
+                    <p v-if="unpaid && slow" role="alert" class="rounded-btn bg-warning-bg px-3.5 py-3 text-[13.5px] text-warning">{{ trans('track.checking_slow') }}</p>
                     <OrderAction v-if="acting" :order="order" :focus="focus" desktop />
                     <p v-else class="muted text-[15px] leading-normal">{{ head.sub }}</p>
                 </section>

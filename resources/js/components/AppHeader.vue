@@ -22,7 +22,7 @@ const links = computed(() => [
 // Mobil (Bosh-mobil): bitta "O‘z" tugmasi — bosilganda keyingi tilga o‘tadi
 const idx = computed(() => Math.max(0, LOCALES.findIndex((l) => l.code === page.props.locale)));
 const next = computed(() => LOCALES[(idx.value + 1) % LOCALES.length]);
-const cycle = () => router.post(`/til/${next.value.code}`, {}, { preserveScroll: true });
+const cycle = () => router.post(`/til/${next.value.code}`, {}, { preserveScroll: true, preserveState: true });
 
 const open = ref(false);
 onUnmounted(router.on('navigate', () => (open.value = false)));

@@ -70,7 +70,7 @@ class PaymentController extends Controller
         }
 
         try {
-            $url = $gateways->for($payment->provider)->checkoutUrl($payment, route('orders.show', $order));
+            $url = $gateways->for($payment->provider)->checkoutUrl($payment, route('payments.return', [$order, $payment]));
         } catch (RuntimeException $e) {
             // Provayder sozlanmagan (masalan prodda muddatli to‘lov): 500 o‘rniga xabar, to‘lov bekor
             $payment->update(['status' => 'cancelled']);
@@ -80,6 +80,16 @@ class PaymentController extends Controller
         }
 
         return Inertia::location($url);
+    }
+
+    /** Provayderdan qaytish: webhook hali kelmagan bo‘lishi mumkin, buyurtma sahifasi “tekshirilmoqda” holatini ko‘rsatadi (UX-112). */
+    public function returned(Request $request, Order $order, Payment $payment): RedirectResponse
+    {
+        abort_unless($order->buyer_id === $request->user()->id, 404);
+
+        return $payment->status === 'failed'
+            ? to_route('payments.show', [$order, $payment->stage()->firstOrFail()->code])
+            : to_route('orders.show', [$order, 'tolov' => $payment->id]);
     }
 
     /** Sandbox: provayder sahifasi o‘rnida (faqat payments.sandbox yoqilganda). */

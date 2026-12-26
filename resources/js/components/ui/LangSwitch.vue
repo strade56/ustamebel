@@ -13,7 +13,7 @@ import { computed } from 'vue';
 
 
 const current = computed(() => usePage().props.locale as string);
-const pick = (code: string) => code !== current.value && router.post(`/til/${code}`, {}, { preserveScroll: true });
+const pick = (code: string) => code !== current.value && router.post(`/til/${code}`, {}, { preserveScroll: true, preserveState: true });
 </script>
 
 <template>

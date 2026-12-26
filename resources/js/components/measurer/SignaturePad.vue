@@ -43,7 +43,10 @@ function move(e: PointerEvent) {
         emit('change', true);
     }
 }
-const up = () => (drawing = false);
+function up() {
+    if (drawing && inked.value) emit('change', true); // qoralama har chiziqdan keyin saqlanadi
+    drawing = false;
+}
 
 function clear() {
     canvas.value!.getContext('2d')!.clearRect(0, 0, canvas.value!.width, canvas.value!.height);
@@ -51,12 +54,18 @@ function clear() {
     emit('change', false);
 }
 const toBlob = () => new Promise<Blob | null>((resolve) => canvas.value!.toBlob(resolve, 'image/png'));
+async function restore(blob: Blob) {
+    const img = await createImageBitmap(blob);
+    canvas.value?.getContext('2d')!.drawImage(img, 0, 0);
+    inked.value = true;
+    emit('change', true);
+}
 
 onMounted(() => {
     canvas.value!.width = 640;
     canvas.value!.height = 240;
 });
-defineExpose({ clear, toBlob });
+defineExpose({ clear, toBlob, restore });
 </script>
 
 <template>

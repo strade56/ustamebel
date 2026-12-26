@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // “Usta bo‘lish” arizasi: brend, STIR, hudud, mebel turlari. Hujjatlar keyin profil sahifasida yuklanadi.
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import Chip from '@/components/ui/Chip.vue';
+import { useDraft } from '@/lib/draft';
 
 interface Opt {
     value: number;
@@ -21,8 +22,9 @@ const form = useForm({
     areas: [] as number[],
     types: [] as number[],
 });
+const clearDraft = useDraft(`onboarding:${usePage().props.auth.user?.id}`, form, ['owner', 'brand_name', 'legal_type', 'stir', 'district_id', 'workshop_address', 'areas', 'types']);
 const toggle = (list: number[], id: number) => (list.includes(id) ? list.splice(list.indexOf(id), 1) : list.push(id));
-const submit = () => form.post('/usta-bolish');
+const submit = () => form.post('/usta-bolish', { onSuccess: clearDraft });
 </script>
 
 <template>

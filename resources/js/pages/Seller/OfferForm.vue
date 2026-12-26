@@ -8,6 +8,7 @@ import Button from '@/components/ui/Button.vue';
 import Icon from '@/components/ui/Icon.vue';
 import { group, km, money, moneyRange, type Locale, parseSom } from '@/lib/format';
 import { leftText, minutesLeft } from '@/lib/countdown';
+import { useDraft } from '@/lib/draft';
 import type { FeedItem } from './Feed.vue';
 
 const props = defineProps<{
@@ -32,6 +33,8 @@ const form = useForm({
     comment: '',
     portfolio_item_ids: props.portfolio.slice(0, 3).map((p) => p.id),
 });
+
+const clearDraft = useDraft(`offer:${usePage().props.auth.user?.id}:${props.request.id}`, form, ['price', 'duration_days', 'comment']);
 
 const priceText = computed({
     get: () => (form.price ? group(form.price * 100) : ''),
@@ -66,7 +69,7 @@ const discount = computed(() => props.quote.discount_bps / 100);
 const short = computed(() => props.balance < props.quote.price);
 // Servis xatosi (balans, yopilgan …) maydonga emas, "offer" kalitiga keladi
 const offerError = computed(() => (form.errors as Record<string, string | undefined>).offer);
-const submit = () => form.post(`/usta/sorovlar/${props.request.id}/taklif`, { preserveScroll: true });
+const submit = () => form.post(`/usta/sorovlar/${props.request.id}/taklif`, { preserveScroll: true, onSuccess: clearDraft });
 </script>
 
 <template>

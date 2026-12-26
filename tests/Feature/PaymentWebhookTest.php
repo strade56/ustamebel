@@ -176,6 +176,26 @@ describe('Payme Merchant API', function () {
     });
 });
 
+it('shows the payment as being checked after the return until the webhook decides', function () {
+    $p = startPayment('payme');
+    $back = "/buyurtma/{$this->order->id}/tolov-natija/{$p->id}";
+    $page = "/buyurtma/{$this->order->id}?tolov={$p->id}";
+    $this->actingAs($this->buyer);
+    $paying = fn (string $url) => $this->get($url)->assertOk()->viewData('page')['props']['paying'];
+
+    $this->get($back)->assertRedirect($page);
+    expect($paying($page))->toBeTrue()->and($paying("/buyurtma/{$this->order->id}"))->toBeFalse()->and($paying("/buyurtma/{$this->order->id}?tolov=999999"))->toBeFalse();
+
+    app(PaymentService::class)->fail($p, 'P-51', 'x');
+    expect($paying($page))->toBeFalse();
+    $this->get($back)->assertRedirect("/buyurtma/{$this->order->id}/tolov/advance");
+
+    app(EscrowService::class)->fund($paid = startPayment('payme'));
+    expect($paying("/buyurtma/{$this->order->id}?tolov={$paid->id}"))->toBeFalse();
+
+    $this->actingAs(User::firstWhere('phone', '998901234567'))->get($back)->assertNotFound();
+});
+
 describe('Click SHOP API', function () {
     it('verifies the signature, amount and order', function () {
         $p = startPayment('click');

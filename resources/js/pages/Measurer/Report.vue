@@ -2,7 +2,7 @@
 // Olchash-dalolatnoma: o‘lchamlar, devor sxemasi, 4 majburiy foto, xaridor imzosi. Internet yo‘q bo‘lsa navbatga tushadi.
 import { Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed, onBeforeUnmount, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import MeasurerLayout from '@/components/measurer/MeasurerLayout.vue';
 import SignaturePad from '@/components/measurer/SignaturePad.vue';
 import WallScheme from '@/components/measurer/WallScheme.vue';
@@ -30,7 +30,6 @@ const inked = ref(false);
 
 const n = (v: string) => Number.parseInt(v, 10) || 0;
 const skewed = computed(() => n(f.skew) >= props.skewWarn);
-const ready = computed(() => n(f.width) > 0 && n(f.height) > 0 && n(f.depth) > 0 && have.value === props.photos.length && inked.value && f.consent && f.signer.trim() !== '');
 
 const fields: { key: 'width' | 'height' | 'depth' | 'skew' | 'socket' | 'plinth'; label: string; warn?: boolean }[] = [
     { key: 'width', label: 'measurer.width' },
@@ -40,6 +39,67 @@ const fields: { key: 'width' | 'height' | 'depth' | 'skew' | 'socket' | 'plinth'
     { key: 'socket', label: 'measurer.socket' },
     { key: 'plinth', label: 'measurer.plinth' },
 ];
+// Tugma doim ochiq: bosilganda nima yetishmayotgani aytiladi (UX-106)
+const tried = ref(false);
+const missing = computed(() => [
+    ...fields.filter((x) => (['width', 'height', 'depth'].includes(x.key) ? n(f[x.key]) <= 0 : String(f[x.key]).trim() === '')).map((x) => trans(x.label)),
+    ...props.photos.filter((p) => !shots[p]).map((p) => trans('measurer.missing_photo', { name: trans(`measurer.photo.${p}`) })),
+    ...(inked.value ? [] : [trans('measurer.signature')]),
+    ...(f.signer.trim() ? [] : [trans('measurer.signer')]),
+    ...(f.consent ? [] : [trans('measurer.missing_consent')]),
+]);
+
+// Qoralama: orqaga yoki yangilashda o‘lchov, foto va imzo yo‘qolmasin (UX-105). Navbat bilan aralashmasligi uchun alohida baza
+const DRAFT_DAYS = 7;
+const drafts = idbStore('ustamebel-measurer-draft');
+const draftId = String(props.order.id);
+const restored = ref(false);
+let live = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
+async function saveDraft() {
+    const sig = inked.value ? await pad.value?.toBlob() : null;
+    if (!live) return;
+    const files = Object.fromEntries(Object.entries(shots).filter(([, v]) => v)) as Record<string, Blob>;
+    await drafts.put({ id: draftId, orderId: props.order.id, createdAt: Date.now(), fields: { form: JSON.stringify(f) }, files: sig ? { ...files, signature: sig } : files });
+}
+const touch = () => {
+    if (!live) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => void saveDraft().catch(() => undefined), 400);
+};
+async function dropDraft() {
+    live = false;
+    clearTimeout(timer);
+    await drafts.remove(draftId).catch(() => undefined);
+}
+onMounted(async () => {
+    try {
+        const all = await drafts.all();
+        // Xaridorning fotosi va imzosi qurilmada uzoq qolmasin
+        for (const d of all) if (d.createdAt < Date.now() - DRAFT_DAYS * 86_400_000 || (props.order.measured && d.id === draftId)) await drafts.remove(d.id);
+        const d = all.find((x) => x.id === draftId && x.createdAt >= Date.now() - DRAFT_DAYS * 86_400_000);
+        if (d && !props.order.measured) {
+            Object.assign(f, JSON.parse(d.fields.form));
+            for (const p of props.photos) if (d.files[p]) shots[p] = d.files[p] as File;
+            if (d.files.signature) await pad.value?.restore(d.files.signature);
+            restored.value = true;
+        }
+    } catch {
+        /* xotira yopiq: qoralamasiz ishlaydi */
+    }
+    live = !props.order.measured;
+});
+watch([f, shots], touch);
+onBeforeUnmount(() => {
+    if (!live) return;
+    clearTimeout(timer);
+    void saveDraft().catch(() => undefined);
+});
+const onInk = (v: boolean) => {
+    inked.value = v;
+    touch();
+};
+
 const pick = async (k: string, e: Event) => {
     const file = (e.target as HTMLInputElement).files?.[0];
     shots[k] = file ? await shrink(file) : null;
@@ -49,7 +109,8 @@ const state = ref<'idle' | 'sending' | 'queued' | 'error'>('idle');
 const error = ref('');
 
 async function submit() {
-    if (!ready.value) return;
+    tried.value = true;
+    if (missing.value.length) return;
     state.value = 'sending';
     const sig = await pad.value!.toBlob();
     const when = new Date();
@@ -64,14 +125,24 @@ async function submit() {
         files: { signature: sig!, ...Object.fromEntries(props.photos.map((p) => [`photos[${p}]`, shots[p] as File])) },
     };
     const r = navigator.onLine ? await httpSender(item) : { status: 'retry' as const };
-    if (r.status === 'sent') return void (location.href = '/olchovchi');
+    if (r.status === 'sent') {
+        await dropDraft();
+        return void (location.href = '/olchovchi');
+    }
     if (r.status === 'rejected') {
         error.value = r.message === '413' ? trans('error.413.text') : r.message;
         state.value = 'error';
         return;
     }
     // Internet yo‘q: qurilmada saqlanadi, tarmoq qaytganda o‘zi yuboriladi
-    await idbStore().put(item);
+    try {
+        await idbStore().put(item);
+    } catch {
+        error.value = trans('measurer.save_failed');
+        state.value = 'error';
+        return;
+    }
+    await dropDraft();
     window.dispatchEvent(new Event('ustamebel:queued'));
     state.value = 'queued';
 }
@@ -90,7 +161,8 @@ async function submit() {
             <a href="/olchovchi" class="btn btn-p">{{ trans('measurer.back_to_tasks') }}</a>
         </div>
 
-        <form v-else class="flex flex-col gap-3 px-4 pt-2 pb-10" @submit.prevent="submit">
+        <form v-else class="flex flex-col gap-3 px-4 pt-2 pb-10" novalidate @submit.prevent="submit">
+            <p v-if="restored" role="status" class="rounded-btn bg-accent-50 px-3.5 py-3 text-[13.5px] text-accent-ink">{{ trans('measurer.draft_restored') }}</p>
             <section class="card flex flex-col gap-3 p-[14px]">
                 <h2 class="text-[15px]">{{ trans('measurer.scheme') }}</h2>
                 <WallScheme :width="n(f.width)" :height="n(f.height)" :plinth="n(f.plinth)" :socket="n(f.socket)" />
@@ -130,7 +202,7 @@ async function submit() {
             </section>
 
             <section class="card flex flex-col gap-3 p-[14px]">
-                <SignaturePad ref="pad" @change="inked = $event" />
+                <SignaturePad ref="pad" @change="onInk" />
                 <label class="flex flex-col gap-1.5">
                     <span class="lbl">{{ trans('measurer.signer') }}</span>
                     <input v-model="f.signer" class="inp" maxlength="120" required />
@@ -141,7 +213,11 @@ async function submit() {
             </section>
 
             <p v-if="state === 'error'" role="alert" class="rounded-btn bg-danger-bg px-3.5 py-3 text-[13.5px] text-danger">{{ error }}</p>
-            <Button type="submit" block :disabled="!ready" :loading="state === 'sending'">{{ trans('measurer.submit') }}</Button>
+            <div v-if="tried && missing.length" role="alert" class="rounded-btn bg-danger-bg px-3.5 py-3 text-[13.5px] text-danger">
+                <b>{{ trans('measurer.missing') }}</b>
+                <ul class="mt-1 list-disc pl-5"><li v-for="m in missing" :key="m">{{ m }}</li></ul>
+            </div>
+            <Button type="submit" block :loading="state === 'sending'">{{ trans('measurer.submit') }}</Button>
             <p class="muted flex items-center justify-center gap-1.5 text-[12.5px]"><Icon name="offline" :size="14" />{{ trans('measurer.offline_note') }}</p>
         </form>
     </MeasurerLayout>

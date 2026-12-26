@@ -111,6 +111,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/tolov/sinov/{payment}', [PaymentController::class, 'sandboxComplete'])->name('payments.sandbox.complete');
     });
     Route::get('/buyurtma/{order}/tolov/{stage:code}', [PaymentController::class, 'show'])->scopeBindings()->name('payments.show');
+    Route::get('/buyurtma/{order}/tolov-natija/{payment}', [PaymentController::class, 'returned'])->scopeBindings()->name('payments.return');
     Route::get('/buyurtma/{order}/nizo', [DisputeController::class, 'create'])->name('disputes.create');
     Route::get('/tolov/sinov/{payment}', [PaymentController::class, 'sandbox'])->name('payments.sandbox');
 });
