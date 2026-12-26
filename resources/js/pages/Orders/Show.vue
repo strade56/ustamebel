@@ -177,7 +177,8 @@ const nav = computed(() => [
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <Link :href="`/buyurtma/${order.id}/chat`" class="btn btn-s h-11 no-underline"><Icon name="chat" :size="18" />{{ trans('track.write') }}</Link>
-                        <a :href="`tel:+${order.master.phone.replace(/\D/g, '')}`" class="btn btn-s h-11 no-underline"><Icon name="phone" :size="18" />{{ trans('track.call') }}</a>
+                        <a v-if="order.master.phone" :href="`tel:+${order.master.phone.replace(/\D/g, '')}`" class="btn btn-s h-11 no-underline"><Icon name="phone" :size="18" />{{ trans('track.call') }}</a>
+                        <span v-else class="muted self-center text-[12.5px] leading-tight">{{ trans('track.phone') }}: {{ trans('track.phone_locked') }}</span>
                     </div>
                 </section>
 
@@ -283,7 +284,7 @@ const nav = computed(() => [
                         <Badge kind="wood">{{ trans('trust.orders_n', { n: String(order.master.orders)}) }}</Badge>
                     </div>
                     <div class="flex flex-col gap-2 text-sm">
-                        <div class="flex justify-between"><span class="muted">{{ trans('track.phone') }}</span><b>{{ order.master.phone }}</b></div>
+                        <div class="flex justify-between gap-3"><span class="muted">{{ trans('track.phone') }}</span><b v-if="order.master.phone">{{ order.master.phone }}</b><span v-else class="text-right">{{ trans('track.phone_locked') }}</span></div>
                         <div v-if="order.measurer" class="flex justify-between"><span class="muted">{{ trans('track.measurer') }}</span><b>{{ order.measurer }}</b></div>
                     </div>
                 </section>

@@ -57,7 +57,7 @@ class UserAnonymize extends Command
             ServiceRequest::where('buyer_id', $user->id)->each(fn (ServiceRequest $r) => $r->update(['address' => '—', 'apartment' => null, 'floor' => null, 'lat' => null, 'lng' => null]));
             $user->forceFill([
                 'name' => 'O‘chirilgan foydalanuvchi', 'phone' => str_pad((string) $user->id, 12, '0', STR_PAD_LEFT),
-                'telegram_chat_id' => null, 'totp_secret' => null, 'totp_confirmed_at' => null, 'remember_token' => null,
+                'telegram_chat_id' => null, 'totp_secret' => null, 'totp_setup_code' => null, 'totp_confirmed_at' => null, 'remember_token' => null,
             ])->save();
             DB::table('sessions')->where('user_id', $user->id)->delete();
             AuditLog::record('user.anonymized', $user, ['meta' => ['via' => 'artisan']]);

@@ -47,9 +47,10 @@ class MasterProfileController extends Controller
             ->orderByDesc('rating_avg')->limit(3)->get();
 
         // Telefon ommaga ochiq emas (kirish raqami; platformadan chetga chiqmaslik uchun): faqat shu usta bilan
-        // bekor qilinmagan buyurtmasi bor xaridorga — buyurtma sahifasidagi qoida bilan bir xil.
+        // bekor qilinmagan va avansi to‘langan buyurtmasi bor xaridorga (COMP-13) — buyurtma sahifasidagi qoida bilan bir xil.
         $phone = $request->user() && Order::where('buyer_id', $request->user()->id)
-            ->where('seller_id', $seller->id)->where('status', '!=', 'cancelled')->exists()
+            ->where('seller_id', $seller->id)->where('status', '!=', 'cancelled')
+            ->whereHas('stages', fn ($q) => $q->where('code', 'advance')->whereNotNull('funded_at'))->exists()
             ? Phone::format($seller->user->phone) : null;
 
         $response = $this->responseTime($seller);
@@ -101,7 +102,8 @@ class MasterProfileController extends Controller
                 'caption' => $p->caption ?: ($p->furnitureType?->localizedName() ?? ''),
                 'typeId' => $p->furniture_type_id,
                 'type' => $p->furnitureType?->localizedName(),
-                'url' => $p->getFirstMediaUrl('photo') ?: null,
+                'url' => $p->photoUrl(),
+                'full' => $p->photoUrl('large'),
             ]),
             // 5 dan 1 gacha: har bahoga nechta sharh (faqat haqiqiy sharhlar)
             'distribution' => collect(range(5, 1))->map(fn (int $n) => ['stars' => $n, 'count' => $dist[$n] ?? 0])->all(),

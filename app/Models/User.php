@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -20,11 +21,20 @@ class User extends Authenticatable
 
     protected $fillable = ['name', 'phone', 'locale', 'phone_verified_at', 'telegram_chat_id'];
 
-    protected $hidden = ['remember_token', 'totp_secret'];
+    protected $hidden = ['remember_token', 'totp_secret', 'totp_setup_code'];
 
     protected function casts(): array
     {
-        return ['phone_verified_at' => 'datetime', 'totp_secret' => 'encrypted', 'totp_confirmed_at' => 'datetime', 'consent_at' => 'datetime', 'blocked_at' => 'datetime'];
+        return ['phone_verified_at' => 'datetime', 'totp_secret' => 'encrypted', 'totp_confirmed_at' => 'datetime', 'totp_setup_expires_at' => 'datetime', 'consent_at' => 'datetime', 'blocked_at' => 'datetime'];
+    }
+
+    /** Xodimga 2FA ni birinchi ulash uchun bir martalik kod (3 kun): SMS’ning o‘zi yetarli emas (NEW-003). */
+    public function issueTotpSetupCode(): string
+    {
+        $code = str_pad((string) random_int(0, 99_999_999), 8, '0', STR_PAD_LEFT);
+        $this->forceFill(['totp_setup_code' => Hash::make($code), 'totp_setup_expires_at' => now()->addDays(3)])->save();
+
+        return $code;
     }
 
     /** @return HasOne<Seller, $this> */

@@ -14,7 +14,7 @@ export interface MasterSummary {
     rating: number;
     reviews: number;
     orders: number;
-    photos?: { url?: string | null; caption: string }[];
+    photos?: { url?: string | null; full?: string | null; caption: string }[]; // full — kattalashtirish uchun
 }
 
 defineProps<{ master: MasterSummary; href?: string }>();
@@ -38,7 +38,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
         </div>
         <div v-if="master.photos?.length" class="grid grid-cols-3 gap-1.5">
             <div v-for="(p, i) in master.photos.slice(0, 3)" :key="i" class="ph aspect-square" :class="PH[i]">
-                <img v-if="p.url" :src="p.url" :alt="p.caption" class="size-full rounded-[10px] object-cover" />
+                <img v-if="p.url" :src="p.url" :alt="p.caption" loading="lazy" class="size-full rounded-[10px] object-cover" />
                 <template v-else>{{ p.caption }}</template>
             </div>
         </div>

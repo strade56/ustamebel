@@ -180,14 +180,20 @@ it('shows the rating distribution on the master profile', function () {
         ->where('distribution', [['stars' => 5, 'count' => 0], ['stars' => 4, 'count' => 1], ['stars' => 3, 'count' => 0], ['stars' => 2, 'count' => 0], ['stars' => 1, 'count' => 0]]));
 });
 
-it('shows the master phone only to a buyer who has an order with that master', function () {
+it('shows the master phone only to a buyer who has paid the advance to that master (COMP-13)', function () {
     $url = "/ustalar/{$this->seller->id}";
     $this->get($url)->assertInertia(fn ($p) => $p->where('phone', null));
 
     $stranger = User::firstWhere('phone', '998901112233');
     $this->actingAs($stranger)->get($url)->assertInertia(fn ($p) => $p->where('phone', null));
 
-    $this->actingAs($this->buyer)->get($url)->assertInertia(fn ($p) => $p->where('phone', fn ($v) => str_contains((string) $v, '90 123 45 67')));
+    $this->order->stage('advance')->update(['funded_at' => null]);
+    $this->actingAs($this->buyer)->get($url)->assertInertia(fn ($p) => $p->where('phone', null));
+    $this->get("/buyurtma/{$this->order->id}")->assertInertia(fn ($p) => $p->where('order.master.phone', null));
+
+    $this->order->stage('advance')->update(['funded_at' => now()]);
+    $this->get($url)->assertInertia(fn ($p) => $p->where('phone', fn ($v) => str_contains((string) $v, '90 123 45 67')));
+    $this->get("/buyurtma/{$this->order->id}")->assertInertia(fn ($p) => $p->where('order.master.phone', fn ($v) => str_contains((string) $v, '90 123 45 67')));
 
     DB::table('orders')->where('id', $this->order->id)->update(['status' => 'cancelled']);
     $this->actingAs($this->buyer)->get($url)->assertInertia(fn ($p) => $p->where('phone', null));
@@ -290,6 +296,7 @@ it('lets the master write warranty terms and shows them publicly', function () {
 });
 
 it('shows telegram and instagram only to buyers who have an order with the master', function () {
+    $this->order->stage('advance')->update(['funded_at' => now()]);
     $url = "/ustalar/{$this->seller->id}";
     $this->actingAs(User::find($this->seller->user_id));
     $this->put('/usta/profil/tarmoqlar', ['telegram_username' => '@akmal_mebel', 'instagram_username' => 'akmal.mebel'])->assertSessionHasNoErrors();

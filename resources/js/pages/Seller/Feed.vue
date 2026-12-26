@@ -119,6 +119,11 @@ const urgent = (i: FeedItem) => i.open && !i.myOffer && left(i) < 60;
             <Chip v-for="t in types" :key="t.id" :active="filters.types.includes(t.id)" @click="toggle('types', t.id)">{{ t.name }}</Chip>
         </div>
 
+        <!-- Desktopda bu havola yon panelda bor -->
+        <a v-if="!usePage().props.seller?.telegram" href="/usta/telegram/ulash" class="mx-4 mb-3 flex items-center gap-2.5 rounded-btn bg-accent-50 px-3.5 py-3 text-[13.5px] font-semibold text-accent-ink no-underline lg:hidden">
+            <Icon name="chat" :size="18" />{{ trans('feed.telegram_hint') }}
+        </a>
+
         <!-- Filtrlar: desktopda doim, mobilda "Filtr" bosilganda -->
         <div class="card flex-col gap-3 px-[18px] py-4 max-lg:mx-4 max-lg:mb-3" :class="showFilters ? 'flex' : 'hidden lg:flex'">
             <div class="flex flex-wrap items-center gap-2">

@@ -24,6 +24,7 @@ class UserReset2fa extends Command
         $user->forceFill(['totp_secret' => null, 'totp_confirmed_at' => null, 'totp_last_step' => null])->save();
         AuditLog::record('auth.2fa_reset', $user, ['meta' => ['via' => 'artisan']]);
         $this->info('2FA o‘chirildi');
+        $this->line('Qayta ulash kodi (3 kun, bir martalik), xodimga shaxsan bering: '.$user->issueTotpSetupCode());
 
         return self::SUCCESS;
     }

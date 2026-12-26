@@ -183,7 +183,8 @@ class ServiceRequestController extends Controller
                 // Taklifga biriktirilgan rasmlar; bo‘lmasa — portfolioning oxirgilari
                 $picked = $portfolio->whereIn('id', $o->portfolio_item_ids ?? [])->values();
                 $photos = ($picked->isNotEmpty() ? $picked : $portfolio->sortByDesc('id'))->take(3)->map(fn (PortfolioItem $i) => [
-                    'url' => $i->getFirstMediaUrl('photo') ?: null,
+                    'url' => $i->photoUrl(),
+                    'full' => $i->photoUrl('large'),
                     'caption' => $i->caption ?: ($i->furnitureType?->localizedName() ?? ''),
                 ])->values()->all();
                 // Portfoliosi yo‘q ustada — joy egalari (preview: "Ish")

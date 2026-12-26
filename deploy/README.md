@@ -8,7 +8,7 @@ Fayllar: `Dockerfile` (app/worker/scheduler uchun bitta tasvir), `nginx.conf`, `
 4. Birinchi marta (`docker compose -f deploy/docker-compose.prod.yml exec app ...`):
    - `php artisan migrate --force`
    - `php artisan db:seed --force` — faqat rollar, katalog va sozlamalar (prodda demo ma’lumot qo‘shilmaydi). Keyin qayta yurgizmang: admin o‘zgartirgan sozlama va tariflar boshlang‘ich qiymatga qaytadi.
-   - `php artisan user:grant-role 998XXXXXXXXX admin` — birinchi admin; moderator va o‘lchovchi (`measurer`) ham shunday.
+   - `php artisan user:grant-role 998XXXXXXXXX admin` — birinchi admin; moderator va o‘lchovchi (`measurer`) ham shunday. Admin va moderator uchun buyruq 8 xonali 2FA ulash kodini chiqaradi (3 kun, bir martalik): uni xodimga shaxsan bering. Muddati o‘tsa — `php artisan user:reset-2fa 998XXXXXXXXX`.
 5. Har yangilanishda: tasvirni qayta quring, `migrate --force`, keyin `exec worker php artisan queue:restart`.
 
 `worker` bo‘lmasa bildirishnomalar yuborilmaydi, `scheduler` bo‘lmasa taymerlar va eslatmalar ishlamaydi.

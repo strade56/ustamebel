@@ -19,7 +19,7 @@ const enlarge = async (url: string, caption: string) => {
 <template>
     <div v-if="photos?.length" class="grid grid-cols-3 gap-1.5">
         <template v-for="(p, i) in photos.slice(0, 3)" :key="i">
-            <button v-if="p.url" type="button" class="ph relative cursor-zoom-in overflow-hidden p-0" :class="[PH[i], ratio ?? 'aspect-[4/3]']" :aria-label="`${trans('master.zoom')}: ${p.caption}`" @click="enlarge(p.url, p.caption)">
+            <button v-if="p.url" type="button" class="ph relative cursor-zoom-in overflow-hidden p-0" :class="[PH[i], ratio ?? 'aspect-[4/3]']" :aria-label="`${trans('master.zoom')}: ${p.caption}`" @click="enlarge(p.full ?? p.url, p.caption)">
                 <img :src="p.url" :alt="p.caption" loading="lazy" class="size-full object-cover" />
                 <span v-if="i === 2 && more" class="absolute bottom-1.5 left-1.5 rounded-md bg-white/90 px-1.5 py-0.5">+{{ more }}</span>
             </button>

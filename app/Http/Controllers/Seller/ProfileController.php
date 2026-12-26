@@ -107,7 +107,7 @@ class ProfileController extends Controller
                 'id' => $p->id,
                 'caption' => $p->caption ?: collect([$p->furnitureType?->localizedName(), $p->district?->localizedName()])->filter()->join(', '),
                 'typeId' => $p->furniture_type_id,
-                'url' => $p->getFirstMediaUrl('photo') ?: null,
+                'url' => $p->photoUrl(),
             ]),
         ]);
     }

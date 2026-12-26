@@ -26,12 +26,17 @@ class UserGrantRole extends Command
 
             return self::FAILURE;
         }
-        DB::transaction(function () use ($phone, $role) {
+        $code = DB::transaction(function () use ($phone, $role) {
             $user = User::firstOrCreate(['phone' => $phone]);
             $user->assignRole($role);
             AuditLog::record('auth.role_granted', $user, ['meta' => ['role' => $role, 'via' => 'artisan']]);
+
+            return $role !== 'measurer' && ! $user->totp_confirmed_at ? $user->issueTotpSetupCode() : null;
         });
         $this->info("Rol berildi: $role");
+        if ($code) {
+            $this->line("2FA ulash kodi (3 kun, bir martalik), xodimga shaxsan bering: $code");
+        }
 
         return self::SUCCESS;
     }

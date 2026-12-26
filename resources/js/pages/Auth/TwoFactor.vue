@@ -5,7 +5,7 @@ import { trans } from 'laravel-vue-i18n';
 import Logo from '@/components/ui/Logo.vue';
 
 defineProps<{ setup: boolean; secret: string | null; uri: string | null }>();
-const form = useForm({ code: '' });
+const form = useForm({ code: '', setup_code: '' });
 const submit = () => form.post('/2fa', { onError: () => form.reset('code') });
 </script>
 
@@ -16,6 +16,12 @@ const submit = () => form.post('/2fa', { onError: () => form.reset('code') });
         <form class="card flex flex-col gap-4 p-6" @submit.prevent="submit">
             <h1 class="text-[24px]">{{ trans(setup ? 'twofa.setup_title' : 'twofa.title') }}</h1>
             <template v-if="setup">
+                <label class="flex flex-col gap-1.5">
+                    <span class="lbl">{{ trans('twofa.setup_code') }}</span>
+                    <input v-model="form.setup_code" class="inp" inputmode="numeric" autocomplete="off" maxlength="8" required :aria-invalid="!!form.errors.setup_code" />
+                    <span v-if="form.errors.setup_code" class="text-[12.5px] text-danger" role="alert">{{ form.errors.setup_code }}</span>
+                    <span v-else class="muted text-[12.5px]">{{ trans('twofa.setup_code_hint') }}</span>
+                </label>
                 <p class="muted text-[14px]">{{ trans('twofa.setup_hint') }}</p>
                 <code class="block rounded-btn bg-sand-100 p-3 text-[15px] font-semibold tracking-wider break-all select-all">{{ secret }}</code>
                 <a v-if="uri" :href="uri" class="text-[13px] text-accent underline">{{ trans('twofa.open_app') }}</a>

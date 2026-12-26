@@ -63,7 +63,8 @@ class OrderPage
             'durationDays' => $order->closed_at ? (int) $order->created_at->startOfDay()->diffInDays($order->closed_at->copy()->startOfDay()) : null,
             'master' => [
                 ...$order->seller->summary(),
-                'phone' => Phone::format($order->seller->user->phone),
+                // Avansdan oldin yopiq: kelishuv platformadan tashqariga chiqmasin (COMP-13)
+                'phone' => $stages['advance']->funded_at ? Phone::format($order->seller->user->phone) : null,
                 'experience' => $order->seller->experience_since ? now()->year - $order->seller->experience_since : null,
             ],
             'measurer' => $order->measurer?->name,

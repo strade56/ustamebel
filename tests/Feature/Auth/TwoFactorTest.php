@@ -28,8 +28,12 @@ it('enrols TOTP on first use, then asks for a fresh code each session and reject
     $secret = session('totp_pending');
     expect($secret)->toBeString();
 
-    $this->post('/2fa', ['code' => '000000'])->assertSessionHasErrors('code');
-    $this->post('/2fa', ['code' => Totp::code($secret, Totp::step())])->assertRedirect('/admin');
+    // Birinchi ulash: SMS’dan tashqari admin bergan bir martalik kod ham kerak (NEW-003)
+    $setup = $this->mod->issueTotpSetupCode();
+    $totp = Totp::code($secret, Totp::step());
+    $this->post('/2fa', ['code' => '000000', 'setup_code' => $setup])->assertSessionHasErrors('code');
+    $this->post('/2fa', ['code' => $totp, 'setup_code' => $setup])->assertRedirect('/admin');
+    expect($this->mod->refresh()->totp_setup_code)->toBeNull();
     expect($this->mod->refresh()->totp_confirmed_at)->not->toBeNull()->and($this->mod->totp_secret)->toBe($secret);
     $this->get('/admin/tekshirish')->assertOk();
 
@@ -40,10 +44,22 @@ it('enrols TOTP on first use, then asks for a fresh code each session and reject
     $this->post('/2fa', ['code' => Totp::code($secret, Totp::step() + 1)])->assertRedirect('/admin/tekshirish'); // kirishdan oldingi manzilga qaytadi
 });
 
+it('refuses a missing, wrong or expired setup code', function () {
+    $setup = $this->mod->issueTotpSetupCode();
+    $this->actingAs($this->mod)->get('/2fa')->assertOk();
+    $try = fn (?string $code) => $this->post('/2fa', ['code' => Totp::code(session('totp_pending'), Totp::step()), 'setup_code' => $code])->assertSessionHasErrors('setup_code');
+
+    $try(null);
+    $try($setup === '00000000' ? '11111111' : '00000000');
+    $this->travel(4)->days();
+    $try($setup);
+    expect($this->mod->refresh()->totp_confirmed_at)->toBeNull();
+});
+
 it('resets 2FA from the console', function () {
     $this->mod->forceFill(['totp_secret' => Totp::secret(), 'totp_confirmed_at' => now()])->save();
     $this->artisan('user:reset-2fa', ['phone' => '998901112233'])->assertSuccessful();
-    expect($this->mod->refresh()->totp_confirmed_at)->toBeNull()->and($this->mod->totp_secret)->toBeNull();
+    expect($this->mod->refresh()->totp_confirmed_at)->toBeNull()->and($this->mod->totp_secret)->toBeNull()->and($this->mod->totp_setup_code)->not->toBeNull();
 });
 
 it('does not treat staff as moderator on order pages until 2FA passes (NEW-001)', function () {

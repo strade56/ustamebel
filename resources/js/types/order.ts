@@ -76,7 +76,7 @@ export interface OrderView {
     warrantyUntil: string | null;
     closedAt: string | null;
     durationDays: number | null;
-    master: MasterSummary & { phone: string; experience: number | null };
+    master: MasterSummary & { phone: string | null; experience: number | null };
     measurer: string | null;
     measurement: Measurement | null;
     cancel: OrderCancel | null;

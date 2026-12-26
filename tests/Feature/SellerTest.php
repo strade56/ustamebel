@@ -6,6 +6,8 @@ use App\Domain\Offers\LeadPricing;
 use App\Domain\Offers\OfferService;
 use App\Domain\Offers\SubscriptionService;
 use App\Domain\Orders\OrderNotifier;
+use App\Domain\Orders\OrderService;
+use App\Jobs\DeliverMessage;
 use App\Jobs\NotifySellersOfRequest;
 use App\Jobs\SendOrderNotification;
 use App\Models\AuditLog;
@@ -21,6 +23,7 @@ use App\Models\Seller;
 use App\Models\SellerDocument;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Services\Sms\SmsSender;
 use App\Services\Telegram\LogTelegramNotifier;
 use App\Services\Telegram\TelegramNotifier;
 use App\Support\Money;
@@ -392,6 +395,53 @@ describe('telegram and timer', function () {
         expect(collect($this->telegram->sent)->pluck('chat')->sort()->values()->all())->toBe(['111', '222'])
             ->and(collect($this->telegram->sent)->firstWhere('chat', '222')['text'])->toContain('alohida murojaat')
             ->and(collect($this->telegram->sent)->firstWhere('chat', '111')['text'])->not->toContain('alohida murojaat');
+    });
+
+    it('texts the invited master who has no Telegram, and lists it in the cabinet (COMP-102)', function () {
+        $sms = Mockery::spy(SmsSender::class);
+        app()->instance(SmsSender::class, $sms);
+        $req = openRequest();
+        NotifySellersOfRequest::dispatchSync($req->id);
+        $sms->shouldNotHaveReceived('send'); // umumiy lenta uchun SMS yo‘q
+
+        $req->update(['invited_seller_id' => $this->akmal->id]);
+        NotifySellersOfRequest::dispatchSync($req->id);
+        $sms->shouldHaveReceived('send')->once()->withArgs(fn (string $to, string $text) => $to === $this->akmal->user->phone && str_contains($text, "/usta/sorovlar/{$req->id}/taklif"));
+        expect($this->akmal->notices()->where('kind', 'invited_request')->count())->toBe(1);
+    });
+
+    it('retries each message on its own, so a broken Telegram does not lose the SMS (ARCH-08)', function () {
+        $this->app->bind(TelegramNotifier::class, fn () => new class implements TelegramNotifier
+        {
+            public function send(string $chatId, string $text): void
+            {
+                throw new RuntimeException('telegram');
+            }
+        });
+        $sms = Mockery::spy(SmsSender::class);
+        app()->instance(SmsSender::class, $sms);
+        $this->akmal->user->update(['telegram_chat_id' => '111']);
+        $offer = Offer::where('status', 'sent')->firstOrFail();
+        $order = app(OrderService::class)->select($offer, $offer->request->buyer);
+
+        SendOrderNotification::dispatchSync($this->akmal->user_id, $order->id, 'late', [], true);
+        $sms->shouldHaveReceived('send')->once();
+
+        $job = new DeliverMessage('telegram', '111', 'x');
+        expect($job->tries)->toBe(3)->and(fn () => app()->call([$job, 'handle']))->toThrow(RuntimeException::class);
+    });
+
+    it('serves small portfolio copies and keeps the original as a fallback (UX-114)', function () {
+        Storage::fake('public');
+        $this->actingAs($this->akmal->user)->post('/usta/portfolio', ['photo' => UploadedFile::fake()->image('ish.jpg', 2000, 1500)])->assertSessionHasNoErrors();
+        $item = $this->akmal->portfolio()->latest('id')->firstOrFail();
+        $media = $item->getFirstMedia('photo');
+
+        expect(getimagesize($media->getPath('thumb'))[0])->toBe(400)
+            ->and(getimagesize($media->getPath('large'))[0])->toBe(1200)
+            ->and($item->photoUrl())->toEndWith('-thumb.webp');
+        $media->update(['generated_conversions' => []]);
+        expect($item->fresh()->photoUrl())->toBe($media->getUrl());
     });
 
     it('skips the general feed telegram when the seller switched it off, but still sends a direct invitation', function () {

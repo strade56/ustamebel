@@ -107,6 +107,7 @@ const send = async () => {
                 <span class="muted truncate text-[12.5px]">{{ trans('chat.order_line', { number: order.number, type: order.type }) }}</span>
             </div>
         </header>
+        <p class="flex items-start gap-2 bg-accent-50 px-4 py-2.5 text-[12.5px] leading-snug text-accent-ink"><Icon name="shield" :size="16" class="shrink-0" />{{ trans('chat.safety') }}</p>
 
         <div ref="box" class="flex flex-1 flex-col gap-2 overflow-y-auto bg-sand-100 px-4 py-4" aria-live="polite">
             <p v-if="!list.length && !estimate" class="muted m-auto text-center text-sm">{{ trans('chat.empty') }}</p>

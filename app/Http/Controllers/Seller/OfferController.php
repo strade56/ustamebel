@@ -43,7 +43,7 @@ class OfferController extends Controller
             'portfolio' => $seller->portfolio()->with('media', 'furnitureType')->latest('id')->get()->map(fn (PortfolioItem $p) => [
                 'id' => $p->id,
                 'caption' => $p->caption ?? $p->furnitureType?->localizedName() ?? '',
-                'url' => $p->getFirstMediaUrl('photo') ?: null,
+                'url' => $p->photoUrl(),
             ]),
             'quote' => [...$quote, 'plan' => $seller->plan()->code],
             'balance' => $ledger->balance(Ledger::leadWallet($seller->id)),

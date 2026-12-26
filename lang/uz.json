@@ -1165,7 +1165,7 @@
     "contacts.request": "so‘rov ustaga ham boradi, takliflarni shu yerda solishtirasiz",
     "contacts.telegram": "Telegram",
     "contacts.instagram": "Instagram",
-    "contacts.locked": "Telefon va ijtimoiy tarmoqlar usta bilan buyurtma rasmiylashtirilgandan keyin ochiladi.",
+    "contacts.locked": "Telefon va ijtimoiy tarmoqlar buyurtma avansi to‘langandan keyin ochiladi.",
     "contacts.hint": "Telegram va Instagram faqat siz bilan buyurtmasi bor xaridorga ko‘rinadi (telefon kabi). Bo‘sh qoldirsangiz, ko‘rsatilmaydi.",
     "master.zoom": "Rasmni kattalashtirish",
     "master.close": "Yopish",
@@ -1595,5 +1595,13 @@
     "measurer.missing_photo": "Foto: :name",
     "measurer.missing_consent": "Xaridor roziligi belgisi",
     "measurer.save_failed": "Internet yo‘q va dalolatnoma qurilmada saqlanmadi. Sahifani yopmang: internet qaytganda yana yuboring.",
-    "measurer.draft_restored": "Oldin kiritilganlar tiklandi. Yuborishdan oldin tekshiring."
+    "measurer.draft_restored": "Oldin kiritilganlar tiklandi. Yuborishdan oldin tekshiring.",
+    "sms.invited_request": "UstaMebel: xaridor aynan sizga so‘rov yubordi (#:number). Taklif bering: :url",
+    "sellernotice.invited_request": "Xaridor aynan sizga so‘rov yubordi: :number. Uni so‘rovlar bo‘limida ko‘ring.",
+    "feed.telegram_hint": "Yangi so‘rovlardan darhol xabar olish uchun Telegramni ulang",
+    "track.phone_locked": "Avans to‘langandan keyin ochiladi",
+    "chat.safety": "To‘lovni faqat UstaMebel orqali qiling. Chetda to‘langan pul escrow bilan himoyalanmaydi.",
+    "twofa.setup_code": "Bir martalik ulash kodi",
+    "twofa.setup_code_hint": "8 xonali kodni administrator beradi. U 3 kun amal qiladi.",
+    "twofa.setup_code_invalid": "Kod noto‘g‘ri yoki muddati o‘tgan. Administratordan yangisini so‘rang."
 }

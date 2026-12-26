@@ -33,7 +33,7 @@ const props = defineProps<{
     similar: MasterSummary[];
     distribution: { stars: number; count: number }[];
     master: MasterSummary & { since: number | null; warranty: number; areas: string[]; types: string[] };
-    portfolio: { id: number; caption: string; typeId: number | null; type: string | null; url: string | null }[];
+    portfolio: { id: number; caption: string; typeId: number | null; type: string | null; url: string | null; full: string | null }[];
     reviews: { id: number; rating: number; body: string | null; tags: string[]; author: string | null; date: string; photos: string[]; reply: string | null }[];
 }>();
 const total = computed(() => props.distribution.reduce((a, d) => a + d.count, 0));
@@ -294,7 +294,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
             </div>
             <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <figure v-for="(p, i) in works" :key="p.id" class="flex flex-col gap-1.5">
-                    <component :is="p.url ? 'button' : 'div'" :type="p.url ? 'button' : undefined" class="ph aspect-square" :class="[PH[i % 3], p.url && 'cursor-zoom-in']" :aria-label="p.url ? trans('master.zoom') : undefined" @click="p.url && (zoom = { url: p.url, caption: p.caption })">
+                    <component :is="p.url ? 'button' : 'div'" :type="p.url ? 'button' : undefined" class="ph aspect-square" :class="[PH[i % 3], p.url && 'cursor-zoom-in']" :aria-label="p.url ? trans('master.zoom') : undefined" @click="p.url && (zoom = { url: p.full ?? p.url, caption: p.caption })">
                         <img v-if="p.url" :src="p.url" :alt="p.caption" loading="lazy" class="size-full rounded-[10px] object-cover" />
                         <template v-else>{{ p.caption }}</template>
                     </component>

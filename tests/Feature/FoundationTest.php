@@ -38,7 +38,7 @@ it('seeds only reference data in production and opens the first admin from the c
 
     $this->artisan('user:grant-role', ['phone' => '998900000001', 'role' => 'seller'])->assertFailed();
     $this->artisan('user:grant-role', ['phone' => '12', 'role' => 'admin'])->assertFailed();
-    $this->artisan('user:grant-role', ['phone' => '998900000001', 'role' => 'admin'])->assertSuccessful();
+    $this->artisan('user:grant-role', ['phone' => '998900000001', 'role' => 'admin'])->expectsOutputToContain('2FA ulash kodi')->assertSuccessful();
     expect(User::sole()->hasRole('admin'))->toBeTrue()->and(AuditLog::where('event', 'auth.role_granted')->count())->toBe(1);
 });
 
