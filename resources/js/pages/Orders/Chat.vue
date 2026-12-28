@@ -76,6 +76,10 @@ const pick = async (e: Event) => {
     const file = (e.target as HTMLInputElement).files?.[0];
     photo.value = file ? await shrink(file) : null;
 };
+const clearPhoto = () => {
+    photo.value = null;
+    if (fileInput.value) fileInput.value.value = '';
+};
 const send = async () => {
     if (sending.value || (!text.value.trim() && !photo.value)) return;
     sending.value = true;
@@ -88,8 +92,7 @@ const send = async () => {
         if (!r.ok) throw new Error(String(r.status));
         merge([(await r.json()).message]);
         text.value = '';
-        photo.value = null;
-        if (fileInput.value) fileInput.value.value = '';
+        clearPhoto();
     } catch {
         error.value = trans('chat.failed');
     } finally {
@@ -140,7 +143,7 @@ const send = async () => {
 
         <form class="flex flex-col gap-1.5 border-t border-line bg-white px-3 py-2.5" @submit.prevent="send">
             <p v-if="error" role="alert" class="text-[13px] text-danger">{{ error }}</p>
-            <p v-if="photo" class="muted flex items-center gap-1.5 text-[12.5px]"><Icon name="camera" :size="16" />{{ photo.name }}</p>
+            <p v-if="photo" class="muted flex items-center gap-1.5 text-[12.5px]"><Icon name="camera" :size="16" /><span class="min-w-0 truncate">{{ photo.name }}</span><button type="button" class="ib border-0" :aria-label="trans('chat.photo_remove')" @click="clearPhoto"><Icon name="close" :size="16" /></button></p>
             <div class="flex items-end gap-2">
                 <button type="button" class="ib" :aria-label="trans('chat.attach')" @click="fileInput?.click()"><Icon name="camera" /></button>
                 <input ref="fileInput" type="file" accept="image/*" class="hidden" :aria-label="trans('chat.attach')" @change="pick" />

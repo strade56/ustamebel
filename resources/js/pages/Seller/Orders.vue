@@ -254,7 +254,17 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
                 <form v-if="selected.canSubmit" class="flex flex-col gap-3 border-t border-line-soft pt-4" @submit.prevent="submit">
                     <b class="text-[15px]">{{ trans('seller.orders.close_stage') }}</b>
                     <div class="grid grid-cols-4 gap-1.5">
-                        <img v-for="(src, i) in previews" :key="src" :src="src" :alt="trans('seller.orders.photo_n', { n: String(i + 1) })" class="aspect-square w-full rounded-[10px] object-cover" />
+                        <div v-for="(src, i) in previews" :key="src" class="relative aspect-square">
+                            <img :src="src" :alt="trans('seller.orders.photo_n', { n: String(i + 1) })" class="size-full rounded-[10px] object-cover" />
+                            <button
+                                type="button"
+                                class="absolute top-1 right-1 flex size-7 items-center justify-center rounded-full bg-white/90 text-ink after:absolute after:-inset-2 after:content-['']"
+                                :aria-label="trans('request.photo_remove', { n: String(i + 1) })"
+                                @click="form.photos = form.photos.filter((_, k) => k !== i)"
+                            >
+                                <Icon name="close" :size="14" />
+                            </button>
+                        </div>
                         <label class="flex aspect-square cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[10px] border-[1.5px] border-dashed border-dash bg-sand-100 text-[11px] font-semibold text-walnut">
                             <Icon name="camera" :size="20" />{{ trans('seller.orders.photo') }}
                             <input type="file" accept="image/*" multiple class="sr-only" @change="pickPhotos" />

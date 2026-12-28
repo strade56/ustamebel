@@ -127,13 +127,16 @@ class EscrowService
     }
 
     /** Xaridor yangi narxni qabul qildi: qolgan summa avvalgi nisbatda ishlab chiqarish va o‘rnatishga bo‘linadi. */
-    public function acceptRevision(Order $order, User $buyer): void
+    public function acceptRevision(Order $order, User $buyer, ?int $expected = null): void
     {
-        DB::transaction(function () use ($order, $buyer) {
+        DB::transaction(function () use ($order, $buyer, $expected) {
             $order = $this->lock($order);
             $this->ensure($order, $buyer, 'estimate_approval', $order->proposed_total_tiyin !== null && $this->canRevise($order), 'estimate.revision_accept');
 
             $new = (int) $order->proposed_total_tiyin;
+            if ($expected !== null && $expected !== $new) { // xaridor ko‘rgan narx shu orada o‘zgargan (SEC-106)
+                throw new OrderTransitionException('order.error.price_changed', $order->status, 'estimate.revision_accept');
+            }
             $rest = $new - (int) $order->stage('advance')->amount_tiyin;
             /** @var array{int, int, int} $split */
             $split = $order->split_bps;

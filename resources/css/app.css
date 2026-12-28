@@ -10,7 +10,9 @@
 @theme {
     --color-wood-frame: #8E6440;
     --color-logo-handle: #D9A66B;
-    --color-payme: #00A1E0;
+    --color-payme: #007DB0;         /* oq matn bilan 4,6:1 (brend rangi #00A1E0 2,9:1 edi) */
+    --color-success: #26704A;       /* nishon matni 5,2:1 */
+    --color-field: #8A7D6B;         /* maydon chegarasi, oqda 4:1 */
     --color-click: #0F4C81;
     --color-danger-line: #E8B4AF;   /* danger tugma va nizo kartasi chegarasi */
     --color-danger-tint: #FFF8F7;   /* nizo kartasi foni */
@@ -65,6 +67,10 @@
     :focus-visible {
         @apply outline-2 outline-offset-2 outline-accent;
     }
+    /* Yashil va qora kartada yashil halqa ko‘rinmaydi (UX-118) */
+    .on-dark :focus-visible {
+        @apply outline-white;
+    }
 }
 
 /* Preview’dagi umumiy klasslar (.btn, .bdg, .card …) — 1:1 nusxa */
@@ -88,8 +94,8 @@
     .card { @apply rounded-card border border-line bg-white; }
     .muted { @apply text-ink-muted; }
     .lbl { @apply text-[13px] leading-[1.3] font-semibold text-ink-label; }
-    .inp { @apply box-border h-12 w-full rounded-btn border border-line-strong bg-white px-3.5 text-base font-medium text-ink focus:border-accent focus:outline-2 focus:-outline-offset-1 focus:outline-accent; }
-    .sec { @apply text-xs leading-none font-bold tracking-[.08em] text-oak uppercase; }
+    .inp { @apply box-border h-12 w-full rounded-btn border border-field bg-white px-3.5 text-base font-medium text-ink focus:border-accent focus:outline-2 focus:-outline-offset-1 focus:outline-accent; }
+    .sec { @apply text-xs leading-none font-bold tracking-[.08em] text-walnut uppercase; }
 
     .chip { @apply inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-white px-3.5 text-sm font-semibold whitespace-nowrap text-ink; }
     .chip-on { @apply border-accent bg-accent text-white; }

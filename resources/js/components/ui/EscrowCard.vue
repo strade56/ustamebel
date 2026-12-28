@@ -16,7 +16,7 @@ const pct = (v: number) => (props.breakdown && props.breakdown.total > 0 ? (v / 
 </script>
 
 <template>
-    <section class="card flex flex-col gap-3.5 border-accent bg-accent p-[18px] text-white" :aria-label="trans('trust.protected')">
+    <section class="on-dark card flex flex-col gap-3.5 border-accent bg-accent p-[18px] text-white" :aria-label="trans('trust.protected')">
         <div class="flex items-center justify-between">
             <span class="inline-flex items-center gap-2 text-sm font-semibold"><Icon name="shield" />{{ breakdown ? trans('trust.protected') : trans('escrow.in_escrow') }}</span>
             <a v-if="helpHref" :href="helpHref" class="text-[13px] text-accent-ondark hover:text-white">{{ trans('escrow.how_it_works') }}</a>

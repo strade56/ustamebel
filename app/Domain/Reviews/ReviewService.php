@@ -18,7 +18,7 @@ class ReviewService
     public function __construct(private OrderNotifier $notifier) {}
 
     /**
-     * @param  array{rating: int, quality: int, deadline: int, communication: int, cleanliness: int, tags?: ?array<int, string>, body?: ?string, anonymous?: bool}  $data
+     * @param  array{rating: int, quality?: ?int, deadline?: ?int, communication?: ?int, cleanliness?: ?int, tags?: ?array<int, string>, body?: ?string, anonymous?: bool}  $data
      * @param  list<UploadedFile>  $photos
      */
     public function create(Order $order, User $buyer, array $data, array $photos = []): Review

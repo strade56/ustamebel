@@ -16,6 +16,7 @@ use App\Models\SellerQuestion;
 use App\Models\SellerReport;
 use App\Models\UserNotice;
 use App\Support\ImageScrub;
+use App\Support\NoLink;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -120,7 +121,7 @@ class ProfileController extends Controller
     {
         $seller = FeedController::seller($request);
         $seller->update($request->validate([
-            'brand_name' => ['required', 'string', 'max:80'],
+            'brand_name' => ['required', 'string', 'max:80', NoLink::RULE],
             'workshop_address' => ['nullable', 'string', 'max:255'],
             'experience_since' => ['nullable', 'integer', 'between:1980,'.now()->year],
             'warranty_months' => ['required', 'integer', 'between:0,120'],

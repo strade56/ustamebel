@@ -97,7 +97,7 @@ class OrderController extends Controller
 
     public function acceptRevision(Request $request, Order $order, EscrowService $escrow): RedirectResponse
     {
-        return $this->act($request, $order, fn () => $escrow->acceptRevision($order, $request->user()), 'order.done.revision_accepted');
+        return $this->act($request, $order, fn () => $escrow->acceptRevision($order, $request->user(), $request->integer('price') ?: null), 'order.done.revision_accepted');
     }
 
     public function declineRevision(Request $request, Order $order, EscrowService $escrow): RedirectResponse

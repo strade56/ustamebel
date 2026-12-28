@@ -79,7 +79,6 @@ function toggle(key: 'districts' | 'types', id: number) {
     if (cur.includes(id) && cur.length === 1) return; // kamida bittasi qolsin
     apply({ [key]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
 }
-const next = (list: string[], cur: string) => list[(list.indexOf(cur) + 1) % list.length];
 
 const place = (i: FeedItem) => (i.distanceKm === null ? i.place : `${i.place} · ${trans('feed.km', { n: km(i.distanceKm) })}`);
 const left = (i: FeedItem) => minutesLeft(i.closesAt, now.value);
@@ -115,7 +114,7 @@ const urgent = (i: FeedItem) => i.open && !i.myOffer && left(i) < 60;
             </button>
         </div>
         <div class="flex gap-2 overflow-x-auto px-4 pt-1.5 pb-2.5 [scrollbar-width:none] lg:hidden">
-            <Chip active @click="showFilters = !showFilters">{{ trans('feed.districts_n', { n: String(filters.districts.length) }) }}</Chip>
+            <Chip active :aria-pressed="undefined" :aria-expanded="showFilters" @click="showFilters = !showFilters">{{ trans('feed.districts_n', { n: String(filters.districts.length) }) }}</Chip>
             <Chip v-for="t in types" :key="t.id" :active="filters.types.includes(t.id)" @click="toggle('types', t.id)">{{ t.name }}</Chip>
         </div>
 
@@ -134,11 +133,14 @@ const urgent = (i: FeedItem) => i.open && !i.myOffer && left(i) < 60;
             <div class="flex flex-wrap items-center gap-2">
                 <span class="lbl w-[92px]">{{ trans('feed.type') }}</span>
                 <Chip v-for="t in types" :key="t.id" :active="filters.types.includes(t.id)" @click="toggle('types', t.id)">{{ t.name }}</Chip>
-                <span class="flex-1" />
-                <Chip @click="apply({ budget: next(BUDGETS, filters.budget) })">
-                    <Icon name="filter" :size="16" />{{ trans('feed.budget_label', { v: trans(`feed.budget.${filters.budget}`) }) }}
-                </Chip>
-                <Chip @click="apply({ sort: next(SORTS, filters.sort) })">{{ trans('feed.sort_label', { v: trans(`feed.sort.${filters.sort}`) }) }}</Chip>
+                <div class="flex flex-wrap gap-2 max-lg:w-full lg:ml-auto">
+                    <select class="inp h-11 w-auto max-lg:w-full lg:text-sm" :aria-label="trans('feed.budget_short')" :value="filters.budget" @change="apply({ budget: ($event.target as HTMLSelectElement).value })">
+                        <option v-for="v in BUDGETS" :key="v" :value="v">{{ trans('feed.budget_label', { v: trans(`feed.budget.${v}`) }) }}</option>
+                    </select>
+                    <select class="inp h-11 w-auto max-lg:w-full lg:text-sm" :aria-label="trans('feed.sort_short')" :value="filters.sort" @change="apply({ sort: ($event.target as HTMLSelectElement).value })">
+                        <option v-for="v in SORTS" :key="v" :value="v">{{ trans('feed.sort_label', { v: trans(`feed.sort.${v}`) }) }}</option>
+                    </select>
+                </div>
             </div>
         </div>
 
@@ -188,13 +190,14 @@ const urgent = (i: FeedItem) => i.open && !i.myOffer && left(i) < 60;
                         <Button type="submit" class="h-11">{{ trans('action.save') }}</Button>
                     </form>
                     <template v-else-if="i.myOffer">
-                        <Button variant="secondary" icon="check" class="h-11">
+                        <Badge kind="success" class="h-9 justify-center">
+                            <Icon name="check" :size="16" />
                             <span class="max-lg:hidden">{{ trans('feed.sent', { mln: millions(i.myOffer) }) }}</span>
                             <span class="lg:hidden">{{ trans('feed.sent_full', { sum: group(i.myOffer) }) }}</span>
-                        </Button>
-                        <div v-if="i.myOfferId" class="flex flex-wrap gap-x-4 gap-y-1 lg:justify-center">
-                            <button v-if="i.open" type="button" class="text-[13px] font-semibold text-accent underline" @click="startEdit(i)">{{ trans('feed.edit_price') }}</button>
-                            <button type="button" class="text-[13px] font-semibold text-accent underline" @click="withdraw(i)">{{ trans('feed.withdraw') }}</button>
+                        </Badge>
+                        <div v-if="i.myOfferId" class="flex flex-wrap gap-x-6 lg:justify-center">
+                            <button v-if="i.open" type="button" class="min-h-11 text-[13px] font-semibold text-accent underline" @click="startEdit(i)">{{ trans('feed.edit_price') }}</button>
+                            <button type="button" class="min-h-11 text-[13px] font-semibold text-accent underline" @click="withdraw(i)">{{ trans('feed.withdraw') }}</button>
                         </div>
                     </template>
                     <Button v-else-if="!i.open" variant="secondary" class="h-11 opacity-55" disabled>{{ trans('feed.full') }}</Button>

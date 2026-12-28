@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Baho va sharh (Sharh.html): umumiy baho, 4 mezon, teglar, matn, foto, anonim.
+// Baho va sharh (Sharh.html): umumiy baho (majburiy), 4 mezon (ixtiyoriy), teglar, matn, foto, anonim.
 import { Head, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
@@ -8,6 +8,7 @@ import PageBar from '@/components/PageBar.vue';
 import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
 import Icon from '@/components/ui/Icon.vue';
+import StarInput from '@/components/ui/StarInput.vue';
 import { shrink } from '@/lib/image';
 
 const props = defineProps<{ order: { id: number; number: string; type: string; master: string }; tags: string[]; name: string }>();
@@ -22,8 +23,8 @@ const toggle = (t: string) => (form.tags = form.tags.includes(t) ? form.tags.fil
 const pickPhotos = async (e: Event) => (form.photos = await Promise.all(Array.from((e.target as HTMLInputElement).files ?? []).slice(0, 3).map(shrink)));
 const reviewError = computed(() => (form.errors as Record<string, string>).review);
 const submit = () => {
-    missing.value = [form.rating, ...CRITERIA.map((c) => form[c])].some((v) => v === 0);
-    if (!missing.value) form.post(`/buyurtma/${props.order.id}/sharh`, { forceFormData: true });
+    missing.value = form.rating === 0;
+    if (!missing.value) form.transform((d) => ({ ...d, ...Object.fromEntries(CRITERIA.map((c) => [c, d[c] || null])) })).post(`/buyurtma/${props.order.id}/sharh`, { forceFormData: true });
 };
 </script>
 
@@ -41,22 +42,15 @@ const submit = () => {
         <form class="flex flex-col gap-3.5" @submit.prevent="submit">
             <section class="card flex flex-col items-center gap-2 p-[18px]">
                 <b class="text-[15px]">{{ trans('review.overall') }}</b>
-                <div class="flex gap-1.5" role="radiogroup" :aria-label="trans('review.overall')">
-                    <button v-for="i in 5" :key="i" type="button" role="radio" :aria-checked="form.rating === i" :aria-label="String(i)" class="cursor-pointer border-0 bg-transparent p-0.5" @click="form.rating = i">
-                        <svg width="40" height="40" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" :class="i <= form.rating ? 'fill-star' : 'fill-line-track'" /></svg>
-                    </button>
-                </div>
+                <StarInput v-model="form.rating" :label="trans('review.overall')" :size="40" />
                 <span class="text-sm font-semibold text-accent">{{ form.rating ? trans(`review.label.${form.rating}`) : '\u00A0' }}</span>
             </section>
 
             <section class="card flex flex-col gap-3 p-[18px]">
+                <span class="lbl">{{ trans('review.criteria') }}</span>
                 <div v-for="c in CRITERIA" :key="c" class="flex items-center justify-between gap-3">
                     <span class="text-sm">{{ trans(`review.${c}`) }}</span>
-                    <div class="flex" role="radiogroup" :aria-label="trans(`review.${c}`)">
-                        <button v-for="i in 5" :key="i" type="button" role="radio" :aria-checked="form[c] === i" :aria-label="String(i)" class="cursor-pointer border-0 bg-transparent p-2.5" @click="form[c] = i">
-                            <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" :class="i <= form[c] ? 'fill-star' : 'fill-line-track'" /></svg>
-                        </button>
-                    </div>
+                    <StarInput v-model="form[c]" :label="trans(`review.${c}`)" />
                 </div>
             </section>
 
@@ -67,9 +61,9 @@ const submit = () => {
             <section class="card flex flex-col gap-2 p-[18px]">
                 <label for="body" class="lbl">{{ trans('review.text') }}</label>
                 <textarea id="body" v-model="form.body" rows="4" maxlength="2000" class="inp h-auto py-3" :placeholder="trans('review.text_ph')" />
-                <label class="lbl mt-1">{{ trans('review.photos') }}</label>
-                <label class="btn btn-s h-11 cursor-pointer"><Icon name="camera" :size="18" />{{ trans('review.add_photo') }}{{ form.photos.length ? ` (${form.photos.length})` : '' }}
-                    <input type="file" accept="image/*" multiple class="hidden" @change="pickPhotos" />
+                <span class="lbl mt-1">{{ trans('review.photos') }}</span>
+                <label class="btn btn-s h-11 cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"><Icon name="camera" :size="18" />{{ trans('review.add_photo') }}{{ form.photos.length ? ` (${form.photos.length})` : '' }}
+                    <input type="file" accept="image/*" multiple class="sr-only" @change="pickPhotos" />
                 </label>
             </section>
 

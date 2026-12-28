@@ -134,6 +134,23 @@ it('lets a moderator hide a reported review, drops it from the rating and can re
     expect($this->seller->fresh()->rating_count)->toBe($count)->and(Review::find($review->id))->not->toBeNull();
 });
 
+it('needs only the overall score, the four criteria are optional (UX-123)', function () {
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", ['quality' => 5])->assertSessionHasErrors('rating');
+    $this->post("/buyurtma/{$this->order->id}/sharh", ['rating' => 4, 'quality' => null])->assertSessionHasNoErrors();
+    expect(Review::where('order_id', $this->order->id)->sole()->only('rating', 'quality'))->toBe(['rating' => 4, 'quality' => null]);
+});
+
+it('renders share tags for a master on the server (UX-121)', function () {
+    $this->get("/ustalar/{$this->seller->id}")->assertSee('<meta property="og:title" content="Akmal Mebel">', false)->assertSee('og:description', false);
+    $this->get('/ustalar')->assertDontSee('og:title', false);
+});
+
+it('rejects links in names that go into official messages (SEC-108)', function (string $name, bool $ok) {
+    $r = $this->actingAs($this->buyer)->put('/hisob', ['name' => $name]);
+    $ok ? $r->assertSessionHasNoErrors() : $r->assertSessionHasErrors('name');
+})->with([['Nodira Rahimova', true], ['Sh. Aliyev', true], ['kir: evil.uz/x', false], ['t.me/firib', false], ['@firib_bot', false]]);
+
 it('rejects out-of-range scores and other people’s reviews', function () {
     crClose($this->order);
     $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['quality' => 6]))->assertSessionHasErrors('quality');

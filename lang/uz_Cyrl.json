@@ -901,7 +901,7 @@
     "review.add_photo": "Фото",
     "review.anonymous": "Исмимни кўрсатмаслик (:name)",
     "review.submit": "Шарҳни жойлаш",
-    "review.rate_all": "Барча баҳоларни белгиланг.",
+    "review.rate_all": "Умумий баҳони белгиланг.",
     "review.done": "Шарҳингиз қолдирилган: :n ★",
     "admin.role.admin": "Администратор",
     "admin.role.moderator": "Модератор",
@@ -1740,5 +1740,11 @@
     "admin.reports.hidden": "Яширилган",
     "admin.reports.hide_confirm": "Шарҳ сайтдан яширилсинми? Уста рейтинги қайта ҳисобланади.",
     "admin.reports.restore_confirm": "Шарҳ яна кўрсатилсинми? Уста рейтинги қайта ҳисобланади.",
-    "admin.reports.review_photos": "шарҳ, фотолар: :n"
+    "admin.reports.review_photos": "шарҳ, фотолар: :n",
+    "review.stars_n": ":n юлдуз — :label",
+    "review.criteria": "Батафсил баҳо (ихтиёрий)",
+    "feed.sort_short": "Саралаш",
+    "chat.photo_remove": "Фотони олиб ташлаш",
+    "profile.area_remove_confirm": ":name олиб ташлансинми? Бу тумандан сўровлар энди келмайди.",
+    "validation.not_regex": ":attribute майдонида ҳавола ёки @ бўлиши мумкин эмас."
 }

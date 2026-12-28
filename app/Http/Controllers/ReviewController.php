@@ -33,7 +33,8 @@ class ReviewController extends Controller
         abort_unless($order->buyer_id === $request->user()->id, 404);
         $score = ['required', 'integer', 'between:1,5'];
         $data = $request->validate([
-            'rating' => $score, 'quality' => $score, 'deadline' => $score, 'communication' => $score, 'cleanliness' => $score,
+            'rating' => $score,
+            ...array_fill_keys(Review::CRITERIA, ['nullable', 'integer', 'between:1,5']), // mezonlar ixtiyoriy (UX-123)
             'tags' => ['nullable', 'array', 'max:5'],
             'tags.*' => ['string', Rule::in(Review::TAGS)],
             'body' => ['nullable', 'string', 'max:2000'],

@@ -9,6 +9,7 @@ use App\Models\FurnitureType;
 use App\Models\Plan;
 use App\Models\Seller;
 use App\Models\Subscription;
+use App\Support\NoLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +44,7 @@ class OnboardingController extends Controller
 
         $data = $request->validate([
             'owner' => ['required', 'string', 'min:2', 'max:60'],
-            'brand_name' => ['required', 'string', 'min:2', 'max:80'],
+            'brand_name' => ['required', 'string', 'min:2', 'max:80', NoLink::RULE],
             'legal_type' => ['required', Rule::in(['yatt', 'mchj'])],
             'stir' => ['required', 'digits:9'],
             'district_id' => ['required', 'integer', Rule::exists('districts', 'id')],

@@ -179,7 +179,7 @@ const submit = () => form.post(`/usta/sorovlar/${props.request.id}/taklif`, { pr
                     <span class="muted">{{ discount ? trans('offer.form.lead_discount', { plan: trans(`plan.${quote.plan}`), pct: String(discount) }) : trans('offer.form.lead') }}</span>
                     <b>{{ trans('offer.form.lead_from_balance', { price: money(quote.price, locale) }) }}</b>
                 </div>
-                <p v-if="short" class="text-[12.5px] text-danger">{{ trans('offer.form.low_balance', { balance: money(balance, locale) }) }}</p>
+                <p v-if="short" class="text-[12.5px] text-danger">{{ trans('offer.form.low_balance', { balance: money(balance, locale) }) }} <Link href="/usta/moliya" class="font-semibold underline">{{ trans('feed.topup') }}</Link></p>
                 <p v-else-if="quotaLeft !== null" class="muted text-[12.5px]">{{ trans('offer.form.quota', { n: String(quotaLeft) }) }}</p>
                 <Button type="submit" block :loading="form.processing" :disabled="!request.open || short">{{ trans('offer.form.submit') }}</Button>
             </div>

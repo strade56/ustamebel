@@ -901,7 +901,7 @@
     "review.add_photo": "Фото",
     "review.anonymous": "Скрыть моё имя (:name)",
     "review.submit": "Опубликовать отзыв",
-    "review.rate_all": "Поставьте все оценки.",
+    "review.rate_all": "Поставьте общую оценку.",
     "review.done": "Ваш отзыв оставлен: :n ★",
     "admin.role.admin": "Администратор",
     "admin.role.moderator": "Модератор",
@@ -1740,5 +1740,11 @@
     "admin.reports.hidden": "Скрыт",
     "admin.reports.hide_confirm": "Скрыть отзыв с сайта? Рейтинг мастера будет пересчитан.",
     "admin.reports.restore_confirm": "Снова показать отзыв? Рейтинг мастера будет пересчитан.",
-    "admin.reports.review_photos": "отзыв, фото: :n"
+    "admin.reports.review_photos": "отзыв, фото: :n",
+    "review.stars_n": ":n из 5 — :label",
+    "review.criteria": "Подробная оценка (необязательно)",
+    "feed.sort_short": "Сортировка",
+    "chat.photo_remove": "Убрать фото",
+    "profile.area_remove_confirm": "Убрать :name? Заявки из этого района больше не будут приходить.",
+    "validation.not_regex": "Поле :attribute не должно содержать ссылку или @."
 }

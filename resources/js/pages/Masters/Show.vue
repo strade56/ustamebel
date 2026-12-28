@@ -47,7 +47,10 @@ const workType = ref<number | null>(null);
 const workTypes = computed(() => [...new Map(props.portfolio.filter((p) => p.typeId && p.type).map((p) => [p.typeId as number, p.type as string] as [number, string])).entries()]);
 const works = computed(() => props.portfolio.filter((p) => workType.value === null || p.typeId === workType.value));
 const zoom = ref<{ url: string; caption: string } | null>(null);
-const toggleFavorite = () => (usePage().props.auth?.user ? router.post(`/ustalar/${props.master.id}/saralash`, {}, { preserveScroll: true }) : router.visit('/kirish'));
+const showZoom = (el: unknown) => el instanceof HTMLDialogElement && !el.open && el.showModal();
+// Mehmon kirgach shu ustaga qaytadi (UX-117)
+const loginUrl = `/kirish?qaytish=/ustalar/${props.master.id}`;
+const toggleFavorite = () => (usePage().props.auth?.user ? router.post(`/ustalar/${props.master.id}/saralash`, {}, { preserveScroll: true }) : router.visit(loginUrl));
 // Qidiruv tizimlari va ulashish oldindan ko‘rinishi uchun qisqa tavsif
 const description = computed(() =>
     [props.master.district, props.master.types.join(', '), props.master.reviews ? `★ ${String(props.master.rating).replace('.', ',')} (${props.master.reviews})` : null].filter(Boolean).join(' · '));
@@ -101,9 +104,6 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
 <template>
     <Head :title="master.name">
         <meta head-key="description" name="description" :content="description" />
-        <meta head-key="og:title" property="og:title" :content="master.name" />
-        <meta head-key="og:description" property="og:description" :content="description" />
-        <meta head-key="og:type" property="og:type" content="profile" />
     </Head>
     <AppHeader />
     <main class="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 lg:gap-10 lg:px-10 lg:py-12">
@@ -310,10 +310,11 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
             </div>
         </section>
 
-        <div v-if="zoom" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" :aria-label="zoom.caption" @click="zoom = null" @keydown.esc="zoom = null">
+        <!-- Native dialog: fokus ichkarida qoladi, yopilganda rasmga qaytadi (UX-11) -->
+        <dialog v-if="zoom" :ref="showZoom" class="on-dark m-0 flex h-dvh max-h-none w-screen max-w-none items-center justify-center bg-black/80 p-4" :aria-label="zoom.caption" @click="($event.currentTarget as HTMLDialogElement).close()" @close="zoom = null">
             <img :src="zoom.url" :alt="zoom.caption" class="max-h-full max-w-full rounded-[10px] object-contain" />
-            <button type="button" class="ib absolute right-4 top-4 size-11 bg-white" :aria-label="trans('master.close')" autofocus @click="zoom = null"><Icon name="close" :size="20" /></button>
-        </div>
+            <button type="button" class="ib absolute right-4 top-4 size-11 bg-white" :aria-label="trans('master.close')" autofocus><Icon name="close" :size="20" /></button>
+        </dialog>
 
         <section class="flex flex-col gap-3.5">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -374,7 +375,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <p v-if="ask.errors.body" class="text-[13px] text-danger" role="alert">{{ ask.errors.body }}</p>
                 <button type="submit" class="btn btn-s h-11 self-start" :disabled="ask.processing">{{ trans('question.submit') }}</button>
             </form>
-            <Link v-else href="/kirish" class="btn btn-s h-11 self-start">{{ trans('question.login') }}</Link>
+            <Link v-else :href="loginUrl" class="btn btn-s h-11 self-start">{{ trans('question.login') }}</Link>
         </section>
 
         <section v-if="similar.length" class="flex flex-col gap-3.5">
@@ -386,7 +387,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
 
         <section class="flex flex-col gap-3">
             <p v-if="sent" class="text-[14px] text-success" role="status">{{ trans('report.sent') }}</p>
-            <button v-else-if="!reporting" type="button" class="muted self-start text-[13px] underline" @click="reporting = true">{{ trans('report.open') }}</button>
+            <button v-else-if="!reporting" type="button" class="muted min-h-11 self-start text-[13px] underline" @click="$page.props.auth?.user ? (reporting = true) : router.visit(loginUrl)">{{ trans('report.open') }}</button>
             <form v-else class="card flex flex-col gap-3 p-5 lg:max-w-[560px]" @submit.prevent="sendReport">
                 <h2 class="text-[18px]">{{ trans('report.title') }}</h2>
                 <label class="flex flex-col gap-2">

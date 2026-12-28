@@ -122,6 +122,14 @@ class MasterProfileController extends Controller
                     'date' => $r->created_at?->toDateString(),
                     'reply' => $r->reply,
                 ]),
+        ])->withViewData('og', [ // Telegram va qidiruv robotlari JS ishlatmaydi (UX-121)
+            'title' => $seller->brand_name,
+            'description' => implode(' · ', array_filter([
+                $seller->district?->localizedName(),
+                $seller->furnitureTypes->map(fn (FurnitureType $t) => $t->localizedName())->implode(', '),
+                $seller->rating_count ? '★ '.str_replace('.', ',', (string) $seller->rating_avg)." ({$seller->rating_count})" : null,
+            ])),
+            'image' => ($photo = $seller->portfolio->sortByDesc('id')->map(fn (PortfolioItem $p) => $p->photoUrl('large'))->filter()->first()) ? url($photo) : null,
         ]);
     }
 

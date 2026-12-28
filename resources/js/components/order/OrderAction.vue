@@ -18,9 +18,9 @@ const busy = ref(false);
 const sum = (t: number) => money(t, locale.value);
 const base = computed(() => `/buyurtma/${props.order.id}`);
 
-async function post(url: string, question?: string) {
+async function post(url: string, question?: string, data: { price?: number } = {}) {
     if (question && !(await ask(question))) return;
-    router.post(url, {}, { preserveScroll: true, onStart: () => (busy.value = true), onFinish: () => (busy.value = false) });
+    router.post(url, data, { preserveScroll: true, onStart: () => (busy.value = true), onFinish: () => (busy.value = false) });
 }
 
 const settled = computed(() => props.focus.kind === 'confirm' && props.focus.evidence.settled);
@@ -80,7 +80,7 @@ const more = computed(() => photos.value.length - shown.value.length);
                     <b class="text-sm">{{ trans('track.revision_title', { sum: sum(order.actions.revision) }) }}</b>
                     <span class="muted text-[13px]">{{ trans('track.revision_text') }}</span>
                     <div class="flex gap-2">
-                        <Button size="sm" :loading="busy" @click="post(`${base}/smeta/narx-qabul`, trans('track.revision_accept_ask', { sum: sum(order.actions.revision) }))">{{ trans('track.revision_accept') }}</Button>
+                        <Button size="sm" :loading="busy" @click="post(`${base}/smeta/narx-qabul`, trans('track.revision_accept_ask', { sum: sum(order.actions.revision) }), { price: order.actions.revision })">{{ trans('track.revision_accept') }}</Button>
                         <Button size="sm" variant="secondary" :disabled="busy" @click="post(`${base}/smeta/narx-rad`, trans('track.revision_decline_ask'))">{{ trans('track.revision_decline') }}</Button>
                     </div>
                 </div>

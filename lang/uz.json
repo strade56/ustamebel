@@ -901,7 +901,7 @@
     "review.add_photo": "Foto",
     "review.anonymous": "Ismimni ko‘rsatmaslik (:name)",
     "review.submit": "Sharhni joylash",
-    "review.rate_all": "Barcha baholarni belgilang.",
+    "review.rate_all": "Umumiy bahoni belgilang.",
     "review.done": "Sharhingiz qoldirilgan: :n ★",
     "admin.role.admin": "Administrator",
     "admin.role.moderator": "Moderator",
@@ -1740,5 +1740,11 @@
     "admin.reports.hidden": "Yashirilgan",
     "admin.reports.hide_confirm": "Sharh saytdan yashirilsinmi? Usta reytingi qayta hisoblanadi.",
     "admin.reports.restore_confirm": "Sharh yana ko‘rsatilsinmi? Usta reytingi qayta hisoblanadi.",
-    "admin.reports.review_photos": "sharh, fotolar: :n"
+    "admin.reports.review_photos": "sharh, fotolar: :n",
+    "review.stars_n": ":n yulduz — :label",
+    "review.criteria": "Batafsil baho (ixtiyoriy)",
+    "feed.sort_short": "Saralash",
+    "chat.photo_remove": "Fotoni olib tashlash",
+    "profile.area_remove_confirm": ":name olib tashlansinmi? Bu tumandan so‘rovlar endi kelmaydi.",
+    "validation.not_regex": ":attribute maydonida havola yoki @ bo‘lishi mumkin emas."
 }

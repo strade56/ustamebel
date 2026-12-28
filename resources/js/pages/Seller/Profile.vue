@@ -73,8 +73,8 @@ const editingAreas = ref(false);
 const areas = useForm({ district_ids: [...props.areas], furniture_type_ids: [...props.types] });
 const name = (list: Option[], id: number) => list.find((o) => o.id === id)?.name ?? '';
 const toggle = (list: number[], id: number) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-function removeArea(id: number) {
-    if (areas.district_ids.length === 1) return;
+async function removeArea(id: number) {
+    if (areas.district_ids.length === 1 || !(await ask(trans('profile.area_remove_confirm', { name: name(props.allDistricts, id) })))) return;
     areas.district_ids = toggle(areas.district_ids, id);
     areas.put('/usta/profil/hududlar', { preserveScroll: true });
 }
@@ -277,7 +277,7 @@ async function removePhoto(id: number) {
                     <p v-if="r.body" class="text-[14px]">{{ r.body }}</p>
                     <div v-if="r.reply" class="flex items-start justify-between gap-2 rounded-[10px] bg-sand p-3">
                         <p class="text-[14px]">{{ r.reply }}</p>
-                        <button type="button" class="ib size-8 shrink-0" :aria-label="trans('review.reply_delete')" @click="removeReply(r.id)"><Icon name="trash" :size="16" /></button>
+                        <button type="button" class="ib shrink-0" :aria-label="trans('review.reply_delete')" @click="removeReply(r.id)"><Icon name="trash" :size="16" /></button>
                     </div>
                     <form v-else class="flex flex-col gap-2 sm:flex-row" @submit.prevent="sendReply(r.id)">
                         <input v-model="replyText[r.id]" class="inp flex-1" maxlength="1000" required :placeholder="trans('review.reply_ph')" :aria-label="trans('review.reply_ph')" />
@@ -374,7 +374,7 @@ async function removePhoto(id: number) {
                 <div v-for="q in questions" :key="q.id" class="flex flex-col gap-2">
                     <div class="flex items-start justify-between gap-2">
                         <b class="text-[14px]">{{ q.body }}</b>
-                        <button type="button" class="ib size-8 shrink-0" :aria-label="trans('question.delete')" @click="removeQuestion(q.id)"><Icon name="trash" :size="16" /></button>
+                        <button type="button" class="ib shrink-0" :aria-label="trans('question.delete')" @click="removeQuestion(q.id)"><Icon name="trash" :size="16" /></button>
                     </div>
                     <p v-if="q.answer" class="muted text-[14px]">{{ q.answer }}</p>
                     <form v-else class="flex flex-col gap-2 sm:flex-row" @submit.prevent="reply(q.id)">
@@ -393,7 +393,7 @@ async function removePhoto(id: number) {
                         <b class="text-[14px]">{{ c.title }}</b>
                         <span class="muted text-[13px]">{{ [c.issuer, c.year].filter(Boolean).join(', ') }}</span>
                         <Badge :kind="c.status === 'approved' ? 'success' : c.status === 'rejected' ? 'danger' : 'warning'">{{ trans(`certificate.status.${c.status}`) }}</Badge>
-                        <button type="button" class="ib size-8" :aria-label="trans('certificate.delete')" @click="removeCert(c.id)"><Icon name="trash" :size="16" /></button>
+                        <button type="button" class="ib" :aria-label="trans('certificate.delete')" @click="removeCert(c.id)"><Icon name="trash" :size="16" /></button>
                         <p v-if="c.reason" class="w-full text-[13px] text-danger">{{ trans('certificate.reason', { reason: c.reason }) }}</p>
                     </li>
                 </ul>
@@ -425,7 +425,7 @@ async function removePhoto(id: number) {
                     <div v-for="p in shown" :key="p.id" class="group relative flex flex-col gap-1.5">
                         <div class="ph aspect-[4/3] w-full bg-cover bg-center" :style="p.url ? { backgroundImage: `url(${p.url})` } : undefined">{{ p.url ? '' : p.caption }}</div>
                         <span class="text-[13px] font-semibold">{{ p.caption }}</span>
-                        <button type="button" class="ib absolute top-1.5 right-1.5 size-8 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" :aria-label="trans('profile.portfolio_delete')" @click="removePhoto(p.id)">
+                        <button type="button" class="ib absolute top-1.5 right-1.5 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" :aria-label="trans('profile.portfolio_delete')" @click="removePhoto(p.id)">
                             <Icon name="trash" :size="16" />
                         </button>
                     </div>

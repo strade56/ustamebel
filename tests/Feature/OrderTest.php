@@ -310,7 +310,10 @@ describe('price revision (FUNC-09)', function () {
         // faqat xaridor qabul qila oladi
         expect(fn () => $escrow->acceptRevision($order, $this->akmal->user))->toThrow(OrderTransitionException::class);
 
-        $this->actingAs($this->buyer)->post("/buyurtma/{$order->id}/smeta/narx-qabul")->assertSessionHasNoErrors();
+        // xaridor boshqa summani ko‘rgan bo‘lsa, qabul qilinmaydi (SEC-106)
+        $this->actingAs($this->buyer)->post("/buyurtma/{$order->id}/smeta/narx-qabul", ['price' => $new - 100]);
+        expect($order->fresh()->proposed_total_tiyin)->toBe($new);
+        $this->actingAs($this->buyer)->post("/buyurtma/{$order->id}/smeta/narx-qabul", ['price' => $new])->assertSessionHasNoErrors();
         $order->refresh();
         expect($order->total_tiyin)->toBe($new)->and($order->proposed_total_tiyin)->toBeNull()
             ->and((int) $order->stage('advance')->amount_tiyin)->toBe($advance)

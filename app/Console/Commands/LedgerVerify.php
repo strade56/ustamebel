@@ -16,6 +16,27 @@ class LedgerVerify extends Command
 
     public function handle(): int
     {
+        $bad = DB::transaction(function () {
+            // Yozuvlar va balans bitta suratdan o‘qiladi: shu payt kelgan to‘lov yolg‘on «critical» bermaydi (ARCH-113)
+            if (DB::getDriverName() === 'pgsql' && DB::transactionLevel() === 1) {
+                DB::statement('set transaction isolation level repeatable read');
+            }
+
+            return $this->mismatches();
+        });
+
+        foreach ($bad as $line) {
+            Log::critical("[ledger:verify] $line");
+            $this->error($line);
+        }
+        $this->info($bad ? 'Nomuvofiqliklar: '.count($bad) : 'Ledger toza');
+
+        return $bad ? self::FAILURE : self::SUCCESS;
+    }
+
+    /** @return list<string> */
+    private function mismatches(): array
+    {
         $bad = [];
         $unbalanced = DB::table('ledger_entries')->select('ledger_transaction_id')
             ->groupBy('ledger_transaction_id')
@@ -35,12 +56,6 @@ class LedgerVerify extends Command
             }
         }
 
-        foreach ($bad as $line) {
-            Log::critical("[ledger:verify] $line");
-            $this->error($line);
-        }
-        $this->info($bad ? 'Nomuvofiqliklar: '.count($bad) : 'Ledger toza');
-
-        return $bad ? self::FAILURE : self::SUCCESS;
+        return $bad;
     }
 }

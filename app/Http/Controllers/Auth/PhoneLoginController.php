@@ -20,6 +20,10 @@ class PhoneLoginController extends Controller
         if ($request->boolean('yangi')) {
             $request->session()->forget('sms_phone');
         }
+        // Kirgach shu sahifaga qaytadi; faqat ichki yo‘l (UX-117)
+        if (is_string($to = $request->query('qaytish')) && preg_match('~^/(?![/\\\\])[\w/?=&.-]*$~D', $to)) {
+            $request->session()->put('url.intended', url($to));
+        }
         $phone = $request->session()->get('sms_phone');
 
         return Inertia::render('Auth/Login', [

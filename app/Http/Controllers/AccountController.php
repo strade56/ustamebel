@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\SupportTicket;
 use App\Models\UserNotice;
+use App\Support\NoLink;
 use App\Support\Phone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -35,7 +36,7 @@ class AccountController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:60']]);
+        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:60', NoLink::RULE]]);
         $request->user()->update(['name' => trim($data['name'])]);
 
         return back()->with('status', __('account.saved'));

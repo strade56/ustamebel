@@ -42,6 +42,7 @@ class OfferService
             if ($request->offers()->where('seller_id', $seller->id)->exists()) {
                 $fail('offer.error.duplicate');
             }
+            Seller::whereKey($seller->id)->lockForUpdate()->first(); // boshqa so‘rovga parallel taklif kvotani oshirib yubormasin (SEC-107)
             if ($this->pricing->quotaLeft($seller) === 0) {
                 $fail('offer.error.quota');
             }

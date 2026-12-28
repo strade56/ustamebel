@@ -95,13 +95,12 @@ function submit(p?: 'payme' | 'click' | 'installment') {
                         <span class="flex h-[30px] w-11 items-center justify-center rounded-md bg-sand-200 text-walnut" aria-hidden="true"><Icon name="clock" :size="18" /></span>
                         <span class="flex-1"><b class="text-[15px]">{{ trans('pay.installment') }}</b><span class="muted block text-[12.5px]">{{ trans('pay.installment_sub') }}</span></span>
                     </label>
-                    <div class="grid grid-cols-3 gap-1.5" role="radiogroup" :aria-label="trans('pay.months')">
+                    <div class="grid grid-cols-3 gap-1.5" role="group" :aria-label="trans('pay.months')">
                         <button
                             v-for="m in months"
                             :key="m"
                             type="button"
-                            role="radio"
-                            :aria-checked="form.provider === 'installment' && form.months === m"
+                            :aria-pressed="form.provider === 'installment' && form.months === m"
                             class="chip h-14 flex-col justify-center gap-0.5 rounded-btn"
                             :class="form.provider === 'installment' && form.months === m && 'chip-on'"
                             @click="(pick('installment'), (form.months = m))"

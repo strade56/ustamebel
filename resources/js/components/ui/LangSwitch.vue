@@ -22,7 +22,7 @@ const pick = (code: string) => code !== current.value && router.post(`/til/${cod
             v-for="l in LOCALES"
             :key="l.code"
             type="button"
-            class="btn btn-sm h-[30px] px-2.5"
+            class="btn btn-sm h-[30px] px-2.5 after:-inset-y-[7px]"
             :class="current === l.code ? 'bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,.08)]' : 'bg-transparent text-ink-label'"
             :aria-pressed="current === l.code"
             :lang="l.code.replace('_', '-')"

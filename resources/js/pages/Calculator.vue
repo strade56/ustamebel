@@ -212,7 +212,7 @@ const err = computed(() => Object.values(form.errors)[0]);
                             <WardrobeSketch :w="form.w" :h="form.h" :doors="form.doors" :color="facade.hex" />
                         </div>
                     </div>
-                    <div class="card flex flex-col gap-3.5 border-accent bg-accent p-6 text-white">
+                    <div class="on-dark card flex flex-col gap-3.5 border-accent bg-accent p-6 text-white">
                         <span class="text-[13px] text-accent-ondark">{{ trans('calc.estimate') }}</span>
                         <p class="font-display text-[32px] leading-[1.1] font-extrabold" aria-live="polite">{{ price }}</p>
                         <p class="text-[13.5px] leading-[1.45] text-accent-ondark">

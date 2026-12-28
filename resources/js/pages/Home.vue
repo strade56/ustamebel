@@ -143,7 +143,7 @@ const splits = [
         </section>
 
         <!-- Escrow -->
-        <section class="flex flex-col gap-3.5 rounded-[20px] bg-accent p-[22px] text-white lg:flex-row lg:flex-wrap lg:items-center lg:gap-10 lg:rounded-[28px] lg:p-12">
+        <section class="on-dark flex flex-col gap-3.5 rounded-[20px] bg-accent p-[22px] text-white lg:flex-row lg:flex-wrap lg:items-center lg:gap-10 lg:rounded-[28px] lg:p-12">
             <div class="flex flex-col gap-3.5 lg:flex-[1_1_340px] lg:gap-4">
                 <span class="inline-flex items-center gap-2 text-sm font-semibold text-accent-soft lg:gap-2.5 lg:text-base">
                     <Icon name="shield" :size="22" /><span class="lg:hidden">Escrow</span><span class="hidden lg:inline">{{ trans('home.escrow_label') }}</span>

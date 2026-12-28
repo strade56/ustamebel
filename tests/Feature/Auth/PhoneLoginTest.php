@@ -42,6 +42,12 @@ it('sends a seller to the cabinet after login (UX-103)', function () {
     $this->post('/kirish/tasdiq', ['phone' => $user->phone, 'code' => sentCode($this->sms)])->assertRedirect('/usta/sorovlar');
 });
 
+it('returns the guest to the page they came from, but only inside the site (UX-117)', function (string $from, string $to) {
+    $this->get('/kirish?qaytish='.urlencode($from));
+    $this->post('/kirish/sms', ['phone' => '998901234567']);
+    $this->post('/kirish/tasdiq', ['phone' => '998901234567', 'code' => sentCode($this->sms)])->assertRedirect($to);
+})->with([['/ustalar/5', '/ustalar/5'], ['//evil.uz', '/'], ['/\\evil.uz', '/'], ['https://evil.uz', '/']]);
+
 it('does not store the code in plain text', function () {
     $this->post('/kirish/sms', ['phone' => '+998901234567']);
     expect(SmsCode::first()->code_hash)->not->toBe(sentCode($this->sms));
