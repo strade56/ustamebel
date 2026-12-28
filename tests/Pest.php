@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Sms\LogSmsSender;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,6 +19,11 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
+
+// Alohida jarayonlar ko‘rishi uchun ma’lumot commit qilinadi (RefreshDatabase tranzaksiyasi to‘g‘ri kelmaydi)
+pest()->extend(TestCase::class)
+    ->use(DatabaseTruncation::class)
+    ->in('Concurrency');
 
 /*
 |--------------------------------------------------------------------------

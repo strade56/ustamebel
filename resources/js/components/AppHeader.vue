@@ -10,6 +10,8 @@ import Logo from './ui/Logo.vue';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const unread = computed(() => page.props.unread);
+const accountLabel = computed(() => (unread.value ? trans('account.with_unread', { n: String(unread.value) }) : trans('account.title')));
 const isSeller = computed(() => !!user.value?.roles?.includes('seller'));
 const links = computed(() => [
     { href: '/#turlar', label: trans('nav.types') },
@@ -41,7 +43,10 @@ onUnmounted(router.on('navigate', () => (open.value = false)));
                 <template v-if="user">
                     <Button v-if="isSeller" href="/usta/sorovlar" variant="secondary" size="sm">{{ trans('nav.cabinet') }}</Button>
                     <Button href="/buyurtmalarim" variant="secondary" size="sm" icon="box">{{ trans('nav.my_orders') }}</Button>
-                    <Link href="/hisob" class="no-underline" :aria-label="trans('account.title')"><Avatar :initials="user.initials || '•'" :size="40" round light /></Link>
+                    <Link href="/hisob" class="relative no-underline" :aria-label="accountLabel">
+                        <Avatar :initials="user.initials || '•'" :size="40" round light />
+                        <span v-if="unread" class="absolute -top-1 -right-1 min-w-[18px] rounded-full bg-danger px-1 text-center text-[11px] leading-[18px] font-bold text-white" aria-hidden="true">{{ unread > 99 ? '99+' : unread }}</span>
+                    </Link>
                 </template>
                 <Button v-else href="/kirish" variant="secondary" size="sm">{{ trans('nav.login') }}</Button>
             </div>
@@ -55,8 +60,9 @@ onUnmounted(router.on('navigate', () => (open.value = false)));
                 >
                     {{ LOCALES[idx].label }}
                 </button>
-                <button type="button" class="ib" :aria-label="trans('nav.menu')" :aria-expanded="open" aria-controls="mobil-menyu" @click="open = !open">
+                <button type="button" class="ib relative" :aria-label="trans('nav.menu')" :aria-expanded="open" aria-controls="mobil-menyu" @click="open = !open">
                     <Icon :name="open ? 'close' : 'list'" />
+                    <span v-if="unread" class="absolute top-1 right-1 size-2.5 rounded-full bg-danger" aria-hidden="true" />
                 </button>
             </div>
         </div>
@@ -64,7 +70,7 @@ onUnmounted(router.on('navigate', () => (open.value = false)));
             <Link v-for="l in links" :key="l.href" :href="l.href" class="flex h-11 items-center rounded-[10px] px-3 text-ink-2 no-underline hover:bg-sand">{{ l.label }}</Link>
             <Link v-if="isSeller" href="/usta/sorovlar" class="flex h-11 items-center rounded-[10px] px-3 font-semibold no-underline hover:bg-sand">{{ trans('nav.cabinet') }}</Link>
             <Link v-if="user" href="/buyurtmalarim" class="flex h-11 items-center rounded-[10px] px-3 text-ink-2 no-underline hover:bg-sand">{{ trans('nav.my_orders') }}</Link>
-            <Link v-if="user" href="/hisob" class="flex h-11 items-center rounded-[10px] px-3 text-ink-2 no-underline hover:bg-sand">{{ trans('account.title') }}</Link>
+            <Link v-if="user" href="/hisob" class="flex h-11 items-center rounded-[10px] px-3 text-ink-2 no-underline hover:bg-sand">{{ accountLabel }}</Link>
             <Link v-else href="/kirish" class="flex h-11 items-center rounded-[10px] px-3 font-semibold no-underline hover:bg-sand">{{ trans('nav.login') }}</Link>
             <LangSwitch class="mt-2 self-start" />
         </nav>

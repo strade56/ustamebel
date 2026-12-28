@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Payout;
 use App\Models\Refund;
 use App\Models\ServiceRequest;
+use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +60,8 @@ class UserAnonymize extends Command
                 'name' => 'O‘chirilgan foydalanuvchi', 'phone' => str_pad((string) $user->id, 12, '0', STR_PAD_LEFT),
                 'telegram_chat_id' => null, 'totp_secret' => null, 'totp_setup_code' => null, 'totp_confirmed_at' => null, 'remember_token' => null,
             ])->save();
+            $user->notices()->delete();
+            SupportTicket::where('user_id', $user->id)->orWhere('phone', $this->argument('phone'))->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();
             AuditLog::record('user.anonymized', $user, ['meta' => ['via' => 'artisan']]);
         });

@@ -28,7 +28,7 @@ const props = defineProps<{
     reports: { id: number; reason: string; date: string; status: 'open' | 'reviewed' }[];
     reviewsToAnswer: { id: number; rating: number; body: string | null; author: string | null; reply: string | null }[];
     notifyOn: string[];
-    notices: { id: number; text: string; date: string; unread: boolean }[];
+    notices: { id: string; text: string; url: string | null; date: string; unread: boolean }[];
     typePrices: { id: number; name: string; som: number | null }[];
     social: { telegram: string | null; instagram: string | null };
     warrantyTerms: string | null;
@@ -246,7 +246,7 @@ async function removePhoto(id: number) {
                 </div>
                 <ul class="flex flex-col gap-2">
                     <li v-for="n in notices" :key="n.id" class="flex flex-col gap-0.5 border-t border-sand-200 pt-2 first:border-0 first:pt-0">
-                        <span :class="n.unread ? 'font-semibold' : 'muted'" class="text-[14px]">{{ n.text }}</span>
+                        <component :is="n.url ? Link : 'span'" :href="n.url ?? undefined" :class="n.unread ? 'font-semibold' : 'muted'" class="text-[14px]">{{ n.text }}</component>
                         <span class="muted text-[12px]">{{ n.date }}</span>
                     </li>
                 </ul>

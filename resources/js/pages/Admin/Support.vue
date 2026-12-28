@@ -1,0 +1,44 @@
+<script setup lang="ts">
+// Admin — murojaatlar: ochiqlari yuqorida. Mehmonga javob yuborilmaydi: xodim telefon qilib, natijani yozib yopadi.
+import { Head, Link, router } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import { reactive } from 'vue';
+import AdminLayout from '@/components/AdminLayout.vue';
+import Badge from '@/components/ui/Badge.vue';
+
+defineProps<{
+    rows: { id: number; topic: string; body: string; reply: string | null; phone: string; user: { id: number; name: string | null } | null; order: { id: number; number: string } | null; date: string; open: boolean }[];
+}>();
+const replies = reactive<Record<number, string | undefined>>({});
+const errors = reactive<Record<number, string | undefined>>({});
+const send = (id: number) =>
+    router.post(`/admin/murojaatlar/${id}`, { reply: replies[id] }, { preserveScroll: true, onSuccess: () => (errors[id] = undefined), onError: (e) => (errors[id] = e.reply) });
+</script>
+
+<template>
+    <Head :title="trans('admin.support.title')" />
+    <AdminLayout>
+        <h1 class="text-[34px] max-lg:text-[28px]">{{ trans('admin.support.title') }}</h1>
+        <p v-if="!rows.length" class="muted">{{ trans('admin.support.empty') }}</p>
+        <article v-for="r in rows" :key="r.id" class="card flex flex-col gap-2 p-[22px]" :class="!r.open && 'opacity-60'">
+            <div class="flex flex-wrap items-center gap-2">
+                <Link v-if="r.user" :href="`/admin/foydalanuvchilar/${r.user.id}`" class="font-display text-[17px] font-bold">{{ r.user.name ?? r.phone }}</Link>
+                <b v-else class="font-display text-[17px]">{{ trans('admin.support.guest') }}</b>
+                <Badge :kind="r.open ? 'warning' : 'draft'">{{ trans(`support.topic.${r.topic}`) }}</Badge>
+                <a :href="`tel:${r.phone.replaceAll(' ', '')}`" class="text-[13px]">{{ r.phone }}</a>
+                <Link v-if="r.order" :href="`/admin/buyurtmalar/${r.order.id}`" class="text-[13px]">{{ r.order.number }}</Link>
+                <span class="muted text-[13px]">{{ r.date }}</span>
+            </div>
+            <p class="break-words whitespace-pre-line">{{ r.body }}</p>
+            <p v-if="r.reply" class="rounded-[10px] bg-sand p-3 text-[14px] break-words whitespace-pre-line">{{ r.reply }}</p>
+            <form v-if="r.open" class="flex flex-col gap-2" @submit.prevent="send(r.id)">
+                <label class="flex flex-col gap-1.5">
+                    <span class="lbl">{{ trans(r.user ? 'admin.support.reply' : 'admin.support.reply_guest') }}</span>
+                    <textarea v-model="replies[r.id]" rows="3" maxlength="2000" required class="inp h-auto py-3" />
+                </label>
+                <p v-if="errors[r.id]" class="text-[13px] text-danger" role="alert">{{ errors[r.id] }}</p>
+                <button type="submit" class="btn btn-p h-11 self-start">{{ trans(r.user ? 'admin.support.send' : 'admin.support.close') }}</button>
+            </form>
+        </article>
+    </AdminLayout>
+</template>

@@ -113,7 +113,7 @@ class OfferController extends Controller
 
         // Xaridorga faqat birinchi taklif haqida xabar (spam bo‘lmasligi uchun)
         if ($serviceRequest->fresh()?->offers_count === 1 && ($buyer = User::find($serviceRequest->buyer_id))) {
-            $notifier->notify($buyer, 'first_offer', ['number' => $serviceRequest->number, 'url' => url("/sorov/{$serviceRequest->id}/takliflar")]);
+            $notifier->notify($buyer, 'first_offer', ['number' => $serviceRequest->number, 'url' => url("/sorov/{$serviceRequest->id}/takliflar")], smsFallback: true);
         }
 
         return to_route('seller.feed')->with('status', __('offer.sent', ['number' => $serviceRequest->number]));

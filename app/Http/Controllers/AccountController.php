@@ -3,20 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\UserNotice;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Foydalanuvchi hisobi: ism, telefon (faqat ko‘rish), Telegram ulanishi. */
+/** Foydalanuvchi hisobi: bildirishnomalar, ism, telefon (faqat ko‘rish), Telegram ulanishi. */
 class AccountController extends Controller
 {
     public function show(Request $request): Response
     {
         $user = $request->user();
+        $notices = $user->notices()->latest('id')->limit(30)->get()->map(fn (UserNotice $n) => $n->present());
+        $user->notices()->whereNull('read_at')->update(['read_at' => now()]); // sahifa ochildi — o‘qildi
 
         return Inertia::render('Account', [
+            'notices' => $notices,
             'account' => [
                 'name' => $user->name,
                 'phone' => Phone::format($user->phone),

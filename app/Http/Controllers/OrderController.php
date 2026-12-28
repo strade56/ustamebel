@@ -33,7 +33,7 @@ class OrderController extends Controller
         $order = $orders->select($offer, $request->user(), $request->integer('price') ?: null);
 
         // Tanlangan ustaga — yangi buyurtma; qolganlarga — tanlanmagani haqida (kabinet bildirishnomasi)
-        $notifier->send($order->seller->user, $order, 'order_selected');
+        $notifier->sendAwaiting($order->seller->user, $order, 'order_selected');
         Offer::with('seller.user')->where('request_id', $order->request_id)->where('status', 'rejected')->get()
             ->each(fn (Offer $o) => $sellers->notify($o->seller, 'offer_not_chosen', ['number' => $order->request->number]));
 

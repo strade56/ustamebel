@@ -104,7 +104,7 @@ class EscrowService
             }
             $order->update(['proposed_total_tiyin' => $totalTiyin]);
             AuditLog::record('order.revision_proposed', $order, ['actor_id' => $seller->id, 'meta' => ['from' => $order->total_tiyin, 'to' => $totalTiyin]]);
-            $this->notifier->send($order->buyer, $order, 'revision_proposed', ['amount' => Money::format($totalTiyin, $order->buyer->locale)]);
+            $this->notifier->sendAwaiting($order->buyer, $order, 'revision_proposed', ['amount' => Money::format($totalTiyin, $order->buyer->locale)]);
         });
     }
 
@@ -181,7 +181,7 @@ class EscrowService
             AuditLog::record('order.stage_submitted', $order, ['actor_id' => $seller->id, 'meta' => [
                 'stage' => $code, 'note' => $note, 'photos' => $stage->evidence()->where('kind', 'photo')->count(),
             ]]);
-            $this->notifier->send($order->buyer, $order, 'submitted');
+            $this->notifier->sendAwaiting($order->buyer, $order, 'submitted');
         });
     }
 

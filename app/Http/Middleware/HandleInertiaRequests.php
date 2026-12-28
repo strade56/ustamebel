@@ -10,6 +10,7 @@ use App\Models\Seller;
 use App\Models\SellerCertificate;
 use App\Models\SellerReport;
 use App\Models\ServiceRequest;
+use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -35,6 +36,7 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             'needsConsent' => $user !== null && $user->consent_version !== User::CONSENT_VERSION,
+            'unread' => fn () => $user?->notices()->whereNull('read_at')->count() ?? 0,
             // Sotuvchi kabineti yon paneli uchun (faqat sotuvchida)
             'seller' => fn () => $user?->seller ? $this->seller($user->seller) : null,
             // Admin yon paneli hisoblagichlari (faqat moderator/admin)
@@ -44,6 +46,7 @@ class HandleInertiaRequests extends Middleware
                     'disputes' => Dispute::where('status', '!=', 'resolved')->count(),
                     'reports' => SellerReport::where('status', 'open')->count(),
                     'refunds' => Refund::needsStaff()->count(),
+                    'support' => SupportTicket::where('status', 'open')->count(),
                     'payouts' => Payout::stuck()->count(),
                     'certificates' => SellerCertificate::where('status', 'pending')->count(),
                 ],

@@ -65,6 +65,7 @@ watch(
             <Button type="submit" block :loading="verifyForm.processing" :disabled="verifyForm.code.length < 6">{{ trans('auth.submit') }}</Button>
         </form>
 
+        <Link href="/yordam" class="inline-flex min-h-11 items-center self-center text-[14px] font-semibold">{{ trans('support.login_help') }}</Link>
         <p class="muted flex items-center justify-center gap-1.5 text-center text-xs">
             <Icon name="shield" :size="14" />{{ trans('auth.privacy') }}
         </p>

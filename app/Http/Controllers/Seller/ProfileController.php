@@ -14,6 +14,7 @@ use App\Models\SellerDocument;
 use App\Models\SellerNotice;
 use App\Models\SellerQuestion;
 use App\Models\SellerReport;
+use App\Models\UserNotice;
 use App\Support\ImageScrub;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
@@ -82,12 +83,15 @@ class ProfileController extends Controller
                 'reply' => $r->reply,
             ]),
             'notifyOn' => array_values(array_filter(Seller::NOTIFY_GROUPS, fn (string $g) => $seller->wantsTelegram($g))),
-            'notices' => $seller->notices()->latest('id')->limit(20)->get()->map(fn (SellerNotice $n) => [
-                'id' => $n->id,
+            // Usta va hisob (buyurtma) xabarlari bitta ro‘yxatda
+            'notices' => $seller->notices()->latest('id')->limit(20)->get()->toBase()->map(fn (SellerNotice $n) => ['at' => $n->created_at, 'row' => [
+                'id' => "s{$n->id}",
                 'text' => __("sellernotice.$n->kind", $n->params ?? []),
+                'url' => null,
                 'date' => $n->created_at->format('d.m.Y H:i'),
                 'unread' => $n->read_at === null,
-            ]),
+            ]])->concat($request->user()->notices()->latest('id')->limit(20)->get()->map(fn (UserNotice $n) => ['at' => $n->created_at, 'row' => $n->present()]))
+                ->sortByDesc('at')->take(20)->pluck('row'),
             'typePrices' => $seller->furnitureTypes->sortBy('sort')->map(fn (FurnitureType $t) => ['id' => $t->id, 'name' => $t->localizedName(), 'som' => ($from[$t->id] ?? null) ? intdiv((int) $from[$t->id], 100) : null])->values(),
             'lead' => ['min' => $seller->lead_days_min, 'max' => $seller->lead_days_max],
             'hours' => ['days' => $seller->work_days ?? [], 'from' => $seller->work_from, 'to' => $seller->work_to],
@@ -216,6 +220,7 @@ class ProfileController extends Controller
     public function noticesRead(Request $request): RedirectResponse
     {
         FeedController::seller($request)->notices()->whereNull('read_at')->update(['read_at' => now()]);
+        $request->user()->notices()->whereNull('read_at')->update(['read_at' => now()]);
 
         return back();
     }

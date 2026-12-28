@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\PayoutController as AdminPayoutController;
 use App\Http\Controllers\Admin\RefundController as AdminRefundController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
+use App\Http\Controllers\Admin\SupportController as AdminSupportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
 use App\Http\Controllers\Auth\ConsentController;
@@ -39,6 +40,7 @@ use App\Http\Controllers\Seller\QuestionController as SellerQuestionController;
 use App\Http\Controllers\Seller\ReportController as SellerReportController;
 use App\Http\Controllers\Seller\ReviewReplyController as SellerReviewReplyController;
 use App\Http\Controllers\ServiceRequestController;
+use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TelegramController;
 use App\Http\Controllers\Webhooks\ClickController;
 use App\Http\Controllers\Webhooks\PaymeController;
@@ -68,6 +70,8 @@ Route::get('/ustalar/{seller}/sertifikat/{certificate}', [MasterProfileControlle
 Route::get('/ustalar/{seller}/sharh-rasm/{media}', [MasterProfileController::class, 'reviewPhoto'])->whereNumber(['seller', 'media'])->middleware('throttle:120,1')->name('masters.review-photo');
 
 Route::get('/oferta', fn () => Inertia::render('Legal/Offer'))->name('offer');
+Route::get('/yordam', [SupportController::class, 'show'])->name('support');
+Route::post('/yordam', [SupportController::class, 'store'])->middleware('throttle:5,1,support')->name('support.store');
 Route::get('/kalkulyator/{type?}', [CalculatorController::class, 'show'])->name('calculator');
 Route::post('/narx-hisobi', [CalculatorController::class, 'store'])->middleware('throttle:30,1')->name('estimates.store');
 Route::get('/sorov/yangi', [ServiceRequestController::class, 'create'])->name('requests.create');
@@ -215,6 +219,8 @@ Route::middleware(['auth', 'role:moderator|admin', 'staff2fa'])->prefix('admin')
     Route::post('/ustalar/{seller}/tiklash', [AdminUserController::class, 'restore'])->middleware('throttle:30,1')->name('sellers.restore');
     Route::get('/shikoyatlar', [AdminReportController::class, 'index'])->name('reports');
     Route::post('/shikoyatlar/{report}/korildi', [AdminReportController::class, 'review'])->middleware('throttle:60,1')->name('reports.review');
+    Route::get('/murojaatlar', [AdminSupportController::class, 'index'])->name('support');
+    Route::post('/murojaatlar/{ticket}', [AdminSupportController::class, 'reply'])->middleware('throttle:60,1')->name('support.reply');
     Route::get('/sertifikatlar', [AdminCertificateController::class, 'index'])->name('certificates');
     Route::get('/sertifikatlar/{certificate}/fayl', [AdminCertificateController::class, 'file'])->name('certificates.file');
     Route::post('/sertifikatlar/{certificate}', [AdminCertificateController::class, 'decide'])->middleware('throttle:60,1')->name('certificates.decide');
