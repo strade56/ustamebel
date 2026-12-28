@@ -5,14 +5,19 @@ import { trans } from 'laravel-vue-i18n';
 import { reactive } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
+import { ask } from '@/lib/confirm';
 
 defineProps<{
+    canAnonymize: boolean;
     rows: { id: number; topic: string; body: string; reply: string | null; phone: string; user: { id: number; name: string | null } | null; order: { id: number; number: string } | null; date: string; open: boolean }[];
 }>();
 const replies = reactive<Record<number, string | undefined>>({});
 const errors = reactive<Record<number, string | undefined>>({});
 const send = (id: number) =>
     router.post(`/admin/murojaatlar/${id}`, { reply: replies[id] }, { preserveScroll: true, onSuccess: () => (errors[id] = undefined), onError: (e) => (errors[id] = e.reply) });
+const anonymize = async (id: number) =>
+    (await ask(trans('admin.support.anonymize_confirm'))) &&
+    router.post(`/admin/murojaatlar/${id}/anonim`, {}, { preserveScroll: true, onSuccess: () => (errors[id] = undefined), onError: (e) => (errors[id] = e.moderation) });
 </script>
 
 <template>
@@ -37,7 +42,10 @@ const send = (id: number) =>
                     <textarea v-model="replies[r.id]" rows="3" maxlength="2000" required class="inp h-auto py-3" />
                 </label>
                 <p v-if="errors[r.id]" class="text-[13px] text-danger" role="alert">{{ errors[r.id] }}</p>
-                <button type="submit" class="btn btn-p h-11 self-start">{{ trans(r.user ? 'admin.support.send' : 'admin.support.close') }}</button>
+                <div class="flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-p h-11">{{ trans(r.user ? 'admin.support.send' : 'admin.support.close') }}</button>
+                    <button v-if="canAnonymize && r.topic === 'deletion' && r.user" type="button" class="btn btn-d h-11" @click="anonymize(r.id)">{{ trans('admin.support.anonymize') }}</button>
+                </div>
             </form>
         </article>
     </AdminLayout>

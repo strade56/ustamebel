@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Users\ModerationService;
 use App\Domain\Users\UserNotifier;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
@@ -16,11 +17,12 @@ use Inertia\Response;
 /** Murojaatlar navbati: ochiqlari yuqorida (eng eskisi birinchi), keyin javob berilganlari. */
 class SupportController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $rows = fn (string $status, string $dir) => SupportTicket::with('user', 'order')->where('status', $status)->orderBy('id', $dir)->limit(100)->get();
 
         return Inertia::render('Admin/Support', [
+            'canAnonymize' => $request->user()->hasRole('admin'),
             'rows' => $rows('open', 'asc')->concat($rows('answered', 'desc'))->map(fn (SupportTicket $t) => [
                 'id' => $t->id,
                 'topic' => $t->topic,
@@ -33,6 +35,15 @@ class SupportController extends Controller
                 'open' => $t->status === 'open',
             ]),
         ]);
+    }
+
+    /** O‘chirish so‘rovini bajarish: murojaatning o‘zi ham o‘chadi, iz audit jurnalida qoladi (SEC-23). */
+    public function anonymize(Request $request, SupportTicket $ticket, ModerationService $moderation): RedirectResponse
+    {
+        abort_unless($ticket->topic === SupportTicket::DELETION && $ticket->status === 'open' && $ticket->user, 404);
+        $moderation->anonymize($ticket->user, $request->user());
+
+        return back()->with('status', __('admin.support.anonymized'));
     }
 
     public function reply(Request $request, SupportTicket $ticket, UserNotifier $notifier): RedirectResponse

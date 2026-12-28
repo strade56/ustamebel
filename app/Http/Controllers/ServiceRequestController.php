@@ -150,6 +150,7 @@ class ServiceRequestController extends Controller
         if ($order) {
             return to_route('orders.show', $order);
         }
+        $serviceRequest->update(['offers_seen_at' => now()]); // ko‘rilmagan taklifning lidi ustaga qaytadi (COMP-12)
         $serviceRequest->load('furnitureType', 'district', 'estimate');
         $p = $serviceRequest->estimate?->params;
 

@@ -10,6 +10,7 @@ import Chip from '@/components/ui/Chip.vue';
 import Icon, { type IconName } from '@/components/ui/Icon.vue';
 import LangSwitch from '@/components/ui/LangSwitch.vue';
 import { ask } from '@/lib/confirm';
+import { shrink } from '@/lib/image';
 
 type Option = { id: number; name: string };
 type DocStatus = 'missing' | 'pending' | 'approved' | 'needs_info' | 'rejected';
@@ -55,9 +56,10 @@ const DOC_ICON: Record<string, IconName> = { passport: 'user', license: 'file', 
 const DOC_TONE: Record<DocStatus, 'success' | 'warning' | 'danger' | 'draft'> = { approved: 'success', pending: 'warning', needs_info: 'danger', rejected: 'danger', missing: 'draft' };
 const approved = computed(() => props.documents.filter((d) => d.status === 'approved').length);
 const docErrors = ref<Record<string, string>>({});
-function uploadDoc(type: string, e: Event) {
-    const file = (e.target as HTMLInputElement).files?.[0];
-    if (!file) return;
+async function uploadDoc(type: string, e: Event) {
+    const picked = (e.target as HTMLInputElement).files?.[0];
+    if (!picked) return;
+    const file = await shrink(picked);
     router.post(`/usta/profil/hujjatlar/${type}`, { file }, {
         preserveScroll: true,
         forceFormData: true,
@@ -84,11 +86,12 @@ const portfolioTypes = computed(() => props.allTypes.filter((t) => props.portfol
 const shown = computed(() => (filter.value === null ? props.portfolio : props.portfolio.filter((p) => p.typeId === filter.value)));
 const uploading = ref(false);
 const photoError = ref('');
-function uploadPhoto(e: Event) {
+async function uploadPhoto(e: Event) {
     const input = e.target as HTMLInputElement;
-    const photo = input.files?.[0];
-    if (!photo) return;
+    const picked = input.files?.[0];
+    if (!picked) return;
     uploading.value = true;
+    const photo = await shrink(picked);
     router.post('/usta/portfolio', { photo, furniture_type_id: filter.value }, {
         preserveScroll: true,
         forceFormData: true,

@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Payout;
 use App\Models\ProviderTransaction;
+use App\Models\Refund;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -22,7 +23,8 @@ use Throwable;
  *  3) to‘lov "paid", lekin ledgerda yozuv yo‘q → Log::critical;
  *  4) yopiq yoki bekor buyurtma escrowida pul qolgan → Log::critical (ARCH-26);
  *  5) natijasi noma‘lum qolgan yechish → Log::critical (Admin → Yechishlar);
- *  6) 48 soatdan eski, pul tushmagan ochiq to‘lovlar → cancelled.
+ *  6) xodim bajarishi kerak bo‘lgan qaytarish 24 soatdan oshgan → Log::critical (Admin → Qaytarishlar, FUNC-04);
+ *  7) 48 soatdan eski, pul tushmagan ochiq to‘lovlar → cancelled.
  */
 class PaymentsReconcile extends Command
 {
@@ -31,6 +33,8 @@ class PaymentsReconcile extends Command
     protected $description = 'To‘lovlar va ledger muvofiqligini tekshirish (har 10 daqiqa)';
 
     public const STALE_HOURS = 48;
+
+    public const REFUND_HOURS = 24;
 
     public function handle(EscrowService $escrow): int
     {
@@ -70,6 +74,11 @@ class PaymentsReconcile extends Command
 
         Payout::stuck()->lazyById()->each(function (Payout $p) use (&$problems) {
             Log::critical("[payments:reconcile] yechish #{$p->id} natijasi noma‘lum");
+            $problems++;
+        });
+
+        Refund::needsStaff()->where('created_at', '<', now()->subHours(self::REFUND_HOURS))->lazyById()->each(function (Refund $r) use (&$problems) {
+            Log::critical("[payments:reconcile] qaytarish #{$r->id} xodimni ".self::REFUND_HOURS.' soatdan beri kutmoqda');
             $problems++;
         });
 

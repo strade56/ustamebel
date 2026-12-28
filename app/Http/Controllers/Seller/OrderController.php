@@ -55,6 +55,22 @@ class OrderController extends Controller
         return to_route('seller.orders', ['buyurtma' => $order->id])->with('status', __('seller.orders.submitted'));
     }
 
+    /** O‘lchovdan keyin smetani xaridorga yuborish (FUNC-118). */
+    public function estimate(Request $request, Order $order, EscrowService $escrow): RedirectResponse
+    {
+        $this->own($request, $order);
+        $data = $request->validate(['price' => ['required', 'integer', 'min:100000', 'max:2000000000'], 'note' => ['nullable', 'string', 'max:1000']]);
+        try {
+            // Forma butun so‘mda: tiyinli kelishilgan narx o‘zgarmagan bo‘lsa, aynan o‘zi qoladi
+            $same = (int) $data['price'] === intdiv($order->total_tiyin, 100);
+            $escrow->sendEstimate($order, $request->user(), $same ? $order->total_tiyin : Money::fromSom((int) $data['price']), $data['note'] ?? null);
+        } catch (OrderTransitionException $e) {
+            return back()->withErrors(['order' => __($e->key)]);
+        }
+
+        return back()->with('status', __('seller.orders.estimate_sent'));
+    }
+
     /** Smeta bosqichida yangi jami narx (so‘mda) taklif qilish — xaridor qabul qilishi kerak (FUNC-09). */
     public function revise(Request $request, Order $order, EscrowService $escrow): RedirectResponse
     {

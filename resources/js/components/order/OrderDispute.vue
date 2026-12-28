@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button.vue';
 import Icon from '@/components/ui/Icon.vue';
 import StageTimeline, { type TimelineStage } from '@/components/ui/StageTimeline.vue';
 import { money, type Locale } from '@/lib/format';
+import { shrink } from '@/lib/image';
 import { doneCount } from '@/lib/order';
 import type { OrderDispute, OrderView } from '@/types/order';
 import { ask } from '@/lib/confirm';
@@ -21,6 +22,7 @@ const compact = computed<TimelineStage[]>(() =>
 const DOT: Record<string, string> = { opened: 'bg-danger', seller_reply: 'bg-walnut', evidence: 'bg-danger', withdrawn: 'bg-accent' };
 
 const adding = ref(false);
+const pickFiles = async (e: Event) => (form.files = await Promise.all(Array.from((e.target as HTMLInputElement).files ?? []).map(shrink)));
 const form = useForm<{ body: string; files: File[] }>({ body: '', files: [] });
 function submit() {
     form.post(`/nizo/${props.dispute.id}/dalil`, { forceFormData: true, preserveScroll: true, onSuccess: () => ((adding.value = false), form.reset()) });
@@ -101,7 +103,7 @@ const eventText = (e: OrderDispute['events'][number]) => {
     <form v-if="adding" class="card flex flex-col gap-3 p-[18px]" @submit.prevent="submit">
         <label class="lbl" for="ev-body">{{ trans('dispute.add_note') }}</label>
         <textarea id="ev-body" v-model="form.body" rows="3" class="inp h-auto py-3" />
-        <input type="file" multiple accept="image/*,video/mp4,video/quicktime" class="text-sm" :aria-label="trans('dispute.files')" @change="form.files = Array.from(($event.target as HTMLInputElement).files ?? [])" />
+        <input type="file" multiple accept="image/*,video/mp4,video/quicktime" class="text-sm" :aria-label="trans('dispute.files')" @change="pickFiles" />
         <p v-for="(msg, k) in form.errors" :key="k" class="text-[13px] text-danger">{{ msg }}</p>
         <Button type="submit" block :loading="form.processing">{{ trans('dispute.send') }}</Button>
     </form>

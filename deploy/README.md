@@ -15,6 +15,8 @@ CSP sarlavhasi faqat o‘z domenimizdan skript, rasm va so‘rovlarga ruxsat ber
 
 `worker` bo‘lmasa bildirishnomalar yuborilmaydi, `scheduler` bo‘lmasa taymerlar va eslatmalar ishlamaydi.
 
+Ogohlantirish: botni xodimlar guruhiga qo‘shing va guruh ID sini `STAFF_ALERT_CHAT_ID` ga yozing — pul nomuvofiqligi, to‘xtagan navbat, 24 soatdan beri kutayotgan qaytarish va noto‘g‘ri Payme kaliti haqida xabar keladi. Baza yoki `scheduler` to‘xtaganini esa faqat `https://<domen>/up` ni kuzatadigan tashqi xizmat biladi (500 qaytadi).
+
 Birinchi migratsiyagacha `worker` va logda `relation "cache" does not exist` xatosi chiqadi, bu normal: migratsiyadan keyin o‘zi ishlab ketadi.
 
 HOLAT: 2026-12-25 da Docker 29 da qurilib, shu tartib bo‘yicha toza bazada sinalgan (sahifalar, seed, birinchi admin, yuklash chegaralari, yopiq `storage`). Sinalmagan: haqiqiy SMS bilan kirish, to‘lov, HTTPS. HTTPS/TLS terminatori alohida.

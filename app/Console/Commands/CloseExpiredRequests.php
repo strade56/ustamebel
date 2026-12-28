@@ -2,20 +2,21 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Offers\LeadRefundService;
 use App\Domain\Users\UserNotifier;
 use App\Models\AuditLog;
 use App\Models\ServiceRequest;
 use Illuminate\Console\Command;
 use Throwable;
 
-/** 24 soat o‘tgan ochiq so‘rovlarni yopadi (5 ta taklifda OfferService o‘zi yopadi). */
+/** 24 soat o‘tgan ochiq so‘rovlarni yopadi (5 ta taklifda OfferService o‘zi yopadi) va ko‘rilmagan takliflar lidini qaytaradi. */
 class CloseExpiredRequests extends Command
 {
     protected $signature = 'requests:close';
 
     protected $description = 'Muddati o‘tgan so‘rovlarni yopish';
 
-    public function handle(UserNotifier $notifier): void
+    public function handle(UserNotifier $notifier, LeadRefundService $leads): void
     {
         // Muddatga 3 soatdan kam qolgan, taklifi bor, buyurtma berilmagan so‘rovlar: xaridorga bir marta eslatamiz
         ServiceRequest::where('status', 'open')->where('offers_count', '>', 0)
@@ -40,5 +41,7 @@ class CloseExpiredRequests extends Command
                 report($e);
             }
         });
+
+        $leads->refundUnseen();
     }
 }

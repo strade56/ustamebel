@@ -8,6 +8,7 @@ import PageBar from '@/components/PageBar.vue';
 import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
 import Icon from '@/components/ui/Icon.vue';
+import { shrink } from '@/lib/image';
 
 const props = defineProps<{ order: { id: number; number: string; type: string; master: string }; tags: string[]; name: string }>();
 const CRITERIA = ['quality', 'deadline', 'communication', 'cleanliness'] as const;
@@ -18,7 +19,7 @@ const form = useForm<{ rating: number; quality: number; deadline: number; commun
 const missing = ref(false);
 const subtitle = computed(() => `${props.order.master} · ${props.order.type} #${props.order.number}`);
 const toggle = (t: string) => (form.tags = form.tags.includes(t) ? form.tags.filter((x) => x !== t) : [...form.tags, t]);
-const pickPhotos = (e: Event) => (form.photos = Array.from((e.target as HTMLInputElement).files ?? []).slice(0, 3));
+const pickPhotos = async (e: Event) => (form.photos = await Promise.all(Array.from((e.target as HTMLInputElement).files ?? []).slice(0, 3).map(shrink)));
 const reviewError = computed(() => (form.errors as Record<string, string>).review);
 const submit = () => {
     missing.value = [form.rating, ...CRITERIA.map((c) => form[c])].some((v) => v === 0);

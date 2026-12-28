@@ -11,7 +11,9 @@ use App\Models\ProviderTransaction;
 use App\Models\WebhookLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -43,6 +45,11 @@ class PaymeController extends Controller
         $id = is_array($body) ? ($body['id'] ?? null) : null;
 
         if (! $this->authorized($request)) {
+            // Kalit noto‘g‘ri sozlangan bo‘lsa hamma to‘lov to‘xtaydi — xodim bilsin; tanasi yozilmaydi (ARCH-21)
+            if (Cache::add('payme-unauthorized', 1, now()->addMinutes(10))) {
+                Log::critical('[payme] noto‘g‘ri kalit bilan so‘rov keldi', ['ip' => $request->ip()]);
+            }
+
             return $this->error($id, -32504);
         }
         if (! is_array($body)) {

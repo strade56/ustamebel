@@ -44,7 +44,7 @@ class SellerFinance
         $paid = $net($month, $month->copy()->addMonth()) + $netD($month, $month->copy()->addMonth());
         $prev = $net($month->copy()->subMonth(), $month) + $netD($month->copy()->subMonth(), $month);
 
-        $leads = Lead::where('seller_id', $seller->id)->where('created_at', '>=', $month);
+        $leads = Lead::where('seller_id', $seller->id)->whereNull('refunded_at')->where('created_at', '>=', $month);
         $number = $orders->pluck('number', 'id');
         $subscription = $seller->subscription;
 
@@ -69,6 +69,7 @@ class SellerFinance
                     'date' => Dates::day($l->created_at),
                     'title' => $l->offer->request->furnitureType->localizedName().' · '.$l->offer->request->district->localizedName(),
                     'price' => (int) $l->price_tiyin,
+                    'refunded' => $l->refunded_at !== null,
                 ]),
         ];
     }

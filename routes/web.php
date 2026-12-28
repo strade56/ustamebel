@@ -87,6 +87,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/usta-bolish', [OnboardingController::class, 'create'])->name('seller.onboarding');
     Route::post('/usta-bolish', [OnboardingController::class, 'store'])->middleware('throttle:5,1')->name('seller.onboarding.store');
     Route::put('/hisob', [AccountController::class, 'update'])->middleware('throttle:20,1')->name('account.update');
+    Route::post('/hisob/ochirish', [AccountController::class, 'requestDeletion'])->middleware('throttle:5,1')->name('account.deletion');
     Route::get('/hisob/telegram', [TelegramController::class, 'connect'])->middleware('throttle:10,1')->name('account.telegram');
     Route::delete('/hisob/telegram', [AccountController::class, 'disconnectTelegram'])->middleware('throttle:10,1')->name('account.telegram.off');
     Route::post('/takliflar/{offer}/tanlash', [OrderController::class, 'select'])->middleware('throttle:10,1')->name('offers.select');
@@ -130,6 +131,7 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::delete('/takliflar/{offer}', [OfferController::class, 'withdraw'])->middleware('throttle:20,1')->name('offers.withdraw');
     Route::get('/buyurtmalar', [SellerOrderController::class, 'index'])->name('orders');
     Route::post('/buyurtmalar/{order}/yopish', [SellerOrderController::class, 'submit'])->middleware('throttle:20,1')->name('orders.submit');
+    Route::post('/buyurtmalar/{order}/smeta', [SellerOrderController::class, 'estimate'])->middleware('throttle:20,1')->name('orders.estimate');
     Route::post('/buyurtmalar/{order}/narx', [SellerOrderController::class, 'revise'])->middleware('throttle:20,1')->name('orders.revise');
     Route::post('/buyurtmalar/{order}/ican', [SellerOrderController::class, 'ican'])->middleware('throttle:20,1')->name('orders.ican');
     Route::get('/hisobotlar', [SellerReportController::class, 'show'])->name('reports');
@@ -221,6 +223,7 @@ Route::middleware(['auth', 'role:moderator|admin', 'staff2fa'])->prefix('admin')
     Route::post('/shikoyatlar/{report}/korildi', [AdminReportController::class, 'review'])->middleware('throttle:60,1')->name('reports.review');
     Route::get('/murojaatlar', [AdminSupportController::class, 'index'])->name('support');
     Route::post('/murojaatlar/{ticket}', [AdminSupportController::class, 'reply'])->middleware('throttle:60,1')->name('support.reply');
+    Route::post('/murojaatlar/{ticket}/anonim', [AdminSupportController::class, 'anonymize'])->middleware(['role:admin', 'throttle:10,1'])->name('support.anonymize');
     Route::get('/sertifikatlar', [AdminCertificateController::class, 'index'])->name('certificates');
     Route::get('/sertifikatlar/{certificate}/fayl', [AdminCertificateController::class, 'file'])->name('certificates.file');
     Route::post('/sertifikatlar/{certificate}', [AdminCertificateController::class, 'decide'])->middleware('throttle:60,1')->name('certificates.decide');

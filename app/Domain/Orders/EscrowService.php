@@ -88,6 +88,24 @@ class EscrowService
         });
     }
 
+    /** O‘lchovdan keyin usta smetani yuboradi; shungacha xaridor tasdiqlay olmaydi. Narx kelishilganidan farq qilsa — narx taklifi bo‘lib ketadi (FUNC-118). */
+    public function sendEstimate(Order $order, User $seller, int $totalTiyin, ?string $note = null): void
+    {
+        DB::transaction(function () use ($order, $seller, $totalTiyin, $note) {
+            $order = $this->lock($order);
+            $estimate = $order->stage('estimate');
+            if ($order->status !== 'estimate_approval' || $estimate->status !== 'active' || ! in_array('seller', $this->machine->roles($order, $seller), true)) {
+                throw new OrderTransitionException('order.error.transition', $order->status, 'estimate.send');
+            }
+            $estimate->update(['status' => 'awaiting_confirmation', 'submitted_at' => now(), 'reminder_sent_at' => null]);
+            $order->update(['estimate_note' => $note]);
+            AuditLog::record('order.estimate_sent', $order, ['actor_id' => $seller->id, 'meta' => ['total' => $totalTiyin]]);
+            $totalTiyin === $order->total_tiyin
+                ? $this->notifier->sendAwaiting($order->buyer, $order, 'measured')
+                : $this->proposeRevision($order, $seller, $totalTiyin);
+        });
+    }
+
     /**
      * Usta smeta bosqichida yangi jami narx taklif qiladi (FUNC-09). To‘langan avans o‘zgarmaydi;
      * xaridor qabul qilsa, faqat qolgan bosqichlar (ishlab chiqarish/o‘rnatish) qayta hisoblanadi.

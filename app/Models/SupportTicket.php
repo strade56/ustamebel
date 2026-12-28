@@ -10,6 +10,9 @@ class SupportTicket extends Model
 {
     public const TOPICS = ['login', 'payment', 'order', 'other'];
 
+    /** Hisobni o‘chirish so‘rovi: faqat hisob sahifasidan (SEC-23). */
+    public const DELETION = 'deletion';
+
     /** Bitta raqamdan bir vaqtdagi javobsiz murojaatlar. */
     public const MAX_OPEN = 5;
 

@@ -26,6 +26,9 @@ Schedule::command('refunds:process')->hourly()->withoutOverlapping(60);
 // Ledger yaxlitligi: nomuvofiqlikda Log::critical
 Schedule::command('ledger:verify')->dailyAt('03:00')->withoutOverlapping(60);
 
+// Navbat to‘xtasa xodimlarga xabar (ARCH-21)
+Schedule::command('system:check')->everyFiveMinutes();
+
 // To‘lovlar muvofiqligi: yopilmay qolgan to‘lovlarni tiklash, ziddiyatlarni Log::critical ga yozish
 Schedule::command('payments:reconcile')->everyTenMinutes()->withoutOverlapping(10);
 

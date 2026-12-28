@@ -16,12 +16,16 @@ use Throwable;
 /**
  * Buyurtma taymerlari (PLAN §2):
  * avans 24 soatda to‘lanmasa — bekor; tasdiq 72 soat kutsa — xaridorga eslatma (avtomatik tasdiq YO‘Q);
+ * usta smetani 24 soat yubormasa — ustaga eslatma;
  * bosqich to‘lovi 24/72 soat kutsa — xaridorga eslatma, 120 soatda — xodimlarga xabar;
  * bosqich muddati o‘tsa — is_late; nizo muddati o‘tsa — moderatorlarga eskalatsiya (avtomatik qaror YO‘Q).
  */
 class OrderTimers extends Command
 {
     public const REMIND_AFTER_HOURS = 72;
+
+    /** O‘lchovdan keyin usta smetani yubormagan soat (FUNC-118). */
+    public const ESTIMATE_AFTER_HOURS = 24;
 
     /** Ishlab chiqarish/o‘rnatish to‘lovi kutilgan soat: ikki eslatma, keyin xodimlarga (FUNC-12). */
     public const PAYMENT_STEPS = [24, 72, 120];
@@ -72,6 +76,14 @@ class OrderTimers extends Command
                 $s->update(['reminder_sent_at' => now()]);
                 $notifier->send($s->order->buyer, $s->order, 'reminder', ['stage' => __("order.stage.{$s->code}", [], $s->order->buyer->locale)], sms: true);
                 AuditLog::record('order.reminder', $s->order, ['meta' => ['stage' => $s->code]]);
+            }));
+
+        OrderStage::with('order.seller.user')->where('code', 'estimate')->where('status', 'active')->whereNull('reminder_sent_at')
+            ->whereHas('order', fn ($q) => $q->where('status', 'estimate_approval')->whereHas('stages', fn ($m) => $m->where('code', 'measurement')
+                ->where('confirmed_at', '<=', $now->copy()->subHours(self::ESTIMATE_AFTER_HOURS))))
+            ->lazyById()->each(fn (OrderStage $s) => $this->safely(function () use ($s, $notifier) {
+                $s->update(['reminder_sent_at' => now()]);
+                $notifier->sendAwaiting($s->order->seller->user, $s->order, 'estimate_due', ['url' => route('seller.orders', ['buyurtma' => $s->order_id])]);
             }));
 
         OrderStage::with('order.buyer', 'order.stages', 'order.disputes')->whereIn('code', ['production', 'installation'])->where('status', 'awaiting_funding')

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\SupportTicket;
 use App\Models\UserNotice;
 use App\Support\Phone;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,6 +28,7 @@ class AccountController extends Controller
                 'phone' => Phone::format($user->phone),
                 'telegram' => (bool) $user->telegram_chat_id,
                 'bot' => (bool) config('services.telegram.bot'),
+                'deletionRequested' => $this->deletion($user->id)->exists(),
             ],
         ]);
     }
@@ -36,6 +39,24 @@ class AccountController extends Controller
         $request->user()->update(['name' => trim($data['name'])]);
 
         return back()->with('status', __('account.saved'));
+    }
+
+    /** Shaxsiy ma’lumotni o‘chirish so‘rovi: admin murojaatlar navbatida ko‘radi va bajaradi (SEC-23). */
+    public function requestDeletion(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if (! $this->deletion($user->id)->exists()) {
+            $ticket = SupportTicket::create(['topic' => SupportTicket::DELETION, 'body' => __('account.delete_body'), 'user_id' => $user->id, 'phone' => $user->phone]);
+            AuditLog::record('user.deletion_requested', $user, ['meta' => ['ticket' => $ticket->id]]);
+        }
+
+        return back()->with('status', __('account.delete_sent'));
+    }
+
+    /** @return Builder<SupportTicket> */
+    private function deletion(int $userId): Builder
+    {
+        return SupportTicket::where('user_id', $userId)->where('topic', SupportTicket::DELETION)->where('status', 'open');
     }
 
     public function disconnectTelegram(Request $request): RedirectResponse

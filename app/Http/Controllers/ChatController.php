@@ -109,13 +109,14 @@ class ChatController extends Controller
     }
 
     /**
-     * Smeta kartasi: o‘lchovdan keyin (smeta bosqichi boshlangan) ko‘rinadi.
+     * Smeta kartasi: usta smetani yuborgandan keyin ko‘rinadi.
      *
      * @return array{name: string, total: int, url: string, pending: bool, orderUrl: string}|null
      */
     private function estimate(Order $order): ?array
     {
-        if (! in_array($order->status, ['estimate_approval', 'production', 'installation', 'acceptance', 'closed', 'disputed'], true)) {
+        if (! in_array($order->status, ['estimate_approval', 'production', 'installation', 'acceptance', 'closed', 'disputed'], true)
+            || ! ($order->stage('estimate')->submitted_at || $order->stage('estimate')->confirmed_at)) {
             return null;
         }
 

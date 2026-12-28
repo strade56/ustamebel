@@ -14,6 +14,9 @@ td+td{text-align:right}
 <table>
 <tr><td>Hajm</td><td>{{ $dims ?? '—' }}</td></tr>
 <tr><td>Material</td><td>{{ $order->offer->material ?: '—' }}</td></tr>
+@if ($order->offer->hardware)
+<tr><td>Furnitura</td><td>{{ $order->offer->hardware }}</td></tr>
+@endif
 <tr><td>Manzil</td><td>{{ $order->request->address ?: $order->request->district->localizedName() }}</td></tr>
 </table>
 <table>
@@ -21,5 +24,11 @@ td+td{text-align:right}
 <tr><td>{{ $name }}</td><td>{{ $sum }}</td></tr>
 @endforeach
 <tr class="total"><td>Jami</td><td>{{ $total }}</td></tr>
+@if ($order->proposed_total_tiyin)
+<tr class="total"><td>Usta taklif qilgan yangi narx (qabul qilinsa)</td><td>{{ \App\Support\Money::format($order->proposed_total_tiyin, 'uz') }}</td></tr>
+@endif
 </table>
+@if ($order->estimate_note)
+<p><b>Usta izohi</b><br>{!! nl2br(e($order->estimate_note)) !!}</p>
+@endif
 </body></html>

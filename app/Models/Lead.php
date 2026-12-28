@@ -9,6 +9,8 @@ class Lead extends Model
 {
     protected $guarded = [];
 
+    protected $casts = ['refunded_at' => 'datetime'];
+
     /** @return BelongsTo<Offer, $this> */
     public function offer(): BelongsTo
     {

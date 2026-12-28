@@ -96,6 +96,12 @@ async function panel(num) {
   await p.getByText('#' + num).first().click(); await p.locator('aside').getByText('#' + num).waitFor(); await p.waitForTimeout(500);
   return p;
 }
+// O‘lchovdan keyin usta smetani yuboradi (kelishilgan narxda yoki yangi narx bilan)
+async function estimate(o, price) {
+  const p = await panel(o.number);
+  if (price) await p.getByLabel(/Jami narx/).fill(String(price));
+  await act(p, vis(p, 'Smetani yuborish'));
+}
 async function revise(o, price) {
   const p = await panel(o.number);
   await p.locator('aside input[type=number]').first().fill(String(price)); await act(p, vis(p, 'Narxni yuborish'));
@@ -115,7 +121,7 @@ test('oddiy savdo 7 777 777 so‘m: usta sofi va komissiya tiyingacha, escrow 0 
   const m0 = await money(), o = await order('E2E_A', 7_777_777);
   await pay(o.id, 'advance');
   expect(diff(m0, await money()).escrow).toBe(233_333_310);
-  await measure(o.id); await onOrder(o.id, 'Smetani tasdiqlash');
+  await measure(o.id); await estimate(o); await onOrder(o.id, 'Smetani tasdiqlash');
   await pay(o.id, 'production'); await deliver(o);
   await pay(o.id, 'installation'); await deliver(o);
   const fee = [233_333_310, 388_888_850, 155_555_540].map(pro).reduce((a, b) => a + b);
@@ -126,7 +132,7 @@ test('oddiy savdo 7 777 777 so‘m: usta sofi va komissiya tiyingacha, escrow 0 
 test('narx taklifi: 10 mln rad, 9 mln qabul — yakuniy hisob 9 mln bo‘yicha', async () => {
   const m0 = await money(), o = await order('E2E_B', 8_000_000);
   await pay(o.id, 'advance'); await measure(o.id);
-  await revise(o, 10_000_000); await onOrder(o.id, 'Rad etish');
+  await estimate(o, 10_000_000); await onOrder(o.id, 'Rad etish');
   await revise(o, 9_000_000); await onOrder(o.id, 'Yangi narxni qabul qilish');
   await onOrder(o.id, 'Smetani tasdiqlash');
   await pay(o.id, 'production'); await deliver(o);
@@ -136,7 +142,7 @@ test('narx taklifi: 10 mln rad, 9 mln qabul — yakuniy hisob 9 mln bo‘yicha',
 
 test('nizo «release»: bosqich puli bir marta chiqadi, buyurtma oxirigacha boradi', async () => {
   const m0 = await money(), o = await order('E2E_C', 6_000_000), b = P.buyer, m = P.moderator;
-  await pay(o.id, 'advance'); await measure(o.id); await onOrder(o.id, 'Smetani tasdiqlash'); await pay(o.id, 'production');
+  await pay(o.id, 'advance'); await measure(o.id); await estimate(o); await onOrder(o.id, 'Smetani tasdiqlash'); await pay(o.id, 'production');
   await go(b, `/buyurtma/${o.id}/nizo`);
   await b.getByText('Sifat nuqsoni', { exact: true }).click(); await b.locator('textarea').fill('QA_Nizo: sinov, sifat nuqsoni bor');
   await act(b, b.getByRole('button', { name: /Nizo ochish/ }).last());

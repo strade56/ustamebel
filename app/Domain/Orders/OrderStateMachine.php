@@ -154,7 +154,7 @@ class OrderStateMachine
             'measuring' => match (true) {
                 ! $order->stage('advance')->funded_at => 'order.error.not_funded',
                 // Qayta o‘lchash: faqat xaridor smetani tasdiqlaguncha (avans hali ustaga o‘tmagan)
-                $order->status === 'estimate_approval' && $order->stage('estimate')->status !== 'awaiting_confirmation' => 'order.error.transition',
+                $order->status === 'estimate_approval' && $order->stage('estimate')->confirmed_at => 'order.error.transition',
                 default => null,
             },
             'production' => match (true) {
@@ -180,7 +180,7 @@ class OrderStateMachine
     public function freeCancel(Order $order, User $actor): bool
     {
         $early = in_array($order->status, ['awaiting_advance', 'measuring'], true)
-            || ($order->status === 'estimate_approval' && $order->stage('estimate')->status === 'awaiting_confirmation');
+            || ($order->status === 'estimate_approval' && ! $order->stage('estimate')->confirmed_at);
 
         return $early && ($actor->id === $order->buyer_id
             || ! $order->disputes()->where('status', 'resolved')->whereIn('resolution', ['release', 'partial'])->exists());
@@ -235,7 +235,7 @@ class OrderStateMachine
             // Nizo yopildi ("kelishdik"): to‘xtagan bosqich o‘z holatiga qaytadi
             $stages->where('status', 'disputed')->each(fn ($s) => $s->update(['status' => match (true) {
                 in_array($s->code, OrderStage::PAID, true) && ! $s->funded_at => 'awaiting_funding',
-                $s->submitted_at !== null || in_array($s->code, ['estimate', 'acceptance'], true) => 'awaiting_confirmation',
+                $s->submitted_at !== null || $s->code === 'acceptance' => 'awaiting_confirmation',
                 default => 'active',
             }]));
         } elseif ($to !== 'cancelled' && isset(self::ENTER[$to])) {
@@ -251,7 +251,7 @@ class OrderStateMachine
         if ($from === 'estimate_approval' && $to === 'measuring') { // qayta o‘lchash (FUNC-13)
             $stages['measurement']->update(['confirmed_at' => null]);
             $stages['estimate']->update(['status' => 'pending', 'submitted_at' => null, 'reminder_sent_at' => null]);
-            $order->proposed_total_tiyin = null;
+            $order->proposed_total_tiyin = $order->estimate_note = null;
             $order->is_late = false;
         }
         // Bekor taklifi faqat o‘zi berilgan holatda amal qiladi

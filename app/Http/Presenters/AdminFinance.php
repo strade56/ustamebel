@@ -57,7 +57,7 @@ class AdminFinance
             'revenue' => $cur,
             'total' => $total,
             'avgCommissionBps' => (int) round((float) (Order::whereNotIn('status', ['cancelled'])->where('created_at', '>=', $from)->avg('commission_bps') ?? Order::whereNotIn('status', ['cancelled'])->avg('commission_bps'))),
-            'leadsSold' => Lead::where('created_at', '>=', $from)->count(),
+            'leadsSold' => Lead::whereNull('refunded_at')->where('created_at', '>=', $from)->count(),
             'plans' => ['pro' => (int) ($plans['pro'] ?? 0), 'standard' => (int) ($plans['standard'] ?? 0)],
             'rows' => collect(array_keys(self::SOURCES))->map(fn (string $k) => [
                 'key' => $k, 'amount' => $cur[$k], 'share' => $total > 0 ? round($cur[$k] * 100 / $total, 1) : 0.0,
@@ -84,9 +84,10 @@ class AdminFinance
     public function revenue(Carbon $from, Carbon $to): array
     {
         $sums = LedgerEntry::query()->join('ledger_accounts', 'ledger_accounts.id', '=', 'ledger_entries.ledger_account_id')
-            ->whereIn('ledger_accounts.code', array_values(self::SOURCES))->where('ledger_entries.side', Ledger::CREDIT)
+            ->whereIn('ledger_accounts.code', array_values(self::SOURCES)) // debet — qaytarilgan lid (COMP-12)
             ->where('ledger_entries.created_at', '>=', $from)->where('ledger_entries.created_at', '<', $to)
-            ->selectRaw('ledger_accounts.code as code, sum(ledger_entries.amount_tiyin) as s')->groupBy('ledger_accounts.code')->pluck('s', 'code');
+            ->selectRaw("ledger_accounts.code as code, sum(case when ledger_entries.side = 'credit' then ledger_entries.amount_tiyin else -ledger_entries.amount_tiyin end) as s")
+            ->groupBy('ledger_accounts.code')->pluck('s', 'code');
 
         return array_map(fn (string $code) => (int) ($sums[$code] ?? 0), self::SOURCES);
     }

@@ -2,7 +2,7 @@
 // Buyurtmalar-kanban: ustunlar, kartalar va tanlangan buyurtmada "Bosqichni yopish" (foto + dalolatnoma).
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import CancelPanel from '@/components/order/CancelPanel.vue';
 import MeasurementCard from '@/components/order/MeasurementCard.vue';
 import SellerLayout from '@/components/SellerLayout.vue';
@@ -30,6 +30,7 @@ interface Card {
     slot: string | null;
     daysLeft: number | null;
     late: boolean;
+    estimateDraft: boolean;
 }
 interface Detail extends Card {
     phone: string;
@@ -60,7 +61,7 @@ const view = ref<'kanban' | 'list'>('kanban');
 const title = (c: Card) => (c.doors ? trans('seller.orders.title_doors', { type: c.type, n: String(c.doors) }) : c.type);
 const hint = (c: Card) => {
     if (c.status === 'measuring') return [c.due, c.slot?.replace('-', '–')].filter(Boolean).join(' · ');
-    if (c.status === 'estimate_approval') return trans('seller.orders.hint_estimate');
+    if (c.status === 'estimate_approval') return trans(c.estimateDraft ? 'seller.orders.hint_estimate_draft' : 'seller.orders.hint_estimate');
     if (c.status === 'acceptance') return trans('seller.orders.hint_acceptance');
     if (c.status === 'disputed') return trans('seller.orders.hint_dispute');
     return c.late ? trans('seller.orders.hint_late', { date: c.due ?? '' }) : trans('seller.orders.hint_days', { date: c.due ?? '', n: String(c.daysLeft ?? 0) });
@@ -93,6 +94,11 @@ const selectedId = computed(() => props.selected?.id);
 const revision = useForm<{ price: number | null }>({ price: null });
 const revisionError = computed(() => Object.values(revision.errors)[0]);
 const revise = () => revision.post(`/usta/buyurtmalar/${selectedId.value}/narx`, { preserveScroll: true, onSuccess: () => revision.reset() });
+// O‘lchovdan keyingi smeta: kelishilgan narx oldindan yozilgan, usta o‘zgartirishi mumkin
+const estimate = useForm<{ price: number | null; note: string }>({ price: null, note: '' });
+watch(selectedId, () => ((estimate.price = props.selected ? Math.floor(props.selected.total / 100) : null), (estimate.note = '')), { immediate: true });
+const estimateError = computed(() => Object.values(estimate.errors)[0]);
+const sendEstimate = () => estimate.post(`/usta/buyurtmalar/${selectedId.value}/smeta`, { preserveScroll: true });
 const ican = () => router.post(`/usta/buyurtmalar/${selectedId.value}/ican`, {}, { preserveScroll: true });
 const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
 </script>
@@ -205,6 +211,21 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
 
                 <MeasurementCard v-if="selected.measurement" :m="selected.measurement" class="border-t border-line-soft pt-4" />
 
+                <form v-if="selected.estimateDraft" class="flex flex-col gap-3 border-t border-line-soft pt-4" @submit.prevent="sendEstimate">
+                    <b class="text-[15px]">{{ trans('seller.orders.estimate_title') }}</b>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="lbl">{{ trans('seller.orders.estimate_price') }}</span>
+                        <input v-model.number="estimate.price" type="number" inputmode="numeric" min="100000" step="1" class="inp" required />
+                        <span class="muted text-xs">{{ trans('seller.orders.estimate_price_hint') }}</span>
+                    </label>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="lbl">{{ trans('seller.orders.estimate_note') }}</span>
+                        <textarea v-model="estimate.note" rows="3" maxlength="1000" class="inp h-[88px] resize-none py-2.5 text-sm" :placeholder="trans('seller.orders.estimate_note_ph')" />
+                    </label>
+                    <span v-if="estimateError" class="text-[13px] text-danger" role="alert">{{ estimateError }}</span>
+                    <Button type="submit" block :loading="estimate.processing">{{ trans('seller.orders.estimate_btn') }}</Button>
+                </form>
+
                 <form v-if="selected.canRevise" class="flex flex-col gap-2 border-t border-line-soft pt-4" @submit.prevent="revise">
                     <b class="text-[15px]">{{ trans('seller.orders.revision_title') }}</b>
                     <p v-if="selected.proposed" class="text-[13px] text-warning" role="status">{{ trans('seller.orders.revision_pending', { sum: money(selected.proposed, locale) }) }}</p>
@@ -258,7 +279,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
                     <b>{{ trans('seller.orders.waiting_title') }}</b>
                     <p class="muted mt-1">{{ trans('seller.orders.waiting_text', { n: String(selected.photos) }) }}</p>
                 </div>
-                <p v-else class="muted rounded-btn bg-sand p-3.5 text-sm leading-normal">{{ trans(`seller.orders.info_${selected.status}`) }}</p>
+                <p v-else-if="!selected.estimateDraft" class="muted rounded-btn bg-sand p-3.5 text-sm leading-normal">{{ trans(`seller.orders.info_${selected.status}`) }}</p>
                 <p v-if="orderError" role="alert" class="text-[13px] text-danger">{{ orderError }}</p>
                 <CancelPanel v-if="selected.cancel" :order-id="selected.id" :cancel="selected.cancel" class="border-t border-line-soft pt-4" />
             </aside>

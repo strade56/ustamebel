@@ -44,6 +44,6 @@ class LeadPricing
             return null;
         }
 
-        return max(0, $quota - $seller->leads()->where('created_at', '>=', now()->startOfMonth())->count());
+        return max(0, $quota - $seller->leads()->whereNull('refunded_at')->where('created_at', '>=', now()->startOfMonth())->count());
     }
 }

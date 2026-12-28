@@ -57,6 +57,7 @@ function cnProduction(): void
 {
     cnPay('advance');
     cnMeasure(2400);
+    test()->escrow->sendEstimate(test()->order->refresh(), test()->seller->user, test()->order->total_tiyin);
     test()->escrow->approveEstimate(test()->order->refresh(), test()->buyer);
     cnPay('production');
     expect(test()->order->status)->toBe('production');
@@ -197,6 +198,7 @@ it('sends an order back for a new measurement and archives the old report (FUNC-
         ->and(MeasurementReport::withoutGlobalScope('current')->count())->toBe(2);
 
     // Smeta tasdiqlangach avans ustada: qayta o‘lchab bo‘lmaydi
+    $this->escrow->sendEstimate(test()->order->refresh(), test()->seller->user, test()->order->total_tiyin);
     $this->escrow->approveEstimate($this->order, $this->buyer);
     $this->post($url, $data)->assertSessionHasErrors('order');
 });

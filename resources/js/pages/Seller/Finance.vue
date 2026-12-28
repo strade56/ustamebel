@@ -39,7 +39,7 @@ const props = defineProps<{
     transfers: Transfer[];
     plans: Plan[];
     nextCharge: { date: string; amount: number } | null;
-    leadRows: { date: string; title: string; price: number }[];
+    leadRows: { date: string; title: string; price: number; refunded: boolean }[];
 }>();
 const locale = computed(() => usePage().props.locale as Locale);
 const pct = (bps: number) => String(bps / 100).replace('.', ',');
@@ -180,7 +180,7 @@ const errors = computed(() => usePage().props.errors as Record<string, string>);
                             <tr v-for="(l, i) in leadRows" :key="i">
                                 <td class="muted whitespace-nowrap">{{ l.date }}</td>
                                 <td>{{ l.title }}</td>
-                                <td class="text-right font-semibold">{{ group(l.price) }}</td>
+                                <td class="text-right font-semibold">{{ group(l.price) }}<span v-if="l.refunded" class="block text-[12px] text-success">{{ trans('finance.lead_refunded') }}</span></td>
                             </tr>
                         </tbody>
                     </table>

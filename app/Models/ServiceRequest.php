@@ -36,6 +36,7 @@ class ServiceRequest extends Model implements HasMedia
         'floor' => 'encrypted',
         'preferred_date' => 'date',
         'closes_at' => 'datetime',
+        'offers_seen_at' => 'datetime',
     ];
 
     protected static function booted(): void

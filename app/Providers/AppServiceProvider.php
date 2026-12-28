@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Console\Commands\SystemCheck;
 use App\Domain\Orders\CuttingMapExporter;
 use App\Domain\Orders\StubCuttingMapExporter;
 use App\Domain\Payouts\FakePayoutProvider;
@@ -19,7 +20,11 @@ use App\Services\Telegram\TelegramNotifier;
 use App\Support\Phone;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -57,6 +62,13 @@ class AppServiceProvider extends ServiceProvider
             throw_if(config('payments.sandbox'), \RuntimeException::class, 'Prodda PAYMENTS_SANDBOX o‘chiq bo‘lishi shart.');
             throw_if(config('services.sms.driver') !== 'eskiz', \RuntimeException::class, 'Prodda SMS_DRIVER=eskiz bo‘lishi shart (OTP logga yozilmasin).');
         }
+
+        // `/up`: baza javob beradimi va rejalashtiruvchi tirikmi (ARCH-21); birinchi ishga tushishda belgi hali yo‘q
+        Event::listen(DiagnosingHealth::class, function () {
+            DB::select('select 1');
+            $beat = Cache::get(SystemCheck::HEARTBEAT);
+            throw_if($beat && $beat < now()->subMinutes(20)->timestamp, \RuntimeException::class, 'Rejalashtiruvchi (scheduler) to‘xtagan.');
+        });
 
         // SMS: bir raqamga soatiga 5 ta, bir IP dan soatiga 20 ta
         RateLimiter::for('sms', fn (Request $r) => [

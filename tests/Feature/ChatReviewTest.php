@@ -70,12 +70,14 @@ it('renders the chat page for the buyer', function () {
 it('serves the estimate pdf once measuring is done', function () {
     $this->actingAs($this->buyer)->get("/buyurtma/{$this->order->id}/smeta.pdf")->assertNotFound();
     DB::table('orders')->where('id', $this->order->id)->update(['status' => 'estimate_approval']);
+    $this->order->stage('estimate')->update(['status' => 'awaiting_confirmation', 'submitted_at' => now()]);
     $res = $this->actingAs($this->buyer)->get("/buyurtma/{$this->order->id}/smeta.pdf")->assertOk();
     expect($res->headers->get('Content-Type'))->toBe('application/pdf')->and(str_starts_with($res->getContent(), '%PDF'))->toBeTrue();
 });
 
 it('prints the measured size on the estimate, not the calculator one', function () {
     DB::table('orders')->where('id', $this->order->id)->update(['status' => 'estimate_approval']);
+    $this->order->stage('estimate')->update(['status' => 'awaiting_confirmation', 'submitted_at' => now()]);
     MeasurementReport::updateOrCreate(['order_id' => $this->order->id], ['measurer_id' => User::role('measurer')->value('id'), 'width_mm' => 2411, 'height_mm' => 2622, 'depth_mm' => 633, 'socket_height_mm' => 300, 'plinth_mm' => 80, 'signer_name' => 'QA', 'signed_at' => now()]);
     $dims = null;
     View::composer('pdf.estimate', function ($v) use (&$dims) {

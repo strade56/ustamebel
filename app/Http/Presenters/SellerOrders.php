@@ -71,6 +71,7 @@ class SellerOrders
             'daysLeft' => $due && in_array($o->status, ['production', 'installation'], true)
                 ? (int) max(0, now()->startOfDay()->diffInDays($due->copy()->startOfDay(), false)) : null,
             'late' => $o->is_late,
+            'estimateDraft' => $o->status === 'estimate_approval' && $stages['estimate']->status === 'active',
         ];
     }
 

@@ -71,6 +71,11 @@ const more = computed(() => photos.value.length - shown.value.length);
                 </Button>
             </template>
             <template v-else-if="focus.kind === 'estimate'">
+                <div v-if="order.estimateNote" class="flex w-full flex-col gap-1 rounded-btn bg-sand p-3">
+                    <b class="text-sm">{{ trans('track.estimate_note') }}</b>
+                    <p class="text-[13px] break-words whitespace-pre-line">{{ order.estimateNote }}</p>
+                </div>
+                <a :href="`${base}/smeta.pdf`" target="_blank" class="text-sm font-semibold">{{ trans('track.estimate_pdf') }}</a>
                 <div v-if="order.actions.revision" class="flex w-full flex-col gap-2 rounded-btn bg-sand p-3" role="status">
                     <b class="text-sm">{{ trans('track.revision_title', { sum: sum(order.actions.revision) }) }}</b>
                     <span class="muted text-[13px]">{{ trans('track.revision_text') }}</span>

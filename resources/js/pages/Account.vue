@@ -7,10 +7,11 @@ import AppHeader from '@/components/AppHeader.vue';
 import Badge from '@/components/ui/Badge.vue';
 import { ask } from '@/lib/confirm';
 
-const props = defineProps<{ account: { name: string; phone: string; telegram: boolean; bot: boolean }; notices: { id: string; text: string; url: string | null; date: string; unread: boolean }[] }>();
+const props = defineProps<{ account: { name: string; phone: string; telegram: boolean; bot: boolean; deletionRequested: boolean }; notices: { id: string; text: string; url: string | null; date: string; unread: boolean }[] }>();
 const form = useForm({ name: props.account.name });
 const save = () => form.put('/hisob', { preserveScroll: true });
 const disconnect = async () => (await ask(trans('account.telegram_off_confirm'))) && router.delete('/hisob/telegram', { preserveScroll: true });
+const requestDeletion = async () => (await ask(trans('account.delete_confirm'))) && router.post('/hisob/ochirish', {}, { preserveScroll: true });
 </script>
 
 <template>
@@ -53,6 +54,12 @@ const disconnect = async () => (await ask(trans('account.telegram_off_confirm'))
             <button v-if="account.telegram" type="button" class="btn btn-s h-11 self-start" @click="disconnect">{{ trans('account.telegram_disconnect') }}</button>
             <a v-else-if="account.bot" href="/hisob/telegram" class="btn btn-p h-11 self-start no-underline">{{ trans('account.telegram_connect') }}</a>
             <p v-else class="muted text-[13px]">{{ trans('seller.telegram_unavailable') }}</p>
+        </section>
+
+        <section class="card flex flex-col gap-3 p-6">
+            <h2 class="text-[19px]">{{ trans('account.delete_title') }}</h2>
+            <p class="muted text-[14px]">{{ trans(account.deletionRequested ? 'account.delete_pending' : 'account.delete_text') }}</p>
+            <button v-if="!account.deletionRequested" type="button" class="btn btn-d h-11 self-start" @click="requestDeletion">{{ trans('account.delete_btn') }}</button>
         </section>
 
         <Link href="/yordam" class="btn btn-s h-11 self-start no-underline">{{ trans('support.title') }}</Link>

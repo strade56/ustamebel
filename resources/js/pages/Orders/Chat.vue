@@ -7,6 +7,7 @@ import Avatar from '@/components/ui/Avatar.vue';
 import Icon from '@/components/ui/Icon.vue';
 import { money, type Locale } from '@/lib/format';
 import { usePage } from '@inertiajs/vue3';
+import { shrink } from '@/lib/image';
 
 type Msg = { id: number; mine: boolean; text: string | null; caption: string | null; photo: string | null; day: string; time: string; read: boolean };
 const props = defineProps<{
@@ -71,8 +72,9 @@ onMounted(() => {
 });
 onBeforeUnmount(() => window.clearInterval(timer));
 
-const pick = (e: Event) => {
-    photo.value = (e.target as HTMLInputElement).files?.[0] ?? null;
+const pick = async (e: Event) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    photo.value = file ? await shrink(file) : null;
 };
 const send = async () => {
     if (sending.value || (!text.value.trim() && !photo.value)) return;

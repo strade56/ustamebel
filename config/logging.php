@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\StaffAlertHandler;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -54,8 +55,16 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            // Guruh ID berilsa, critical yozuvlar xodimlarga Telegram orqali ham boradi (ARCH-21)
+            'channels' => [...explode(',', (string) env('LOG_STACK', 'single')), ...(env('STAFF_ALERT_CHAT_ID') ? ['staff'] : [])],
             'ignore_exceptions' => false,
+        ],
+
+        'staff' => [
+            'driver' => 'monolog',
+            'level' => 'critical',
+            'handler' => StaffAlertHandler::class,
+            'handler_with' => ['chatId' => (string) env('STAFF_ALERT_CHAT_ID')],
         ],
 
         'single' => [

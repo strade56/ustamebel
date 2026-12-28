@@ -10,7 +10,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
-/** O‘lchash dalolatnomasi: saqlash + buyurtmani smeta tasdig‘iga o‘tkazish. Qayta yuborish (offline navbat) xavfsiz. */
+/** O‘lchash dalolatnomasi: saqlash + buyurtmani smeta bosqichiga o‘tkazish (smetani usta yuboradi, FUNC-118). Qayta yuborish (offline navbat) xavfsiz. */
 class MeasurementService
 {
     public function __construct(private OrderStateMachine $machine, private OrderNotifier $notifier) {}
@@ -43,9 +43,9 @@ class MeasurementService
             $report->addMedia($signature)->toMediaCollection('signature');
 
             $this->machine->transition($locked, 'estimate_approval', $measurer, 'measured');
+            $locked->stage('estimate')->update(['status' => 'active', 'submitted_at' => null]); // usta smetani yuborguncha
             AuditLog::record('order.measured', $locked, ['actor_id' => $measurer->id, 'meta' => ['report_id' => $report->id, 'skew' => $report->wall_skew_mm]]);
-            $this->notifier->sendAwaiting($locked->buyer, $locked, 'measured');
-            $this->notifier->send($locked->seller->user, $locked, $report->skewWarning() ? 'measured_seller_skew' : 'measured_seller', ['mm' => $report->wall_skew_mm]);
+            $this->notifier->sendAwaiting($locked->seller->user, $locked, $report->skewWarning() ? 'measured_seller_skew' : 'measured_seller', ['mm' => $report->wall_skew_mm, 'url' => route('seller.orders', ['buyurtma' => $locked->id])]);
 
             return [$report, true];
         });

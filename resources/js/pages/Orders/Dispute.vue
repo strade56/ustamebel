@@ -7,9 +7,11 @@ import PageBar from '@/components/PageBar.vue';
 import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
 import Icon from '@/components/ui/Icon.vue';
+import { shrink } from '@/lib/image';
 
 const props = defineProps<{ order: { id: number; number: string; stage: string }; reasons: string[] }>();
 
+const pickFiles = async (e: Event) => (form.files = await Promise.all(Array.from((e.target as HTMLInputElement).files ?? []).map(shrink)));
 const form = useForm<{ reasons: string[]; description: string; files: File[] }>({ reasons: [], description: '', files: [] });
 const toggle = (r: string) => (form.reasons = form.reasons.includes(r) ? form.reasons.filter((x) => x !== r) : [...form.reasons, r]);
 const submit = () => form.post(`/buyurtma/${props.order.id}/nizo`, { forceFormData: true });
@@ -45,7 +47,7 @@ const fileErrors = () => Object.entries(form.errors).filter(([k]) => k.startsWit
 
             <div class="flex flex-col gap-2">
                 <label for="d-files" class="lbl">{{ trans('dispute.files') }}</label>
-                <input id="d-files" type="file" multiple accept="image/*,video/mp4,video/quicktime" class="text-sm" @change="form.files = Array.from(($event.target as HTMLInputElement).files ?? [])" />
+                <input id="d-files" type="file" multiple accept="image/*,video/mp4,video/quicktime" class="text-sm" @change="pickFiles" />
                 <span class="muted text-xs">{{ trans('dispute.files_hint') }}</span>
                 <p v-for="msg in fileErrors()" :key="msg" class="text-[13px] text-danger">{{ msg }}</p>
             </div>
