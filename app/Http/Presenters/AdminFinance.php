@@ -6,7 +6,9 @@ use App\Domain\Ledger\Ledger;
 use App\Domain\Ledger\LedgerAccount;
 use App\Domain\Ledger\LedgerEntry;
 use App\Models\Lead;
+use App\Models\Offer;
 use App\Models\Order;
+use App\Models\ServiceRequest;
 use App\Models\Subscription;
 use App\Support\Dates;
 use Illuminate\Support\Carbon;
@@ -65,19 +67,67 @@ class AdminFinance
             ]),
             'totalChange' => array_sum($prev) > 0 ? (int) round(($total - array_sum($prev)) * 100 / array_sum($prev)) : null,
             'months' => $this->months(),
+            'funnel' => $this->funnel($from, $to),
+            'kpi' => ['now' => $this->kpi($from, $to), 'prev' => $this->kpi($prevFrom, $from)],
         ];
     }
 
     /**
-     * Eksport: manba bo‘yicha daromad va escrow guruhlari.
+     * Eksport: manba bo‘yicha daromad, escrow guruhlari, voronka va KPI.
      *
-     * @return array{revenue: array<string, int>, escrow: array{balance: int, active: int, buckets: array<string, array{amount: int, orders: int}>}, period: string}
+     * @return array{revenue: array<string, int>, escrow: array{balance: int, active: int, buckets: array<string, array{amount: int, orders: int}>}, funnel: array<string, int>, kpi: array{now: array<string, int|float|null>, prev: array<string, int|float|null>}, period: string}
      */
     public function export(string $period): array
     {
         $data = $this->build($period);
 
-        return ['revenue' => $data['revenue'], 'escrow' => $data['escrow'], 'period' => $data['period']];
+        return ['revenue' => $data['revenue'], 'escrow' => $data['escrow'], 'funnel' => $data['funnel'], 'kpi' => $data['kpi'], 'period' => $data['period']];
+    }
+
+    /**
+     * Voronka (COMP-17): shu davrda yaratilgan so‘rovlardan nechtasi bugungacha har qadamga yetgan.
+     *
+     * @return array<string, int>
+     */
+    public function funnel(Carbon $from, Carbon $to): array
+    {
+        $requests = fn () => ServiceRequest::where('created_at', '>=', $from)->where('created_at', '<', $to);
+
+        return [
+            'requests' => $requests()->count(),
+            'offered' => $requests()->whereHas('offers')->count(),
+            'selected' => $requests()->whereIn('id', Order::select('request_id'))->count(),
+            'paid' => $requests()->whereIn('id', Order::select('request_id')->whereHas('stages', fn ($q) => $q->where('code', 'advance')->whereNotNull('funded_at')))->count(),
+            'closed' => $requests()->whereIn('id', Order::select('request_id')->where('status', 'closed'))->count(),
+        ];
+    }
+
+    /**
+     * KPI (FUNC-20). Yopilganlar — yopilgan sanasi, bekor va nizo ulushi — shu davrda ochilgan buyurtmalar bo‘yicha.
+     *
+     * @return array{closed: int, turnover: int, avgOrder: int|null, firstOfferHours: float|null, cancelledPct: float|null, disputedPct: float|null}
+     */
+    public function kpi(Carbon $from, Carbon $to): array
+    {
+        $closed = Order::where('status', 'closed')->where('closed_at', '>=', $from)->where('closed_at', '<', $to);
+        $count = $closed->count();
+        $turnover = (int) $closed->sum('total_tiyin');
+        $opened = fn () => Order::where('created_at', '>=', $from)->where('created_at', '<', $to);
+        $all = $opened()->count();
+        $pct = fn (int $n) => $all > 0 ? round($n * 100 / $all, 1) : null;
+        $wait = Offer::query()->toBase()->join('requests', 'requests.id', '=', 'offers.request_id')
+            ->where('requests.created_at', '>=', $from)->where('requests.created_at', '<', $to)
+            ->groupBy('requests.id', 'requests.created_at')->selectRaw('requests.created_at as asked, min(offers.created_at) as answered')->get()
+            ->avg(fn ($r) => Carbon::parse($r->asked)->diffInHours(Carbon::parse($r->answered)));
+
+        return [
+            'closed' => $count,
+            'turnover' => $turnover,
+            'avgOrder' => $count > 0 ? intdiv($turnover, $count) : null,
+            'firstOfferHours' => $wait === null ? null : round($wait, 1),
+            'cancelledPct' => $pct($opened()->where('status', 'cancelled')->count()),
+            'disputedPct' => $pct($opened()->whereHas('disputes')->count()),
+        ];
     }
 
     /** @return array<string, int> */

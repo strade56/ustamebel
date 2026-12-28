@@ -35,7 +35,13 @@ return [
         ],
     ],
 
-    'sms' => ['driver' => env('SMS_DRIVER', 'log')],
+    'sms' => [
+        'driver' => env('SMS_DRIVER', 'log'),
+        'daily_limit' => (int) env('SMS_DAILY_LIMIT', 1000), // kunlik byudjet: 80% dan keyin faqat kirish kodlari (SEC-07)
+    ],
+
+    // Oxirgi muvaffaqiyatli zaxira belgisi (deploy/backup.sh); bo‘sh bo‘lsa tekshirilmaydi
+    'backup' => ['marker' => env('BACKUP_MARKER')],
 
     'telegram' => [
         'driver' => env('TELEGRAM_DRIVER', 'log'), // log | bot

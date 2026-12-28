@@ -11,6 +11,7 @@ use App\Http\Presenters\SellerOrders;
 use App\Models\AuditLog;
 use App\Models\Dispute;
 use App\Models\Offer;
+use App\Models\Order;
 use App\Models\Plan;
 use App\Models\Refund;
 use App\Models\Seller;
@@ -150,10 +151,42 @@ it('reports platform revenue from the ledger and exports xlsx', function () {
     expect($res->headers->get('Content-Disposition'))->toContain('.xlsx');
 });
 
+it('counts the request funnel and KPIs for the chosen period and the one before it (FUNC-20, COMP-17)', function () {
+    $this->travelTo('2027-06-01 00:00:00');
+    $page = app(AdminFinance::class);
+    $from = now();
+    $sellers = Seller::take(2)->pluck('id');
+    $base = ServiceRequest::firstOrFail()->only(['buyer_id', 'furniture_type_id', 'district_id', 'address', 'preferred_date', 'preferred_slot', 'closes_at']);
+    // [taklif necha soatda, holat, avans to‘langan, summa]
+    foreach ([[null], [2, null], [4, 'cancelled', false, 1], [3, 'production', true, 5], [1, 'closed', true, 100_00], [5, 'closed', true, 300_01]] as $row) {
+        [$hours, $status, $paid, $sum] = $row + [null, null, false, 0];
+        $req = ServiceRequest::create([...$base, 'created_at' => $from]);
+        if ($hours === null) {
+            continue;
+        }
+        $offers = $sellers->map(fn ($id, $i) => Offer::create(['request_id' => $req->id, 'seller_id' => $id, 'price_tiyin' => 1, 'duration_days' => 1, 'warranty_months' => 1, 'created_at' => $from->copy()->addHours($hours + $i)]));
+        if ($status) {
+            $order = Order::create(['request_id' => $req->id, 'offer_id' => $offers[0]->id, 'buyer_id' => $req->buyer_id, 'seller_id' => $sellers[0], 'total_tiyin' => $sum, 'commission_bps' => 1000,
+                'split_bps' => [3000, 5000, 2000], 'status' => $status, 'created_at' => $from->copy()->addDay(), 'closed_at' => $status === 'closed' ? $from->copy()->addDays(20) : null]);
+            $order->stages()->create(['code' => 'advance', 'position' => 1, 'funded_at' => $paid ? now() : null]);
+        }
+    }
+    Dispute::create(['order_id' => $order->id, 'opened_by' => $order->buyer_id, 'reasons' => ['quality'], 'description' => 'x', 'status' => 'open', 'deadline_at' => now()]);
+
+    $to = $from->copy()->addMonth();
+    expect($page->funnel($from, $to))->toBe(['requests' => 6, 'offered' => 5, 'selected' => 4, 'paid' => 3, 'closed' => 2])
+        ->and($page->kpi($from, $to))->toBe(['closed' => 2, 'turnover' => 400_01, 'avgOrder' => 200_00, 'firstOfferHours' => 3.0, 'cancelledPct' => 25.0, 'disputedPct' => 25.0])
+        ->and($page->kpi($to, $to->copy()->addMonth()))->toBe(['closed' => 0, 'turnover' => 0, 'avgOrder' => null, 'firstOfferHours' => null, 'cancelledPct' => null, 'disputedPct' => null]);
+
+    $this->travelTo('2027-06-25');
+    $this->actingAs($this->mod)->get('/admin/moliya?davr=month')->assertInertia(fn ($p) => $p->where('funnel.closed', 2)->where('kpi.now.turnover', 400_01)->has('kpi.prev'));
+});
+
 it('exports exact sums with tiyin to xlsx, without rounding', function () {
     $this->partialMock(AdminFinance::class, fn ($m) => $m->shouldReceive('export')->andReturn([
         'period' => 'year', 'revenue' => ['commission' => 38_888_886, 'subscriptions' => 0, 'leads' => 33],
         'escrow' => ['balance' => 233_333_310, 'active' => 1, 'buckets' => ['production' => ['amount' => 233_333_310, 'orders' => 1]]],
+        'funnel' => ['requests' => 7], 'kpi' => ['now' => ['turnover' => 1_234_567], 'prev' => ['turnover' => null]],
     ]));
     $file = tempnam(sys_get_temp_dir(), 'fin');
     file_put_contents($file, $this->actingAs($this->mod)->get('/admin/moliya/eksport.xlsx?davr=year')->assertOk()->streamedContent());
@@ -167,7 +200,7 @@ it('exports exact sums with tiyin to xlsx, without rounding', function () {
     }
     $reader->close();
     unlink($file);
-    expect($values)->toContain(388888.86, 0.33, 388889.19, 2333333.1);
+    expect($values)->toContain(388888.86, 0.33, 388889.19, 2333333.1, 7, 12345.67);
 });
 
 it('exports the ledger journal with balances for a date range, admins only', function () {

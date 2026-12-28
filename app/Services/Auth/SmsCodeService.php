@@ -3,7 +3,10 @@
 namespace App\Services\Auth;
 
 use App\Models\SmsCode;
+use App\Models\User;
+use App\Services\Sms\SmsBudgetExceeded;
 use App\Services\Sms\SmsSender;
+use Illuminate\Validation\ValidationException;
 
 class SmsCodeService
 {
@@ -30,12 +33,17 @@ class SmsCodeService
         }
 
         $code = (string) random_int(100000, 999999);
-        SmsCode::create([
+        $row = SmsCode::create([
             'phone' => $phone,
             'code_hash' => $this->digest($phone, $code),
             'expires_at' => now()->addMinutes(self::TTL_MINUTES),
         ]);
-        $this->sms->send($phone, __('auth.sms_text', ['code' => $code]));
+        try {
+            $this->sms->send($phone, __('auth.sms_text', ['code' => $code]), User::where('phone', $phone)->exists() ? SmsSender::LOGIN : SmsSender::NEW_LOGIN);
+        } catch (SmsBudgetExceeded) {
+            $row->delete(); // kod ketmadi: "kod yuborildi" oynasi chiqmasin
+            throw ValidationException::withMessages(['phone' => __('auth.sms_unavailable')]);
+        }
 
         return 0;
     }

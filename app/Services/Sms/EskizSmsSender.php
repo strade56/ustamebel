@@ -17,7 +17,7 @@ class EskizSmsSender implements SmsSender
 
     public function __construct(private string $email, private string $password, private string $from) {}
 
-    public function send(string $phone, string $message): void
+    public function send(string $phone, string $message, string $kind = self::NOTICE): void
     {
         $response = $this->request($phone, $message, $this->token());
         if ($response->status() === 401) {

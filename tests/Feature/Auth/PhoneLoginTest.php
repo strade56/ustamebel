@@ -4,9 +4,11 @@ use App\Models\AuditLog;
 use App\Models\SmsCode;
 use App\Models\User;
 use App\Services\Auth\SmsCodeService;
+use App\Services\Sms\BudgetedSmsSender;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsSender;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Support\Facades\Log;
 
 beforeEach(function () {
     $this->seed(RoleSeeder::class);
@@ -112,6 +114,33 @@ it('accepts a correct code only once', function () {
     expect($codes->verify('998901234567', $code))->toBeTrue()
         ->and($codes->verify('998901234567', $code))->toBeFalse()
         ->and(SmsCode::whereNotNull('used_at')->count())->toBe(1);
+});
+
+it('stops notices, then new numbers, then every login code as the daily SMS budget runs out (SEC-07)', function () {
+    config(['services.sms.daily_limit' => 10]);
+    $this->app->forgetInstance(SmsSender::class);
+    expect(app(SmsSender::class))->toBeInstanceOf(BudgetedSmsSender::class);
+    $this->app->instance(SmsSender::class, $sms = new BudgetedSmsSender($this->sms, 10));
+    Log::spy();
+    User::factory()->create(['phone' => '998901112233']);
+
+    foreach (range(1, 9) as $i) {
+        $sms->send('998900000001', 'xabar');
+    }
+    expect($this->sms->sent)->toHaveCount(8); // 80%: to‘qqizinchi bildirishnoma ketmadi
+
+    $this->post('/kirish/sms', ['phone' => '998900000002'])->assertSessionHasNoErrors();
+    $this->post('/kirish/sms', ['phone' => '998900000003'])->assertSessionHasErrors('phone'); // 90%: yangi raqam
+    expect(SmsCode::where('phone', '998900000003')->exists())->toBeFalse();
+    $this->post('/kirish/sms', ['phone' => '998901112233'])->assertSessionHasNoErrors();
+    $this->travel(2)->minutes();
+    $this->post('/kirish/sms', ['phone' => '998901112233'])->assertSessionHasErrors('phone'); // 100%
+    expect($this->sms->sent)->toHaveCount(10);
+    Log::shouldHaveReceived('critical')->twice();
+
+    $this->travel(1)->days();
+    $this->post('/kirish/sms', ['phone' => '998901112233'])->assertSessionHasNoErrors();
+    expect($this->sms->sent)->toHaveCount(11);
 });
 
 it('does not issue a remember cookie to staff', function () {

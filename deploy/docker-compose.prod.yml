@@ -2,6 +2,7 @@
 # .env (DB_HOST=pgsql, QUEUE_CONNECTION=database ...) repo ildizidagi .env.example'dan tayyorlanadi.
 x-app: &app
   build: { context: .., dockerfile: deploy/Dockerfile, target: app }
+  image: ustamebel-app:${TAG:-latest} # TAG — orqaga qaytarish uchun (README)
   env_file: ../.env
   volumes: [storage:/var/www/html/storage]
   depends_on: { pgsql: { condition: service_healthy } }
@@ -10,18 +11,27 @@ x-app: &app
 services:
   app:
     <<: *app
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "9000"]
+      interval: 10s
   web:
     build: { context: .., dockerfile: deploy/Dockerfile, target: web }
+    image: ustamebel-web:${TAG:-latest}
     ports: ["80:80"]
-    depends_on: [app]
+    depends_on: { app: { condition: service_healthy } }
     volumes: [storage:/var/www/html/storage:ro]
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/robots.txt"]
+      interval: 10s
   worker: # bildirishnomalar navbati (ARCH-08)
     <<: *app
     command: php artisan queue:work --tries=1 --max-time=3600
   scheduler: # taymerlar, eslatmalar, kunlik yechish (ARCH-06)
     <<: *app
     command: php artisan schedule:work
+    environment: { BACKUP_MARKER: /backups/last-success }
+    volumes: [storage:/var/www/html/storage, "${BACKUP_DIR:-/var/backups/ustamebel}:/backups:ro"]
   pgsql:
     image: postgres:17-alpine
     env_file: ../.env.db
@@ -29,6 +39,18 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
       interval: 5s
+      start_period: 60s # birinchi ishga tushish (initdb) 15 s dan oshsa ham app kutadi
+    restart: unless-stopped
+  backup: # soatlik baza, kunlik fayllar (ARCH-24); versiyasi pgsql bilan bir xil bo‘lsin
+    image: postgres:17-alpine
+    env_file: ../.env.db
+    command: sh /backup.sh loop
+    volumes:
+      - storage:/storage:ro
+      - ${BACKUP_DIR:-/var/backups/ustamebel}:/backups
+      - ./backup.sh:/backup.sh:ro
+      - ./restore.sh:/restore.sh:ro
+    depends_on: { pgsql: { condition: service_healthy } }
     restart: unless-stopped
 volumes:
   pgdata:

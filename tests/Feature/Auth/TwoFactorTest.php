@@ -40,7 +40,7 @@ it('enrols TOTP on first use, then asks for a fresh code each session and reject
     // Yangi sessiya: sozlash emas, kod so‘raladi; shu qadamning kodi qayta ishlatilmaydi
     $this->flushSession();
     $this->actingAs($this->mod)->get('/admin/tekshirish')->assertRedirect(route('2fa'));
-    $this->post('/2fa', ['code' => Totp::code($secret, Totp::step())])->assertSessionHasErrors('code');
+    $this->post('/2fa', ['code' => $totp])->assertSessionHasErrors('code');
     $this->post('/2fa', ['code' => Totp::code($secret, Totp::step() + 1)])->assertRedirect('/admin/tekshirish'); // kirishdan oldingi manzilga qaytadi
 });
 

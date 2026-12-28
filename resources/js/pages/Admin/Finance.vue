@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Admin — moliyaviy ko‘rinish: escrow balansi, daromad (komissiya + obuna + lid), tarkib, escrow taqsimoti, XLSX.
+// Admin — moliyaviy ko‘rinish: escrow balansi, daromad (komissiya + obuna + lid), tarkib, escrow taqsimoti, voronka, KPI, XLSX.
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
@@ -8,6 +8,7 @@ import Chip from '@/components/ui/Chip.vue';
 import { group, money, type Locale } from '@/lib/format';
 
 type Source = 'commission' | 'subscriptions' | 'leads';
+type Kpi = { closed: number; turnover: number; avgOrder: number | null; firstOfferHours: number | null; cancelledPct: number | null; disputedPct: number | null };
 const props = defineProps<{
     period: string;
     asOf: string;
@@ -20,6 +21,8 @@ const props = defineProps<{
     rows: { key: Source; amount: number; share: number; change: number | null }[];
     totalChange: number | null;
     months: { label: string; amount: number }[];
+    funnel: Record<'requests' | 'offered' | 'selected' | 'paid' | 'closed', number>;
+    kpi: { now: Kpi; prev: Kpi };
 }>();
 const locale = computed(() => usePage().props.locale as Locale);
 const isAdmin = computed(() => usePage().props.auth.user?.roles.includes('admin'));
@@ -31,6 +34,12 @@ const PERIODS = ['week', 'month', 'quarter', 'year'] as const;
 const max = computed(() => Math.max(1, ...props.months.map((m) => m.amount)));
 const pct = (n: number | null) => (n === null ? '—' : `${n > 0 ? '+' : ''}${n}%`);
 const num = (n: number) => String(n).replace('.', ',');
+const steps = computed(() =>
+    Object.entries(props.funnel).map(([key, n], i, all) => ({ key, n, all: share(n, props.funnel.requests), prev: i ? share(n, all[i - 1][1]) : '—' })),
+);
+const share = (n: number, of: number) => (of > 0 ? `${Math.round((n * 100) / of)}%` : '—');
+const KPIS = ['closed', 'turnover', 'avgOrder', 'firstOfferHours', 'cancelledPct', 'disputedPct'] as const;
+const kpiText = (key: keyof Kpi, v: number | null) => (v === null ? '—' : key === 'turnover' || key === 'avgOrder' ? group(v) : num(v));
 </script>
 
 <template>
@@ -126,6 +135,52 @@ const num = (n: number) => String(n).replace('.', ',');
                             <td>{{ trans(`admin.fin.bucket.${key}`) }}</td>
                             <td class="text-right">{{ group(b.amount) }}</td>
                             <td class="text-right">{{ b.orders }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+
+        <div class="flex flex-wrap items-start gap-5">
+            <section class="card min-w-0 flex-[1_1_420px] overflow-x-auto p-0">
+                <div class="px-4 pt-4 pb-2">
+                    <h2 class="text-lg">{{ trans('admin.fin.funnel.title') }}</h2>
+                    <p class="muted text-[13px]">{{ trans('admin.fin.funnel.sub') }}</p>
+                </div>
+                <table class="t min-w-[420px]">
+                    <thead><tr>
+                        <th scope="col">{{ trans('admin.fin.funnel.step') }}</th>
+                        <th scope="col" class="text-right">{{ trans('admin.fin.funnel.count') }}</th>
+                        <th scope="col" class="text-right">{{ trans('admin.fin.funnel.of_all') }}</th>
+                        <th scope="col" class="text-right">{{ trans('admin.fin.funnel.of_prev') }}</th>
+                    </tr></thead>
+                    <tbody>
+                        <tr v-for="s in steps" :key="s.key">
+                            <td>{{ trans(`admin.fin.funnel.${s.key}`) }}</td>
+                            <td class="text-right">{{ s.n }}</td>
+                            <td class="text-right">{{ s.all }}</td>
+                            <td class="text-right">{{ s.prev }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="card min-w-0 flex-[1_1_420px] overflow-x-auto p-0">
+                <div class="px-4 pt-4 pb-2">
+                    <h2 class="text-lg">{{ trans('admin.fin.kpi.title') }}</h2>
+                    <p class="muted text-[13px]">{{ trans('admin.fin.kpi.sub') }}</p>
+                </div>
+                <table class="t min-w-[420px]">
+                    <thead><tr>
+                        <th scope="col">{{ trans('admin.fin.kpi.name') }}</th>
+                        <th scope="col" class="text-right">{{ trans('admin.fin.kpi.now') }}</th>
+                        <th scope="col" class="text-right">{{ trans('admin.fin.kpi.prev') }}</th>
+                    </tr></thead>
+                    <tbody>
+                        <tr v-for="k in KPIS" :key="k">
+                            <td>{{ trans(`admin.fin.kpi.${k}`) }}</td>
+                            <td class="text-right">{{ kpiText(k, kpi.now[k]) }}</td>
+                            <td class="text-right">{{ kpiText(k, kpi.prev[k]) }}</td>
                         </tr>
                     </tbody>
                 </table>

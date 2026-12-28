@@ -196,6 +196,16 @@ it('sends critical log entries to the staff chat once and never the context (ARC
     $log->critical('boshqa xato'); // yuborilmasa ham asosiy amal davom etadi
 });
 
+it('reports a stale or missing backup (ARCH-24)', function () {
+    config(['services.backup.marker' => $marker = tempnam(sys_get_temp_dir(), 'bk')]);
+    $this->artisan('system:check')->assertSuccessful();
+    touch($marker, now()->subHours(SystemCheck::BACKUP_HOURS + 1)->timestamp);
+    clearstatcache();
+    $this->artisan('system:check')->assertFailed();
+    unlink($marker);
+    $this->artisan('system:check')->assertFailed();
+});
+
 it('reports a stuck queue and a dead scheduler', function () {
     Log::spy();
     Queue::shouldReceive('creationTimeOfOldestPendingJob')->andReturn(now()->subMinutes(3)->timestamp, now()->subHour()->timestamp);

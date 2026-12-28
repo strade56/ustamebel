@@ -21,7 +21,7 @@ class FinanceController extends Controller
         return Inertia::render('Admin/Finance', $page->build((string) $request->query('davr', 'month')));
     }
 
-    /** XLSX hisobot: daromad tarkibi va escrow taqsimoti (so‘mda, tiyin kasrda — yaxlitlanmaydi). */
+    /** XLSX hisobot: daromad tarkibi, escrow taqsimoti, voronka va KPI (so‘mda, tiyin kasrda — yaxlitlanmaydi). */
     public function export(Request $request, AdminFinance $page): StreamedResponse
     {
         $data = $page->export((string) $request->query('davr', 'month'));
@@ -41,6 +41,17 @@ class FinanceController extends Controller
             $w->addRow(Row::fromValues([__('admin.fin.status', [], 'uz'), __('admin.fin.sum_som', [], 'uz'), __('admin.fin.orders', [], 'uz')]));
             foreach ($data['escrow']['buckets'] as $key => $b) {
                 $w->addRow(Row::fromValues([__("admin.fin.bucket.$key", [], 'uz'), $b['amount'] / 100, $b['orders']]));
+            }
+            $w->addRow(Row::fromValues([]));
+            $w->addRow(Row::fromValues([__('admin.fin.funnel.title', [], 'uz'), __('admin.fin.funnel.count', [], 'uz')]));
+            foreach ($data['funnel'] as $key => $n) {
+                $w->addRow(Row::fromValues([__("admin.fin.funnel.$key", [], 'uz'), $n]));
+            }
+            $w->addRow(Row::fromValues([]));
+            $w->addRow(Row::fromValues([__('admin.fin.kpi.title', [], 'uz'), __('admin.fin.kpi.now', [], 'uz'), __('admin.fin.kpi.prev', [], 'uz')]));
+            foreach ($data['kpi']['now'] as $key => $v) {
+                $cell = fn (int|float|null $x) => $x !== null && in_array($key, ['turnover', 'avgOrder'], true) ? $x / 100 : $x;
+                $w->addRow(Row::fromValues([__("admin.fin.kpi.$key", [], 'uz'), $cell($v), $cell($data['kpi']['prev'][$key])]));
             }
             $w->close();
         }, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);

@@ -11,6 +11,7 @@ use App\Domain\Payouts\UnconfiguredPayoutProvider;
 use App\Domain\Refunds\FakeRefundProvider;
 use App\Domain\Refunds\RefundProvider;
 use App\Domain\Refunds\RoutingRefundProvider;
+use App\Services\Sms\BudgetedSmsSender;
 use App\Services\Sms\EskizSmsSender;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsSender;
@@ -32,14 +33,14 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(SmsSender::class, fn () => match (config('services.sms.driver')) {
+        $this->app->singleton(SmsSender::class, fn () => new BudgetedSmsSender(match (config('services.sms.driver')) {
             'eskiz' => new EskizSmsSender(
                 (string) config('services.eskiz.email'),
                 (string) config('services.eskiz.password'),
                 (string) config('services.eskiz.from'),
             ),
             default => new LogSmsSender,
-        });
+        }, (int) config('services.sms.daily_limit')));
         $this->app->singleton(TelegramNotifier::class, fn () => config('services.telegram.driver') === 'bot'
             ? new BotApiTelegramNotifier((string) config('services.telegram.token'))
             : new LogTelegramNotifier);

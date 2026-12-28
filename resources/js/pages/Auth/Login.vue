@@ -54,7 +54,7 @@ watch(
                 <b class="text-base">{{ formatPhone(phone!) }}</b>
                 <Link href="/kirish?yangi=1" class="text-[13px] font-semibold">{{ trans('auth.change_phone') }}</Link>
             </div>
-            <OtpInput v-model="verifyForm.code" :error="verifyForm.errors.code || verifyForm.errors.phone" />
+            <OtpInput v-model="verifyForm.code" :error="verifyForm.errors.code || verifyForm.errors.phone || sendForm.errors.phone" />
             <div class="flex items-center justify-between text-[13px]">
                 <span class="muted">{{ trans('auth.code_sent') }}</span>
                 <span v-if="left > 0" class="font-semibold text-ink-muted" aria-live="off">{{ trans('auth.resend_in', { time: mmss }) }}</span>

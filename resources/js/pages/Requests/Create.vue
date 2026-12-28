@@ -243,7 +243,7 @@ const dow = (n: number) => trans(`date.dow_short.${n}`);
                 <template v-else>
                     <span class="lbl">{{ trans('request.confirm_phone') }}</span>
                     <input class="inp" :value="formatPhone(smsPhone)" readonly :aria-label="trans('auth.phone_label')" />
-                    <OtpInput v-model="form.code" :error="form.errors.code" />
+                    <OtpInput v-model="form.code" :error="form.errors.code || sendError" />
                     <div class="flex justify-between text-[13px]">
                         <span class="muted">{{ trans('auth.code_sent') }}</span>
                         <span v-if="left > 0" class="font-semibold text-ink-muted">{{ trans('auth.resend_in', { time: mmss }) }}</span>
