@@ -8,6 +8,8 @@ use App\Models\Payout;
 interface PayoutProvider
 {
     /**
+     * Provayderga idempotentlik kaliti sifatida "payout:{id}" yuboriladi: qayta so‘rov ikkinchi marta to‘lamasin.
+     *
      * @return string provayderdagi havola
      *
      * @throws PayoutFailed

@@ -30,7 +30,7 @@ class FinanceController extends Controller
     {
         $payout = $payouts->request(FeedController::seller($request));
 
-        return back()->with($payout->status === 'paid' ? 'status' : 'error', __('finance.payout.'.$payout->status, ['amount' => Money::format($payout->amount_tiyin, $request->user()->locale)]));
+        return back()->with($payout->status === 'failed' ? 'error' : 'status', __('finance.payout.'.$payout->status, ['amount' => Money::format($payout->amount_tiyin, $request->user()->locale)]));
     }
 
     /** Lid hamyonini Payme/Click orqali to‘ldirish. */

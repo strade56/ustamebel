@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\WebhookLog;
 use Illuminate\Support\Facades\Schedule;
 
 // withoutOverlapping(daqiqa): jarayon majburan o‘ldirilsa qulf shu vaqtdan keyin ochiladi (standart — 24 soat, ARCH-103)
@@ -15,6 +16,9 @@ Schedule::command('payouts:daily')->dailyAt('18:00')->withoutOverlapping(60);
 
 // Eski SMS kodlar tozalanadi
 Schedule::command('sms:prune')->daily()->withoutOverlapping(60);
+
+// Provayder so‘rovlari jurnali: rad etilganlar 30 kun, qolganlari bir yil (SEC-104)
+Schedule::command('model:prune', ['--model' => [WebhookLog::class]])->dailyAt('03:30')->withoutOverlapping(60);
 
 // Xaridorga qaytarishlar: provayder xatosida so‘rov navbatda qoladi (RefundService::MAX_ATTEMPTS gacha)
 Schedule::command('refunds:process')->hourly()->withoutOverlapping(60);

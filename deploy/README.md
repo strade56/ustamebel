@@ -11,6 +11,8 @@ Fayllar: `Dockerfile` (app/worker/scheduler uchun bitta tasvir), `nginx.conf`, `
    - `php artisan user:grant-role 998XXXXXXXXX admin` — birinchi admin; moderator va o‘lchovchi (`measurer`) ham shunday. Admin va moderator uchun buyruq 8 xonali 2FA ulash kodini chiqaradi (3 kun, bir martalik): uni xodimga shaxsan bering. Muddati o‘tsa — `php artisan user:reset-2fa 998XXXXXXXXX`.
 5. Har yangilanishda: tasvirni qayta quring, `migrate --force`, keyin `exec worker php artisan queue:restart`.
 
+CSP sarlavhasi faqat o‘z domenimizdan skript, rasm va so‘rovlarga ruxsat beradi. Tashqi xizmat (xarita, analitika, CAPTCHA, CDN) qo‘shilsa, manzilini `app/Http/Middleware/SecurityHeaders.php` ga yozing.
+
 `worker` bo‘lmasa bildirishnomalar yuborilmaydi, `scheduler` bo‘lmasa taymerlar va eslatmalar ishlamaydi.
 
 Birinchi migratsiyagacha `worker` va logda `relation "cache" does not exist` xatosi chiqadi, bu normal: migratsiyadan keyin o‘zi ishlab ketadi.

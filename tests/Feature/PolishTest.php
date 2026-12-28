@@ -113,6 +113,9 @@ it('keeps the generated Cyrillic file clean: no stray apostrophes or mixed-scrip
 
 it('sends security headers on every page', function () {
     $this->get('/')->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('X-Frame-Options', 'SAMEORIGIN')->assertHeader('Referrer-Policy');
+    $page = $this->get('/');
+    preg_match("/'nonce-([^']+)'/", (string) $page->headers->get('Content-Security-Policy'), $m);
+    expect($m[1] ?? '')->not->toBe('')->and($page->headers->get('Content-Security-Policy'))->toContain("object-src 'none'");
 });
 
 it('prunes sms codes older than a day', function () {

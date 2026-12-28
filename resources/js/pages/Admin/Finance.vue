@@ -2,7 +2,7 @@
 // Admin — moliyaviy ko‘rinish: escrow balansi, daromad (komissiya + obuna + lid), tarkib, escrow taqsimoti, XLSX.
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import Chip from '@/components/ui/Chip.vue';
 import { group, money, type Locale } from '@/lib/format';
@@ -22,6 +22,11 @@ const props = defineProps<{
     months: { label: string; amount: number }[];
 }>();
 const locale = computed(() => usePage().props.locale as Locale);
+const isAdmin = computed(() => usePage().props.auth.user?.roles.includes('admin'));
+const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const now = new Date();
+const from = ref(day(new Date(now.getFullYear(), now.getMonth(), 1)));
+const to = ref(day(now));
 const PERIODS = ['week', 'month', 'quarter', 'year'] as const;
 const max = computed(() => Math.max(1, ...props.months.map((m) => m.amount)));
 const pct = (n: number | null) => (n === null ? '—' : `${n > 0 ? '+' : ''}${n}%`);
@@ -126,5 +131,17 @@ const num = (n: number) => String(n).replace('.', ',');
                 </table>
             </section>
         </div>
+
+        <section v-if="isAdmin" class="card flex flex-col gap-4 p-[22px]">
+            <div>
+                <h2 class="text-lg">{{ trans('admin.fin.journal.title') }}</h2>
+                <p class="muted text-[13px]">{{ trans('admin.fin.journal.sub') }}</p>
+            </div>
+            <form action="/admin/moliya/jurnal.xlsx" method="get" class="flex flex-wrap items-end gap-3">
+                <label class="flex flex-col gap-2"><span class="lbl">{{ trans('admin.fin.journal.from') }}</span><input v-model="from" type="date" name="dan" required :max="to" class="inp" /></label>
+                <label class="flex flex-col gap-2"><span class="lbl">{{ trans('admin.fin.journal.to') }}</span><input v-model="to" type="date" name="gacha" required :min="from" class="inp" /></label>
+                <button type="submit" class="btn btn-s">{{ trans('admin.fin.journal.download') }}</button>
+            </form>
+        </section>
     </AdminLayout>
 </template>

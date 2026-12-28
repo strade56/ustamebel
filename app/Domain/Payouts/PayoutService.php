@@ -3,11 +3,13 @@
 namespace App\Domain\Payouts;
 
 use App\Domain\Ledger\Ledger;
+use App\Domain\Ledger\LedgerException;
 use App\Models\AuditLog;
 use App\Models\Payout;
 use App\Models\Seller;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -26,32 +28,64 @@ class PayoutService
         $amount ??= $balance;
         $this->validate($seller, $amount, $balance);
 
-        $payout = DB::transaction(function () use ($seller, $amount, $source) {
+        try {
+            $payout = $this->reserve($seller, $amount, $source);
+        } catch (LedgerException $e) {
+            // Parallel yechish balansni bizdan oldin olib qo‘ygan
+            throw $e->isInsufficientFunds() ? ValidationException::withMessages(['amount' => __('finance.error.insufficient')]) : $e;
+        }
+
+        try {
+            if (! $this->settle($payout, $this->provider->send($payout))) {
+                Log::critical("[payouts] yechish #{$payout->id}: provayder to‘ladi, lekin yozuv allaqachon yopilgan");
+            }
+        } catch (PayoutFailed $e) {
+            $this->revert($payout, $e->getMessage());
+        } catch (Throwable $e) {
+            // Natija noma‘lum: pul yuborilgan bo‘lishi mumkin — balans qaytarilmaydi, 'pending' holatida qoladi (Admin → Yechishlar)
+            report($e);
+        }
+        $payout->refresh();
+        AuditLog::record('payout.'.$payout->status, $payout, ['meta' => ['seller_id' => $seller->id]]);
+
+        return $payout;
+    }
+
+    /** Pul ketgani aniq: ledger yopiladi. false — yozuv allaqachon yopilgan. */
+    public function settle(Payout $payout, string $ref): bool
+    {
+        return $this->close($payout, 'paid', Ledger::PAYOUTS_PAID, ['status' => 'paid', 'external_ref' => $ref]);
+    }
+
+    /** Pul ketmagani aniq: summa usta balansiga qaytadi. false — yozuv allaqachon yopilgan. */
+    public function revert(Payout $payout, string $error): bool
+    {
+        return $this->close($payout, 'revert', Ledger::sellerBalance($payout->seller_id), ['status' => 'failed', 'error' => mb_substr($error, 0, 255)]);
+    }
+
+    /** @param array<string, string> $changes */
+    private function close(Payout $payout, string $step, string $to, array $changes): bool
+    {
+        return DB::transaction(function () use ($payout, $step, $to, $changes) {
+            $row = Payout::whereKey($payout->id)->lockForUpdate()->firstOrFail();
+            if ($row->status !== 'pending') {
+                return false;
+            }
+            $this->ledger->transfer("payout:{$row->id}:$step", "payout.$step", Ledger::PAYOUTS, $to, (int) $row->amount_tiyin, $row);
+
+            return $row->update($changes);
+        });
+    }
+
+    private function reserve(Seller $seller, int $amount, string $source): Payout
+    {
+        return DB::transaction(function () use ($seller, $amount, $source) {
             $payout = Payout::create(['seller_id' => $seller->id, 'amount_tiyin' => $amount, 'card_last4' => $seller->payout_card_last4, 'source' => $source, 'status' => 'pending']);
             $this->ledger->transfer("payout:{$payout->id}:request", 'payout.request', Ledger::sellerBalance($seller->id), Ledger::PAYOUTS, $amount, $payout);
             AuditLog::record('payout.requested', $payout, ['meta' => ['seller_id' => $seller->id, 'amount' => $amount, 'source' => $source]]);
 
             return $payout;
         });
-
-        try {
-            $ref = $this->provider->send($payout);
-            DB::transaction(function () use ($payout, $amount, $ref) {
-                $this->ledger->transfer("payout:{$payout->id}:paid", 'payout.paid', Ledger::PAYOUTS, Ledger::PAYOUTS_PAID, $amount, $payout);
-                $payout->update(['status' => 'paid', 'external_ref' => $ref]);
-            });
-        } catch (PayoutFailed $e) {
-            DB::transaction(function () use ($payout, $seller, $amount, $e) {
-                $this->ledger->transfer("payout:{$payout->id}:revert", 'payout.revert', Ledger::PAYOUTS, Ledger::sellerBalance($seller->id), $amount, $payout);
-                $payout->update(['status' => 'failed', 'error' => $e->getMessage()]);
-            });
-        } catch (Throwable $e) {
-            // Natija noma‘lum: pul yuborilgan bo‘lishi mumkin — balans qaytarilmaydi, 'pending' holatida qoladi (qo‘lda tekshiruv)
-            report($e);
-        }
-        AuditLog::record('payout.'.$payout->status, $payout, ['meta' => ['seller_id' => $seller->id]]);
-
-        return $payout;
     }
 
     /** Har kuni 18:00: kartasi bor, balansi minimumdan oshgan ustalarga. */

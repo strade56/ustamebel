@@ -8,6 +8,7 @@ use App\Domain\Orders\EscrowService;
 use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Payout;
 use App\Models\ProviderTransaction;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -20,7 +21,8 @@ use Throwable;
  *  2) pul olingan, lekin to‘lov bekor/xato → Log::critical (qo‘lda hal qilinadi);
  *  3) to‘lov "paid", lekin ledgerda yozuv yo‘q → Log::critical;
  *  4) yopiq yoki bekor buyurtma escrowida pul qolgan → Log::critical (ARCH-26);
- *  5) 48 soatdan eski, pul tushmagan ochiq to‘lovlar → cancelled.
+ *  5) natijasi noma‘lum qolgan yechish → Log::critical (Admin → Yechishlar);
+ *  6) 48 soatdan eski, pul tushmagan ochiq to‘lovlar → cancelled.
  */
 class PaymentsReconcile extends Command
 {
@@ -64,6 +66,11 @@ class PaymentsReconcile extends Command
                 Log::critical("[payments:reconcile] yopiq buyurtma #{$id} escrowida {$a->balance_tiyin} tiyin qolgan");
                 $problems++;
             }
+        });
+
+        Payout::stuck()->lazyById()->each(function (Payout $p) use (&$problems) {
+            Log::critical("[payments:reconcile] yechish #{$p->id} natijasi noma‘lum");
+            $problems++;
         });
 
         $closed = Payment::whereIn('status', ['created', 'pending'])->where('created_at', '<', now()->subHours(self::STALE_HOURS))

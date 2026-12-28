@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CertificateController as AdminCertificateControll
 use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\FinanceController as AdminFinanceController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\PayoutController as AdminPayoutController;
 use App\Http\Controllers\Admin\RefundController as AdminRefundController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
@@ -220,8 +221,11 @@ Route::middleware(['auth', 'role:moderator|admin', 'staff2fa'])->prefix('admin')
     Route::get('/qaytarishlar', [AdminRefundController::class, 'index'])->name('refunds');
     Route::post('/qaytarishlar/{refund}/qolda', [AdminRefundController::class, 'manual'])->middleware(['role:admin', 'throttle:30,1'])->name('refunds.manual');
     Route::post('/qaytarishlar/{refund}/qayta', [AdminRefundController::class, 'retry'])->middleware('throttle:30,1')->name('refunds.retry');
+    Route::get('/yechishlar', [AdminPayoutController::class, 'index'])->name('payouts');
+    Route::post('/yechishlar/{payout}', [AdminPayoutController::class, 'decide'])->middleware(['role:admin', 'throttle:30,1'])->name('payouts.decide');
     Route::get('/moliya', [AdminFinanceController::class, 'index'])->name('finance');
     Route::get('/moliya/eksport.xlsx', [AdminFinanceController::class, 'export'])->middleware('throttle:10,1')->name('finance.export');
+    Route::get('/moliya/jurnal.xlsx', [AdminFinanceController::class, 'journal'])->middleware(['role:admin', 'throttle:10,1'])->name('finance.journal');
     Route::get('/sozlamalar', [AdminSettingsController::class, 'index'])->middleware('role:admin')->name('settings');
     Route::post('/sozlamalar', [AdminSettingsController::class, 'update'])->middleware(['role:admin', 'throttle:30,1'])->name('settings.update');
 });

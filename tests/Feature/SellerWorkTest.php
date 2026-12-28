@@ -188,6 +188,46 @@ it('returns the money to the balance when the payout provider fails', function (
         ->and($this->ledger->balance(Ledger::sellerBalance($this->akmal->id)))->toBe($before)->and($this->ledger->balance(Ledger::PAYOUTS))->toBe(0);
 });
 
+it('keeps an unknown payout pending until an admin settles or reverts it', function () {
+    swAdvance($this->order, 'production');
+    $this->akmal->update(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417']);
+    $balance = fn () => $this->ledger->balance(Ledger::sellerBalance($this->akmal->id));
+    $before = $balance();
+    app()->bind(PayoutProvider::class, fn () => new class implements PayoutProvider
+    {
+        public function send(Payout $payout): string
+        {
+            throw new RuntimeException('timeout');
+        }
+    });
+    $seller = User::find($this->akmal->user_id);
+    $admin = User::firstWhere('phone', '998901112200');
+    $mod = User::firstWhere('phone', '998901112233');
+    $this->actingAs($seller)->post('/usta/moliya/yechish')->assertSessionHas('status');
+    $payout = Payout::sole();
+    $url = "/admin/yechishlar/{$payout->id}";
+    expect($payout->status)->toBe('pending')->and($balance())->toBe(0)->and($this->ledger->balance(Ledger::PAYOUTS))->toBe($before);
+
+    $back = ['result' => 'failed', 'note' => 'Kabinetda yo‘q'];
+    $this->actingAs($admin)->post($url, $back)->assertStatus(409); // so‘rov hali ketayotgan bo‘lishi mumkin
+    $this->travel(11)->minutes();
+    $this->artisan('payments:reconcile')->assertFailed();
+    $this->actingAs($seller)->get('/admin/yechishlar')->assertForbidden();
+    $this->actingAs($mod)->get('/admin/yechishlar')->assertInertia(fn ($p) => $p->component('Admin/Payouts')->where('rows.0.decide', false)->where('admin.counts.payouts', 1));
+    $this->actingAs($mod)->post($url, $back)->assertForbidden();
+    $this->actingAs($admin)->post($url, ['result' => 'failed', 'note' => 'x'])->assertSessionHasErrors('note');
+    $this->actingAs($admin)->post($url, $back)->assertSessionHas('status');
+    expect($payout->refresh()->status)->toBe('failed')->and($balance())->toBe($before)->and($this->ledger->balance(Ledger::PAYOUTS))->toBe(0);
+    $this->actingAs($admin)->post($url, ['result' => 'paid', 'note' => 'Takroran bosildi'])->assertSessionHas('error');
+    expect($payout->refresh()->status)->toBe('failed')->and($balance())->toBe($before);
+
+    $second = app(PayoutService::class)->request($this->akmal->refresh());
+    $this->travel(11)->minutes();
+    $this->actingAs($admin)->post("/admin/yechishlar/{$second->id}", ['result' => 'paid', 'note' => 'Bank tasdiqladi'])->assertSessionHas('status');
+    expect($second->refresh()->status)->toBe('paid')->and($balance())->toBe(0)->and($this->ledger->balance(Ledger::PAYOUTS_PAID))->toBe($before)
+        ->and($this->akmal->notices()->whereIn('kind', ['payout_paid', 'payout_failed'])->count())->toBe(2);
+});
+
 it('pays out automatically at 18:00 only to sellers with a card and enough balance', function () {
     swAdvance($this->order, 'production');
     $this->akmal->update(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417']);

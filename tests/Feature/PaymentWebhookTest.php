@@ -322,7 +322,19 @@ describe('Webhook ishonchliligi va ledger himoyasi', function () {
         expect(fn () => DB::table('ledger_entries')->update(['amount_tiyin' => 1]))->toThrow(QueryException::class);
         expect(fn () => DB::table('ledger_transactions')->delete())->toThrow(QueryException::class);
         expect(fn () => DB::table('audit_log')->update(['event' => 'x']))->toThrow(QueryException::class);
-        expect(fn () => DB::table('webhook_logs')->delete())->not->toThrow(Throwable::class); // bo‘sh jadval: o‘chiriladigan qator yo‘q
+    });
+
+    it('prunes only outdated webhook logs and never allows editing them', function () {
+        $log = fn (string $status, int $days) => DB::table('webhook_logs')->insertGetId(['provider' => 'click', 'status' => $status, 'created_at' => now()->subDays($days)]);
+        [, $error, , $ok] = [$log('error', 31), $log('error', 20), $log('ok', 366), $log('ok', 200)];
+
+        $this->artisan('model:prune', ['--model' => [WebhookLog::class]])->assertSuccessful();
+
+        expect(WebhookLog::orderBy('id')->pluck('id')->all())->toBe([$error, $ok]);
+        // savepoint: PostgreSQL’da xatodan keyin test tranzaksiyasi davom etsin
+        expect(fn () => DB::transaction(fn () => DB::table('webhook_logs')->where('id', $error)->delete()))->toThrow(QueryException::class, 'append-only');
+        expect(fn () => DB::transaction(fn () => DB::table('webhook_logs')->where('id', $ok)->delete()))->toThrow(QueryException::class, 'append-only');
+        expect(fn () => DB::transaction(fn () => DB::table('webhook_logs')->update(['status' => 'ok'])))->toThrow(QueryException::class, 'append-only');
     });
 
     it('ledger:verify passes on a clean ledger and fails when a balance drifts', function () {

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Dispute;
 use App\Models\Order;
+use App\Models\Payout;
 use App\Models\Refund;
 use App\Models\Seller;
 use App\Models\SellerCertificate;
@@ -43,6 +44,7 @@ class HandleInertiaRequests extends Middleware
                     'disputes' => Dispute::where('status', '!=', 'resolved')->count(),
                     'reports' => SellerReport::where('status', 'open')->count(),
                     'refunds' => Refund::needsStaff()->count(),
+                    'payouts' => Payout::stuck()->count(),
                     'certificates' => SellerCertificate::where('status', 'pending')->count(),
                 ],
             ] : null,

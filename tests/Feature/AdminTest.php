@@ -170,6 +170,38 @@ it('exports exact sums with tiyin to xlsx, without rounding', function () {
     expect($values)->toContain(388888.86, 0.33, 388889.19, 2333333.1);
 });
 
+it('exports the ledger journal with balances for a date range, admins only', function () {
+    $admin = User::firstWhere('phone', '998901112200');
+    $ledger = app(Ledger::class);
+    $this->travelTo('2027-03-10 12:00');
+    $ledger->transfer('j-1', 'lead.topup', 'clearing:test', 'seller:999:lead_wallet', 10_050);
+    $this->travelTo('2027-04-30 23:59:30');
+    $ledger->transfer('j-2', 'lead.topup', 'clearing:test', 'seller:999:lead_wallet', 20_000);
+    $this->travelTo('2027-05-01 00:00:00');
+    $ledger->transfer('j-3', 'lead.topup', 'clearing:test', 'seller:999:lead_wallet', 777);
+
+    $url = '/admin/moliya/jurnal.xlsx?dan=2027-04-01&gacha=2027-04-30';
+    $this->actingAs($this->mod)->get($url)->assertForbidden();
+    $this->actingAs($admin)->get('/admin/moliya/jurnal.xlsx?dan=2027-04-30&gacha=2027-04-01')->assertSessionHasErrors('gacha');
+    $file = tempnam(sys_get_temp_dir(), 'jur');
+    file_put_contents($file, $this->actingAs($admin)->get($url)->assertOk()->streamedContent());
+    $reader = new Reader;
+    $reader->open($file);
+    $sheets = [];
+    foreach ($reader->getSheetIterator() as $sheet) {
+        foreach ($sheet->getRowIterator() as $row) {
+            $sheets[$sheet->getName()][] = $row->toArray();
+        }
+    }
+    $reader->close();
+    unlink($file);
+
+    expect($sheets['Jurnal'])->toHaveCount(3)->and(array_column($sheets['Jurnal'], 4))->toBe(['Hisob', 'clearing:test', 'seller:999:lead_wallet']);
+    $wallet = collect($sheets['Qoldiqlar'])->firstWhere(0, 'seller:999:lead_wallet');
+    $clearing = collect($sheets['Qoldiqlar'])->firstWhere(0, 'clearing:test');
+    expect(array_slice($wallet, 2))->toEqual([100.5, 0, 200, 300.5])->and(array_slice($clearing, 2))->toEqual([100.5, 200, 0, 300.5]);
+});
+
 it('validates settings and keeps the escrow split at 100%; moderator cannot change them', function () {
     $admin = User::firstWhere('phone', '998901112200');
     $plan = Plan::first();
