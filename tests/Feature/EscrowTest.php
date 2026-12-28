@@ -370,6 +370,26 @@ describe('disputes', function () {
 });
 
 describe('timers', function () {
+    it('does not blame the seller for days the buyer spent approving and paying (FUNC-115)', function () {
+        toEstimate($this->order);
+        $deadline = $this->order->refresh()->deadline_at;
+        $due = $this->order->stage('installation')->due_at;
+        DB::table('order_stages')->where('order_id', $this->order->id)->where('code', 'estimate')->update(['due_at' => now()->addDay()]);
+        $this->travel(4)->days();
+        $this->artisan(OrderTimers::class);
+        expect($this->order->refresh()->is_late)->toBeFalse(); // xaridor tasdig‘i kutilmoqda
+
+        $this->escrow->approveEstimate($this->order, $this->buyer);
+        payStage($this->order->refresh(), 'production');
+        expect($this->order->refresh()->status)->toBe('production')
+            ->and($this->order->deadline_at->toDateString())->toBe($deadline->copy()->addDays(4)->toDateString())
+            ->and($this->order->stage('installation')->due_at->toDateString())->toBe($due->copy()->addDays(4)->toDateString());
+
+        $this->travelTo($this->order->stage('production')->due_at->copy()->addDays(2));
+        $this->artisan(OrderTimers::class);
+        expect($this->order->refresh()->is_late)->toBeTrue(); // usta o‘zi kechiksa, belgi qoladi
+    });
+
     it('cancels an unpaid order after 24 hours', function () {
         $this->travel(25)->hours();
         $this->artisan(OrderTimers::class)->assertSuccessful();

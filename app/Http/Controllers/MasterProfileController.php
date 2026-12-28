@@ -132,7 +132,7 @@ class MasterProfileController extends Controller
             ->where('orders.seller_id', $seller->id)->where('orders.status', 'closed')
             ->groupBy('requests.furniture_type_id')->selectRaw('requests.furniture_type_id as t, count(*) as n')->pluck('n', 't'); // PostgreSQL: pluck(raw count(*)) ustun nomi 'count' bo‘ladi
         $rating = DB::table('reviews')->join('orders', 'orders.id', '=', 'reviews.order_id')->join('requests', 'requests.id', '=', 'orders.request_id')
-            ->where('reviews.seller_id', $seller->id)->groupBy('requests.furniture_type_id')
+            ->where('reviews.seller_id', $seller->id)->whereNull('reviews.hidden_at')->groupBy('requests.furniture_type_id')
             ->selectRaw('requests.furniture_type_id as t, avg(reviews.rating) as r')->pluck('r', 't');
 
         $from = DB::table('seller_furniture_types')->where('seller_id', $seller->id)->pluck('from_price_tiyin', 'furniture_type_id');
@@ -186,7 +186,7 @@ class MasterProfileController extends Controller
                 'month' => $o->closed_at->format('m.Y'),
                 'type' => $o->request->furnitureType->localizedName(),
                 'district' => $o->request->district->localizedName(),
-                'rating' => $o->review?->rating,
+                'rating' => $o->review?->hidden_at ? null : $o->review?->rating,
             ])->all();
     }
 

@@ -10,7 +10,8 @@ import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
-import { group, money, type Locale } from '@/lib/format';
+import { ask } from '@/lib/confirm';
+import { group, money, parseSom, type Locale } from '@/lib/format';
 import { shrink } from '@/lib/image';
 import type { Measurement, OrderCancel } from '@/types/order';
 
@@ -91,14 +92,20 @@ const pickAct = (e: Event) => (form.act = (e.target as HTMLInputElement).files?.
 const errors = computed(() => Object.entries(form.errors).map(([, v]) => v));
 const submit = () => selectedId.value && form.post(`/usta/buyurtmalar/${selectedId.value}/yopish`, { forceFormData: true, preserveScroll: true, onSuccess: () => form.reset() });
 const selectedId = computed(() => props.selected?.id);
+// Summa bo‘shliqlar bilan ko‘rinadi va yuborishdan oldin tasdiqlanadi (NEW-017)
+const priceText = (f: { price: number | null }) =>
+    computed({ get: () => (f.price ? group(f.price * 100) : ''), set: (v: string) => (f.price = parseSom(v)) });
+const confirmPrice = async (price: number | null) => !price || (await ask(trans('seller.orders.confirm_price', { sum: money(price * 100, locale.value) })));
 const revision = useForm<{ price: number | null }>({ price: null });
+const revisionText = priceText(revision);
 const revisionError = computed(() => Object.values(revision.errors)[0]);
-const revise = () => revision.post(`/usta/buyurtmalar/${selectedId.value}/narx`, { preserveScroll: true, onSuccess: () => revision.reset() });
+const revise = async () => (await confirmPrice(revision.price)) && revision.post(`/usta/buyurtmalar/${selectedId.value}/narx`, { preserveScroll: true, onSuccess: () => revision.reset() });
 // O‘lchovdan keyingi smeta: kelishilgan narx oldindan yozilgan, usta o‘zgartirishi mumkin
 const estimate = useForm<{ price: number | null; note: string }>({ price: null, note: '' });
 watch(selectedId, () => ((estimate.price = props.selected ? Math.floor(props.selected.total / 100) : null), (estimate.note = '')), { immediate: true });
 const estimateError = computed(() => Object.values(estimate.errors)[0]);
-const sendEstimate = () => estimate.post(`/usta/buyurtmalar/${selectedId.value}/smeta`, { preserveScroll: true });
+const estimateText = priceText(estimate);
+const sendEstimate = async () => (await confirmPrice(estimate.price)) && estimate.post(`/usta/buyurtmalar/${selectedId.value}/smeta`, { preserveScroll: true });
 const ican = () => router.post(`/usta/buyurtmalar/${selectedId.value}/ican`, {}, { preserveScroll: true });
 const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
 </script>
@@ -215,7 +222,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
                     <b class="text-[15px]">{{ trans('seller.orders.estimate_title') }}</b>
                     <label class="flex flex-col gap-1.5">
                         <span class="lbl">{{ trans('seller.orders.estimate_price') }}</span>
-                        <input v-model.number="estimate.price" type="number" inputmode="numeric" min="100000" step="1" class="inp" required />
+                        <input v-model="estimateText" inputmode="numeric" autocomplete="off" class="inp" required @blur="($event.target as HTMLInputElement).value = estimateText" />
                         <span class="muted text-xs">{{ trans('seller.orders.estimate_price_hint') }}</span>
                     </label>
                     <label class="flex flex-col gap-1.5">
@@ -232,7 +239,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
                     <p v-else-if="selected.revisionDeclined" class="text-[13px] text-danger" role="status">{{ trans('seller.orders.revision_declined') }}</p>
                     <label class="flex flex-col gap-1.5">
                         <span class="lbl">{{ trans('seller.orders.revision_price') }}</span>
-                        <input v-model.number="revision.price" type="number" inputmode="numeric" min="100000" step="1000" class="inp" required />
+                        <input v-model="revisionText" inputmode="numeric" autocomplete="off" class="inp" required @blur="($event.target as HTMLInputElement).value = revisionText" />
                     </label>
                     <span class="muted text-xs">{{ trans('seller.orders.revision_hint') }}</span>
                     <span v-if="revisionError" class="text-[13px] text-danger" role="alert">{{ revisionError }}</span>

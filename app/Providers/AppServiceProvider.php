@@ -62,6 +62,8 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->isProduction() && ! $this->app->runningInConsole()) {
             throw_if(config('payments.sandbox'), \RuntimeException::class, 'Prodda PAYMENTS_SANDBOX o‘chiq bo‘lishi shart.');
             throw_if(config('services.sms.driver') !== 'eskiz', \RuntimeException::class, 'Prodda SMS_DRIVER=eskiz bo‘lishi shart (OTP logga yozilmasin).');
+            throw_if(config('app.debug'), \RuntimeException::class, 'Prodda APP_DEBUG=false bo‘lishi shart.');
+            throw_unless(config('session.secure'), \RuntimeException::class, 'Prodda SESSION_SECURE_COOKIE=true bo‘lishi shart.');
         }
 
         // `/up`: baza javob beradimi va rejalashtiruvchi tirikmi (ARCH-21); birinchi ishga tushishda belgi hali yo‘q

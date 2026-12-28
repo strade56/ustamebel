@@ -14,6 +14,9 @@ export interface OfferSummary {
     days: number;
     warrantyMonths: number;
     comment: string;
+    material?: string | null;
+    hardware?: string | null;
+    expired?: boolean; // eskirgan taklif tanlanmaydi
     highlight?: string; // "Eng yaxshi muvozanat"
     morePhotos?: number;
     master: MasterSummary;
@@ -49,7 +52,8 @@ defineEmits<{ select: [id: number] }>();
             </div>
         </div>
         <WorkPhotos :photos="offer.master.photos" :more="offer.morePhotos" />
+        <p v-if="offer.material || offer.hardware" class="text-[13.5px] font-semibold">{{ [offer.material, offer.hardware].filter(Boolean).join(' · ') }}</p>
         <p v-if="offer.comment" class="text-[13.5px] leading-[1.45] text-ink-2">“{{ offer.comment }}”</p>
-        <Button class="h-11" :loading="selecting" @click="$emit('select', offer.id)">{{ trans('offer.select') }}</Button>
+        <Button class="h-11" :loading="selecting" :disabled="offer.expired" @click="$emit('select', offer.id)">{{ trans(offer.expired ? 'offers.expired' : 'offer.select') }}</Button>
     </article>
 </template>

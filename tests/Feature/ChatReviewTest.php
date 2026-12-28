@@ -2,6 +2,7 @@
 
 use App\Domain\Orders\OrderService;
 use App\Domain\Reviews\ReviewService;
+use App\Models\AuditLog;
 use App\Models\FurnitureType;
 use App\Models\MeasurementReport;
 use App\Models\Message;
@@ -9,6 +10,7 @@ use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Review;
 use App\Models\Seller;
+use App\Models\SellerReport;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Models\User;
@@ -102,6 +104,34 @@ it('lets the buyer review a closed order once and recomputes the seller rating',
 
     $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview())->assertSessionHasErrors('review');
     expect(Review::count())->toBe($before + 1);
+});
+
+it('lets a moderator hide a reported review, drops it from the rating and can restore it (FUNC-17)', function () {
+    crClose($this->order);
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview(['rating' => 1, 'body' => 'Haqorat matni']));
+    $review = Review::where('order_id', $this->order->id)->sole();
+    $count = $this->seller->fresh()->rating_count;
+    $url = "/ustalar/{$this->seller->id}/shikoyat";
+
+    // Ustaning o‘zi ham aniq sharhga shikoyat qila oladi, begona ustaning sharhiga esa yo‘q
+    $this->actingAs($this->seller->user)->post($url, ['reason' => 'other', 'review_id' => $review->id, 'note' => 'Haqorat'])->assertSessionHasNoErrors();
+    $this->post($url, ['reason' => 'other', 'review_id' => $review->id])->assertSessionHasErrors('reason');
+    $other = Seller::whereKeyNot($this->seller->id)->where('status', 'verified')->firstOrFail();
+    $this->post("/ustalar/{$other->id}/shikoyat", ['reason' => 'other', 'review_id' => $review->id])->assertSessionHasErrors('review_id');
+    $this->get('/usta/profil')->assertInertia(fn ($p) => $p->has('reports', 0));
+
+    $report = SellerReport::sole();
+    $this->post("/admin/shikoyatlar/{$report->id}/sharh")->assertForbidden();
+    $this->actingAs(User::firstWhere('phone', '998901112233'))->get('/admin/shikoyatlar')->assertInertia(fn ($p) => $p->where('rows.0.review.body', 'Haqorat matni'));
+    $this->post("/admin/shikoyatlar/{$report->id}/sharh")->assertRedirect();
+
+    expect($this->seller->fresh()->rating_count)->toBe($count - 1)->and(Review::find($review->id))->toBeNull()
+        ->and(AuditLog::where('event', 'review.hidden')->count())->toBe(1);
+    $this->get("/ustalar/{$this->seller->id}")->assertDontSee('Haqorat matni');
+    $this->actingAs($this->buyer)->post("/buyurtma/{$this->order->id}/sharh", crReview())->assertSessionHasErrors('review'); // o‘rniga yangisi yozilmaydi
+
+    $this->actingAs(User::firstWhere('phone', '998901112233'))->post("/admin/shikoyatlar/{$report->id}/sharh");
+    expect($this->seller->fresh()->rating_count)->toBe($count)->and(Review::find($review->id))->not->toBeNull();
 });
 
 it('rejects out-of-range scores and other people’s reviews', function () {

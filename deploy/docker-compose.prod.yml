@@ -17,13 +17,19 @@ services:
   web:
     build: { context: .., dockerfile: deploy/Dockerfile, target: web }
     image: ustamebel-web:${TAG:-latest}
-    ports: ["80:80"]
     depends_on: { app: { condition: service_healthy } }
     volumes: [storage:/var/www/html/storage:ro]
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/robots.txt"]
       interval: 10s
+  tls: # tashqariga faqat shu ochiq: sertifikatni o‘zi oladi va yangilaydi, HTTP ni HTTPS ga o‘tkazadi (SEC-112)
+    image: caddy:2-alpine
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to web:80
+    ports: ["80:80", "443:443"]
+    volumes: [caddy:/data]
+    depends_on: { web: { condition: service_healthy } }
+    restart: unless-stopped
   worker: # bildirishnomalar navbati (ARCH-08)
     <<: *app
     command: php artisan queue:work --tries=1 --max-time=3600
@@ -55,3 +61,4 @@ services:
 volumes:
   pgdata:
   storage:
+  caddy:

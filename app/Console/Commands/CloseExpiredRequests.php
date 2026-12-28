@@ -35,8 +35,10 @@ class CloseExpiredRequests extends Command
 
         ServiceRequest::where('status', 'open')->where('closes_at', '<=', now())->lazyById()->each(function (ServiceRequest $r) {
             try {
-                $r->update(['status' => 'closed']);
-                AuditLog::record('request.closed', $r, ['meta' => ['reason' => 'timeout']]);
+                // Shartli: shu payt tanlangan so‘rov «ordered» holida qoladi (ARCH-110)
+                if (ServiceRequest::whereKey($r->id)->where('status', 'open')->update(['status' => 'closed'])) {
+                    AuditLog::record('request.closed', $r, ['meta' => ['reason' => 'timeout']]);
+                }
             } catch (Throwable $e) {
                 report($e);
             }

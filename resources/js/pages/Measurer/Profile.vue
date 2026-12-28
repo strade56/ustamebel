@@ -4,8 +4,15 @@ import { trans } from 'laravel-vue-i18n';
 import MeasurerLayout from '@/components/measurer/MeasurerLayout.vue';
 import Button from '@/components/ui/Button.vue';
 import LangSwitch from '@/components/ui/LangSwitch.vue';
+import { ask } from '@/lib/confirm';
+import { idbStore } from '@/lib/offline-queue';
 
 defineProps<{ name: string; phone: string; initials: string }>();
+// Yuborilmagan dalolatnoma bo‘lsa, chiqishdan oldin ogohlantiramiz (SEC-110)
+const logout = async () => {
+    const waiting = await idbStore().all().catch(() => []);
+    if (!waiting.length || (await ask(trans('measurer.logout_pending', { n: String(waiting.length) })))) router.post('/chiqish');
+};
 </script>
 
 <template>
@@ -21,6 +28,6 @@ defineProps<{ name: string; phone: string; initials: string }>();
             </div>
         </div>
         <div class="flex px-4 pt-4"><LangSwitch /></div>
-        <div class="px-4 pt-4"><Button variant="secondary" block @click="router.post('/chiqish')">{{ trans('auth.logout') }}</Button></div>
+        <div class="px-4 pt-4"><Button variant="secondary" block @click="logout">{{ trans('auth.logout') }}</Button></div>
     </MeasurerLayout>
 </template>

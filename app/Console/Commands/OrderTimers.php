@@ -90,8 +90,9 @@ class OrderTimers extends Command
             ->whereHas('order', fn ($q) => $q->whereIn('status', ['estimate_approval', 'production']))
             ->lazyById()->each(fn (OrderStage $s) => $this->safely(fn () => $this->remindPayment($s, $notifier)));
 
+        // Faqat usta yoki o‘lchovchi bajarayotgan bosqich; xaridor tasdig‘i yoki to‘lovi kutilsa, usta kechikkan emas (FUNC-115)
         Order::with('buyer', 'seller.user')->where('is_late', false)->whereNotIn('status', ['closed', 'cancelled'])
-            ->whereHas('stages', fn ($q) => $q->whereNull('confirmed_at')->whereNotIn('status', ['pending'])->where('due_at', '<=', $now))
+            ->whereHas('stages', fn ($q) => $q->where('status', 'active')->where('due_at', '<=', $now))
             ->lazyById()->each(fn (Order $o) => $this->safely(function () use ($o, $notifier) {
                 $o->update(['is_late' => true]);
                 $notifier->send($o->buyer, $o, 'late');

@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -59,14 +60,20 @@ class OfferController extends Controller
         abort_unless($offer->seller_id === $seller->id, 404);
         $data = $request->validate(['price' => ['required', 'integer', 'min:100000', 'max:2000000000']]);
 
-        $req = ServiceRequest::find($offer->request_id);
-        if ($offer->status !== 'sent' || ! $req?->acceptsOffers()) {
-            throw ValidationException::withMessages(['offer' => __('offer.error.not_editable')]);
-        }
         $new = Money::fromSom((int) $data['price']);
-        if ($new !== $offer->price_tiyin) {
-            AuditLog::record('offer.price_changed', $offer, ['meta' => ['from' => $offer->price_tiyin, 'to' => $new]]);
-            $offer->update(['price_tiyin' => $new]);
+        [$offer, $req, $changed] = DB::transaction(function () use ($offer, $new) {
+            [$offer, $req] = $this->lockSent($offer);
+            if (! $req->acceptsOffers()) {
+                throw ValidationException::withMessages(['offer' => __('offer.error.not_editable')]);
+            }
+            if ($changed = $new !== $offer->price_tiyin) {
+                AuditLog::record('offer.price_changed', $offer, ['meta' => ['from' => $offer->price_tiyin, 'to' => $new]]);
+                $offer->update(['price_tiyin' => $new]);
+            }
+
+            return [$offer, $req, $changed];
+        });
+        if ($changed) {
             if ($buyer = User::find($req->buyer_id)) {
                 $notifier->notify($buyer, 'offer_price_changed', ['seller' => $seller->brand_name, 'price' => Money::format($new, $buyer->locale), 'url' => url("/sorov/{$req->id}/takliflar")]);
             }
@@ -80,17 +87,34 @@ class OfferController extends Controller
     {
         $seller = FeedController::seller($request);
         abort_unless($offer->seller_id === $seller->id, 404);
-        $req = ServiceRequest::find($offer->request_id);
-        if ($offer->status !== 'sent' || ! $req?->acceptsOffers()) {
-            throw ValidationException::withMessages(['offer' => __('offer.error.not_editable')]);
-        }
-        $offer->update(['status' => 'withdrawn']);
-        AuditLog::record('offer.withdrawn', $offer, ['meta' => ['request' => $req->number]]);
+        $req = DB::transaction(function () use ($offer) {
+            [$offer, $req] = $this->lockSent($offer); // yopilgan so‘rovdan ham qaytarib olinadi: xaridor uni qayta ochishi mumkin (FUNC-111)
+            $offer->update(['status' => 'withdrawn']);
+            AuditLog::record('offer.withdrawn', $offer, ['meta' => ['request' => $req->number]]);
+
+            return $req;
+        });
         if ($buyer = User::find($req->buyer_id)) {
             $notifier->notify($buyer, 'offer_withdrawn', ['seller' => $seller->brand_name, 'number' => $req->number]);
         }
 
         return back()->with('status', __('offer.withdrawn'));
+    }
+
+    /**
+     * Xaridor shu payt tanlayotgan taklif o‘zgarmasin: OrderService::select bilan bir xil tartibda qulflanadi (ARCH-110).
+     *
+     * @return array{0: Offer, 1: ServiceRequest}
+     */
+    private function lockSent(Offer $offer): array
+    {
+        $req = ServiceRequest::whereKey($offer->request_id)->lockForUpdate()->firstOrFail();
+        $offer = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
+        if ($offer->status !== 'sent' || $req->status === 'ordered') {
+            throw ValidationException::withMessages(['offer' => __('offer.error.not_editable')]);
+        }
+
+        return [$offer, $req];
     }
 
     public function store(Request $request, ServiceRequest $serviceRequest, OfferService $offers, UserNotifier $notifier): RedirectResponse
@@ -99,6 +123,8 @@ class OfferController extends Controller
         $data = $request->validate([
             'price' => ['required', 'integer', 'min:100000', 'max:2000000000'], // so‘mda
             'duration_days' => ['required', 'integer', 'between:1,120'],
+            'material' => ['nullable', 'string', 'max:80'],
+            'hardware' => ['nullable', 'string', 'max:80'],
             'comment' => ['nullable', 'string', 'max:1000'],
             'portfolio_item_ids' => ['nullable', 'array', 'max:6'],
             'portfolio_item_ids.*' => ['integer', Rule::exists('portfolio_items', 'id')->where('seller_id', $seller->id)],
@@ -107,6 +133,8 @@ class OfferController extends Controller
         $offers->submit($seller, $serviceRequest, [
             'price_tiyin' => Money::fromSom((int) $data['price']),
             'duration_days' => (int) $data['duration_days'],
+            'material' => $data['material'] ?? null,
+            'hardware' => $data['hardware'] ?? null,
             'comment' => $data['comment'] ?? null,
             'portfolio_item_ids' => array_map('intval', $data['portfolio_item_ids'] ?? []),
         ]);

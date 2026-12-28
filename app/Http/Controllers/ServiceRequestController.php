@@ -24,10 +24,13 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class ServiceRequestController extends Controller
 {
     public const MAX_PHOTOS = 6;
+
+    public const MAX_OPEN = 3;
 
     public function create(Request $request, SmsCodeService $codes): Response
     {
@@ -75,8 +78,8 @@ class ServiceRequestController extends Controller
         // Kod faqat qolgan maydonlar to‘g‘ri bo‘lgandan keyin ishlatiladi — aks holda behuda yonib ketadi
         $user = $request->user() ?? $login->login($request, PhoneLoginController::phoneFrom($request), $data['code']);
 
-        // Spamga qarshi (SEC-08): bitta xaridorda ko‘pi bilan 3 ta ochiq va kuniga 5 ta so‘rov
-        if (ServiceRequest::where('buyer_id', $user->id)->where('status', 'open')->count() >= 3
+        // Spamga qarshi (SEC-08): bitta xaridorda ko‘pi bilan MAX_OPEN ta ochiq va kuniga 5 ta so‘rov
+        if (ServiceRequest::where('buyer_id', $user->id)->where('status', 'open')->count() >= self::MAX_OPEN
             || ServiceRequest::where('buyer_id', $user->id)->where('created_at', '>', now()->subDay())->count() >= 5) {
             throw ValidationException::withMessages(['limit' => __('request.error.limit')]);
         }
@@ -105,11 +108,17 @@ class ServiceRequestController extends Controller
             return $req;
         });
 
-        foreach ($request->file('photos', []) as $photo) {
-            $req->addMedia($photo)->toMediaCollection('photos');
-        }
         $request->session()->forget('estimate_id');
         NotifySellersOfRequest::dispatch($req->id);
+        try {
+            foreach ($request->file('photos', []) as $photo) {
+                $req->addMedia($photo)->toMediaCollection('photos');
+            }
+        } catch (Throwable $e) { // so‘rov bor va ustalar xabardor: 500 berilsa xaridor ikkinchisini ochardi (ARCH-27)
+            report($e);
+
+            return to_route('requests.offers', $req)->with('error', __('request.photos_failed'));
+        }
 
         return to_route('requests.offers', $req);
     }
@@ -118,8 +127,8 @@ class ServiceRequestController extends Controller
     public function close(Request $request, ServiceRequest $serviceRequest, SellerNotifier $notifier): RedirectResponse
     {
         abort_unless($serviceRequest->buyer_id === $request->user()->id, 404);
-        if ($serviceRequest->status === 'open' && ! $serviceRequest->order()->exists()) {
-            $serviceRequest->update(['status' => 'closed']);
+        // Shartli UPDATE: shu payt tanlangan (ordered) so‘rov ustidan yozilmaydi (ARCH-110)
+        if (ServiceRequest::whereKey($serviceRequest->id)->where('status', 'open')->update(['status' => 'closed'])) {
             AuditLog::record('request.closed', $serviceRequest, ['meta' => ['reason' => 'buyer']]);
             // Taklif yuborgan ustalarga: so‘rov yopildi, kutish shart emas
             $serviceRequest->offers()->where('status', 'sent')->with('seller.user')->get()
@@ -136,8 +145,20 @@ class ServiceRequestController extends Controller
         if (! $serviceRequest->reopenable()) {
             return back()->withErrors(['request' => __('request.error.not_reopenable')]);
         }
-        $serviceRequest->update(['status' => 'open', 'closes_at' => now()->addHours(ServiceRequest::OPEN_HOURS)]);
+        if (ServiceRequest::where('buyer_id', $serviceRequest->buyer_id)->where('status', 'open')->count() >= self::MAX_OPEN) { // NEW-002
+            return back()->withErrors(['request' => __('request.error.limit')]);
+        }
+        $expired = $serviceRequest->closes_at->isPast();
+        $reopened = ServiceRequest::whereKey($serviceRequest->id)->where('status', 'closed')->update([
+            'status' => 'open', 'closes_at' => now()->addHours(ServiceRequest::OPEN_HOURS), 'preferred_date' => $serviceRequest->measureDate(),
+        ]);
+        if (! $reopened) {
+            return back()->withErrors(['request' => __('request.error.not_reopenable')]);
+        }
         AuditLog::record('request.reopened', $serviceRequest);
+        if ($expired) { // yopib-ochib ustalarga qayta-qayta xabar yuborib bo‘lmaydi: oldingi 24 soat tugagan bo‘lsagina
+            NotifySellersOfRequest::dispatch($serviceRequest->id);
+        }
 
         return back()->with('status', __('request.reopened'));
     }
@@ -197,6 +218,7 @@ class ServiceRequestController extends Controller
                     'days' => $o->duration_days,
                     'warrantyMonths' => $o->warranty_months,
                     'comment' => (string) $o->comment,
+                    'expired' => $o->isExpired(),
                     'material' => $o->material,
                     'hardware' => $o->hardware,
                     'measurementFee' => $o->measurement_fee_tiyin,

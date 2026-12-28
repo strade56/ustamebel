@@ -21,6 +21,7 @@ interface Offer extends OfferSummary {
     material: string | null;
     hardware: string | null;
     measurementFee: number;
+    expired: boolean;
     responseMinutes: number | null;
 }
 
@@ -36,7 +37,7 @@ const props = defineProps<{
 
 const page = usePage();
 const locale = computed(() => page.props.locale as Locale);
-const error = computed(() => (page.props.errors as Record<string, string | undefined>).offer);
+const error = computed(() => ((e) => e.offer ?? e.request)(page.props.errors as Record<string, string | undefined>));
 
 const now = ref(Date.now());
 const tick = setInterval(() => (now.value = Date.now()), 60_000);
@@ -69,7 +70,7 @@ const measurement = (o: Offer) => `${o.measurementFee ? money(o.measurementFee, 
 const selecting = ref<number | null>(null);
 async function select(id: number) {
     const o = props.offers.find((x) => x.id === id);
-    if (!o || !(await ask(trans('offers.confirm_select', { name: o.master.name, price: money(o.price, locale.value) })))) return;
+    if (!o || !(await ask(trans('offers.confirm_select', { name: o.master.name, price: money(o.price, locale.value), date: props.request.measureDate })))) return;
     router.post(`/takliflar/${id}/tanlash`, { price: o.price }, { preserveScroll: true, onStart: () => (selecting.value = id), onFinish: () => (selecting.value = null) });
 }
 </script>
@@ -164,9 +165,10 @@ async function select(id: number) {
                         <p class="muted mt-1 text-[13px]">{{ trans('offer.days_n', { n: String(o.days) }) }} · {{ trans('offers.warranty_n', { n: String(o.warrantyMonths) }) }}</p>
                     </div>
                     <WorkPhotos :photos="o.master.photos" ratio="aspect-square" />
+                    <p v-if="o.material || o.hardware" class="text-[13.5px] font-semibold">{{ [o.material, o.hardware].filter(Boolean).join(' · ') }}</p>
                     <p class="flex-1 text-[13.5px] leading-normal text-ink-2"><template v-if="o.comment">“{{ o.comment }}”</template></p>
                     <div class="flex gap-2">
-                        <Button class="h-11 flex-1" :loading="selecting === o.id" @click="select(o.id)">{{ trans('offer.select') }}</Button>
+                        <Button class="h-11 flex-1" :loading="selecting === o.id" :disabled="o.expired" @click="select(o.id)">{{ trans(o.expired ? 'offers.expired' : 'offer.select') }}</Button>
                     </div>
                 </article>
             </div>

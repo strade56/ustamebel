@@ -29,6 +29,10 @@ class OrderService
                 $fail('order.error.already_ordered');
             }
 
+            if ($offer->isExpired()) {
+                $fail('order.error.offer_expired'); // usta eski narxga bog‘lanib qolmaydi (FUNC-111)
+            }
+
             if (! $offer->seller->isVerified()) {
                 $fail('order.error.seller_unavailable'); // taklifdan keyin to‘xtatilgan usta
             }

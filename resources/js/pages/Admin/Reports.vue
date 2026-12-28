@@ -4,9 +4,12 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import AdminLayout from '@/components/AdminLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
+import { ask } from '@/lib/confirm';
 
-defineProps<{ rows: { id: number; seller: { id: number; name: string; user: number }; reporter: string; reason: string; note: string | null; date: string; open: boolean }[] }>();
+defineProps<{ rows: { id: number; seller: { id: number; name: string; user: number }; reporter: string; reason: string; note: string | null; review: { id: number; rating: number; body: string | null; photos: number; hidden: boolean } | null; date: string; open: boolean }[] }>();
 const done = (id: number) => router.post(`/admin/shikoyatlar/${id}/korildi`, {}, { preserveScroll: true });
+const toggleReview = async (id: number, hidden: boolean) =>
+    (await ask(trans(hidden ? 'admin.reports.restore_confirm' : 'admin.reports.hide_confirm'))) && router.post(`/admin/shikoyatlar/${id}/sharh`, {}, { preserveScroll: true });
 </script>
 
 <template>
@@ -21,8 +24,14 @@ const done = (id: number) => router.post(`/admin/shikoyatlar/${id}/korildi`, {},
                 <span class="muted text-[13px]">{{ r.reporter }} · {{ r.date }}</span>
             </div>
             <p v-if="r.note">{{ r.note }}</p>
+            <blockquote v-if="r.review" class="rounded-[10px] bg-sand p-3.5 text-[14px]">
+                <b>★ {{ r.review.rating }}</b> <span class="muted">{{ trans('admin.reports.review_photos', { n: String(r.review.photos) }) }}</span>
+                <Badge v-if="r.review.hidden" kind="draft" class="ml-2">{{ trans('admin.reports.hidden') }}</Badge>
+                <p v-if="r.review.body" class="mt-1 break-words">{{ r.review.body }}</p>
+            </blockquote>
             <div class="flex flex-wrap gap-2">
                 <button v-if="r.open" type="button" class="btn btn-s h-11" @click="done(r.id)">{{ trans('admin.reports.done') }}</button>
+                <button v-if="r.review" type="button" class="btn btn-s h-11" @click="toggleReview(r.id, r.review.hidden)">{{ trans(r.review.hidden ? 'admin.reports.restore' : 'admin.reports.hide') }}</button>
                 <Link :href="`/admin/foydalanuvchilar/${r.seller.user}`" class="btn btn-s h-11 no-underline">{{ trans('admin.reports.card') }}</Link>
             </div>
         </article>

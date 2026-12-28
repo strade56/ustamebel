@@ -100,11 +100,11 @@ async function panel(num) {
 async function estimate(o, price) {
   const p = await panel(o.number);
   if (price) await p.getByLabel(/Jami narx/).fill(String(price));
-  await act(p, vis(p, 'Smetani yuborish'));
+  await act(p, vis(p, 'Smetani yuborish'), true);
 }
 async function revise(o, price) {
   const p = await panel(o.number);
-  await p.locator('aside input[type=number]').first().fill(String(price)); await act(p, vis(p, 'Narxni yuborish'));
+  await p.getByLabel(/Yangi jami narx/).fill(String(price)); await act(p, vis(p, 'Narxni yuborish'), true);
 }
 // Usta ishni topshiradi, xaridor tasdiqlaydi — bosqich puli chiqadi
 async function deliver(o) {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Reviews\ReviewService;
 use App\Domain\Users\UserNotifier;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
@@ -19,17 +20,27 @@ class ReportController extends Controller
     public function index(): Response
     {
         return Inertia::render('Admin/Reports', [
-            'rows' => SellerReport::with('seller', 'reporter')->orderByRaw("status = 'open' desc")->latest('id')->limit(100)->get()
+            'rows' => SellerReport::with('seller', 'reporter', 'review')->orderByRaw("status = 'open' desc")->latest('id')->limit(100)->get()
                 ->map(fn (SellerReport $r) => [
                     'id' => $r->id,
                     'seller' => ['id' => $r->seller_id, 'name' => $r->seller->brand_name, 'user' => $r->seller->user_id],
                     'reporter' => $r->reporter->name,
                     'reason' => $r->reason,
                     'note' => $r->note,
+                    'review' => $r->review ? ['id' => $r->review->id, 'rating' => $r->review->rating, 'body' => $r->review->body, 'photos' => $r->review->getMedia('photos')->count(), 'hidden' => $r->review->hidden_at !== null] : null,
                     'date' => $r->created_at?->format('d.m.Y H:i'),
                     'open' => $r->status === 'open',
                 ]),
         ]);
+    }
+
+    /** Shikoyat qilingan sharhni yashirish yoki qaytarish (FUNC-17). */
+    public function toggleReview(SellerReport $report, ReviewService $reviews): RedirectResponse
+    {
+        abort_unless($report->review !== null, 404);
+        $reviews->setHidden($report->review, $report->review->hidden_at === null);
+
+        return back();
     }
 
     public function review(Request $request, SellerReport $report): RedirectResponse

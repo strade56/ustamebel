@@ -192,8 +192,8 @@ const urgent = (i: FeedItem) => i.open && !i.myOffer && left(i) < 60;
                             <span class="max-lg:hidden">{{ trans('feed.sent', { mln: millions(i.myOffer) }) }}</span>
                             <span class="lg:hidden">{{ trans('feed.sent_full', { sum: group(i.myOffer) }) }}</span>
                         </Button>
-                        <div v-if="i.open && i.myOfferId" class="flex flex-wrap gap-x-4 gap-y-1 lg:justify-center">
-                            <button type="button" class="text-[13px] font-semibold text-accent underline" @click="startEdit(i)">{{ trans('feed.edit_price') }}</button>
+                        <div v-if="i.myOfferId" class="flex flex-wrap gap-x-4 gap-y-1 lg:justify-center">
+                            <button v-if="i.open" type="button" class="text-[13px] font-semibold text-accent underline" @click="startEdit(i)">{{ trans('feed.edit_price') }}</button>
                             <button type="button" class="text-[13px] font-semibold text-accent underline" @click="withdraw(i)">{{ trans('feed.withdraw') }}</button>
                         </div>
                     </template>

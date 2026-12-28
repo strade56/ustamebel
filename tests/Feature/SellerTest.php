@@ -570,6 +570,60 @@ describe('telegram and timer', function () {
         $this->post("/sorov/{$req->id}/qayta-ochish")->assertSessionHasErrors('request');
     });
 
+    it('notifies sellers again only after an expired request is reopened, and never those who already offered', function () {
+        $req = openRequest();
+        $offer = app(OfferService::class)->submit($this->akmal, $req, offerData());
+        $dream = Seller::firstWhere('brand_name', 'DreamHouse Mebel');
+        $dream->serviceAreas()->syncWithoutDetaching([$req->district_id]);
+        $dream->furnitureTypes()->syncWithoutDetaching([$req->furniture_type_id]);
+        $this->akmal->user->update(['telegram_chat_id' => '777']);
+        $dream->user->update(['telegram_chat_id' => '888']);
+        $this->telegram->sent = [];
+        $this->actingAs(User::find($req->buyer_id));
+
+        $this->post("/sorov/{$req->id}/yopish");
+        $this->post("/sorov/{$req->id}/qayta-ochish")->assertSessionHas('status');
+        expect(collect($this->telegram->sent)->pluck('chat')->all())->not->toContain('888'); // 24 soat tugamagan: takror xabar yo‘q
+        $this->telegram->sent = [];
+
+        $req->refresh()->update(['status' => 'closed', 'closes_at' => now()->subHour(), 'preferred_date' => today()->subDay()]);
+        $this->post("/sorov/{$req->id}/qayta-ochish")->assertSessionHas('status');
+        expect(collect($this->telegram->sent)->pluck('chat')->all())->toContain('888')->not->toContain('777')
+            ->and($req->refresh()->preferred_date->toDateString())->toBe(today()->addDay()->toDateString());
+
+        $req->update(['status' => 'closed']);
+        while (ServiceRequest::where('buyer_id', $req->buyer_id)->where('status', 'open')->count() < 3) {
+            openRequest();
+        }
+        $this->post("/sorov/{$req->id}/qayta-ochish")->assertSessionHasErrors('request'); // ochiq so‘rovlar cheklovi
+
+        $this->actingAs($this->akmal->user)->delete("/usta/takliflar/{$offer->id}")->assertSessionHas('status'); // yopiq so‘rovdan ham
+        expect($offer->fresh()->status)->toBe('withdrawn');
+    });
+
+    it('refuses to select an offer older than 14 days until the seller renews the price (FUNC-111)', function () {
+        $req = openRequest();
+        $offer = app(OfferService::class)->submit($this->akmal, $req, offerData());
+        $this->actingAs(User::find($req->buyer_id));
+        $this->travel(15)->days();
+        $req->update(['closes_at' => now()->addHours(5)]);
+
+        $this->get("/sorov/{$req->id}/takliflar")->assertInertia(fn ($p) => $p->where('offers.0.expired', true));
+        $this->post("/takliflar/{$offer->id}/tanlash")->assertSessionHasErrors('offer');
+
+        $this->actingAs($this->akmal->user)->put("/usta/takliflar/{$offer->id}", ['price' => 8_300_000])->assertSessionHas('status');
+        $this->actingAs(User::find($req->buyer_id))->post("/takliflar/{$offer->id}/tanlash")->assertSessionHasNoErrors();
+        expect($offer->fresh()->status)->toBe('selected');
+    });
+
+    it('keeps the material and hardware the seller typed (FUNC-110)', function () {
+        $req = openRequest();
+        $this->actingAs($this->akmal->user)
+            ->post("/usta/sorovlar/{$req->id}/taklif", ['price' => 8_000_000, 'duration_days' => 20, 'material' => 'LDSP Egger 18 mm', 'hardware' => 'Blum'])->assertSessionHasNoErrors();
+        $this->actingAs(User::find($req->buyer_id))->get("/sorov/{$req->id}/takliflar")
+            ->assertInertia(fn ($p) => $p->where('offers.0.material', 'LDSP Egger 18 mm')->where('offers.0.hardware', 'Blum'));
+    });
+
     it('lists the buyer\'s requests that have no order yet', function () {
         $req = openRequest();
         $this->actingAs(User::find($req->buyer_id))->get('/buyurtmalarim')->assertInertia(fn ($p) => $p

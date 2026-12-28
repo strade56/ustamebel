@@ -55,12 +55,12 @@ class FeedController extends Controller
         };
         // shortcut: 50 ta bilan cheklangan, sahifalash keyin (hajm oshganda)
         $requests = $q->limit(50)->get();
-        $mine = Offer::where('seller_id', $seller->id)->whereIn('request_id', $requests->pluck('id'))->get(['id', 'request_id', 'price_tiyin'])->keyBy('request_id');
+        $mine = Offer::where('seller_id', $seller->id)->whereIn('request_id', $requests->pluck('id'))->get(['id', 'request_id', 'price_tiyin', 'status'])->keyBy('request_id');
 
         $today = ServiceRequest::matching($seller)->where('created_at', '>=', today());
 
         return Inertia::render('Seller/Feed', [
-            'items' => $requests->map(fn (ServiceRequest $r) => $card->make($r, $seller, $mine[$r->id]->price_tiyin ?? null) + ['myOfferId' => $mine[$r->id]->id ?? null]),
+            'items' => $requests->map(fn (ServiceRequest $r) => $card->make($r, $seller, $mine[$r->id]->price_tiyin ?? null) + ['myOfferId' => $r->status !== 'ordered' && ($mine[$r->id]->status ?? null) === 'sent' ? $mine[$r->id]->id : null]),
             'filters' => $f,
             'districts' => District::orderBy('sort')->get()->map(fn (District $d) => ['id' => $d->id, 'name' => $d->localizedName()]),
             'types' => FurnitureType::orderBy('sort')->get()->map(fn (FurnitureType $t) => ['id' => $t->id, 'name' => $t->localizedName()]),

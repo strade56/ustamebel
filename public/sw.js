@@ -10,6 +10,8 @@ self.addEventListener('activate', (e) => e.waitUntil(
 self.addEventListener('fetch', (event) => {
     const req = event.request;
     const url = new URL(req.url);
+    // Chiqishda mijoz manzili bor sahifalar qurilmada qolmasin (SEC-110)
+    if (req.method === 'POST' && url.origin === location.origin && url.pathname === '/chiqish') return event.waitUntil(caches.delete(CACHE));
     if (req.method !== 'GET' || url.origin !== location.origin || req.headers.has('X-Inertia')) return;
 
     if (url.pathname.startsWith('/build/')) {

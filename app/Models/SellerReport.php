@@ -20,6 +20,12 @@ class SellerReport extends Model
         return $this->belongsTo(Seller::class);
     }
 
+    /** @return BelongsTo<Review, $this> */
+    public function review(): BelongsTo
+    {
+        return $this->belongsTo(Review::class)->withoutGlobalScope('visible');
+    }
+
     /** @return BelongsTo<User, $this> */
     public function reporter(): BelongsTo
     {

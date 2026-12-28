@@ -8,6 +8,8 @@ use App\Models\MeasurementReport;
 use App\Models\Order;
 use App\Models\OrderStage;
 use App\Models\User;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -220,6 +222,23 @@ class OrderStateMachine
         return $i === false ? null : (self::FLOW[$i + 1] ?? null);
     }
 
+    /**
+     * Xaridor tasdiq va to‘lovni necha to‘liq kun kutdirgan bo‘lsa, qolgan muddatlar shuncha suriladi (FUNC-115).
+     *
+     * @param  Collection<array-key, OrderStage>  $stages
+     */
+    private function shiftDeadlines(Order $order, Collection $stages, string $to, ?CarbonInterface $waitingSince): void
+    {
+        $days = in_array($to, ['production', 'installation'], true) && $waitingSince ? (int) $waitingSince->diffInDays(now()) : 0;
+        if ($days < 1) {
+            return;
+        }
+        foreach ($to === 'production' ? ['production', 'installation'] : ['installation'] as $code) {
+            $stages[$code]->update(['due_at' => $stages[$code]->due_at?->copy()->addDays($days)]);
+        }
+        $order->deadline_at = $order->deadline_at?->copy()->addDays($days);
+    }
+
     private function apply(Order $order, string $from, string $to): void
     {
         $now = now();
@@ -240,6 +259,7 @@ class OrderStateMachine
             }]));
         } elseif ($to !== 'cancelled' && isset(self::ENTER[$to])) {
             [$done, $active, $state] = self::ENTER[$to];
+            $this->shiftDeadlines($order, $stages, $to, $stages[$done]->submitted_at);
             $stages[$done]->update(['status' => 'confirmed', 'confirmed_at' => $stages[$done]->confirmed_at ?? $now]);
             $stages[$active]->update([
                 'status' => $state,

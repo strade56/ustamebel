@@ -48,7 +48,7 @@ class OrderPage
             'type' => $request->furnitureType->localizedName(),
             'dims' => $p ? "{$p['w']} × {$p['h']} × {$p['d']} mm" : null,
             'doors' => $p['doors'] ?? null,
-            'material' => $order->offer->material,
+            'material' => implode(' · ', array_filter([$order->offer->material, $order->offer->hardware])) ?: null,
             'address' => $request->address ?: $request->district->localizedName(),
             'startedAt' => $this->day($order->created_at),
             'deadline' => $order->deadline_at ? $this->day($order->deadline_at) : null,
@@ -56,7 +56,7 @@ class OrderPage
             'estimateNote' => $stages['estimate']->submitted_at ? $order->estimate_note : null,
             'isLate' => $order->is_late,
             'total' => $order->total_tiyin,
-            'reviewRating' => Review::where('order_id', $order->id)->value('rating'),
+            'reviewRating' => Review::withoutGlobalScope('visible')->where('order_id', $order->id)->value('rating'),
             'warrantyMonths' => $order->offer->warranty_months,
             'warrantyUntil' => $order->closed_at && $order->offer->warranty_months
                 ? $this->day($order->closed_at->copy()->addMonths($order->offer->warranty_months), year: true) : null,

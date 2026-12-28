@@ -28,7 +28,7 @@ class ReviewService
         }
 
         return DB::transaction(function () use ($order, $buyer, $data, $photos) {
-            if (Review::where('order_id', $order->id)->lockForUpdate()->exists()) {
+            if (Review::withoutGlobalScope('visible')->where('order_id', $order->id)->lockForUpdate()->exists()) {
                 throw ValidationException::withMessages(['review' => __('review.already')]);
             }
             $review = Review::create([
@@ -49,6 +49,16 @@ class ReviewService
             $this->notifier->send($order->seller->user, $order, 'reviewed', ['rating' => (string) $review->rating]);
 
             return $review;
+        });
+    }
+
+    /** Moderator qoidabuzar sharhni yashiradi yoki qaytaradi; reyting qayta hisoblanadi (FUNC-17). */
+    public function setHidden(Review $review, bool $hidden): void
+    {
+        DB::transaction(function () use ($review, $hidden) {
+            $review->update(['hidden_at' => $hidden ? now() : null]);
+            $this->recalculate($review->seller_id);
+            AuditLog::record($hidden ? 'review.hidden' : 'review.restored', $review);
         });
     }
 

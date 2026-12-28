@@ -30,11 +30,13 @@ const mid = props.request.low && props.request.high ? Math.round((props.request.
 const form = useForm({
     price: mid as number | null,
     duration_days: 14,
+    material: '',
+    hardware: '',
     comment: '',
     portfolio_item_ids: props.portfolio.slice(0, 3).map((p) => p.id),
 });
 
-const clearDraft = useDraft(`offer:${usePage().props.auth.user?.id}:${props.request.id}`, form, ['price', 'duration_days', 'comment']);
+const clearDraft = useDraft(`offer:${usePage().props.auth.user?.id}:${props.request.id}`, form, ['price', 'duration_days', 'material', 'hardware', 'comment']);
 
 const priceText = computed({
     get: () => (form.price ? group(form.price * 100) : ''),
@@ -132,6 +134,12 @@ const submit = () => form.post(`/usta/sorovlar/${props.request.id}/taklif`, { pr
                     <span v-if="form.errors.duration_days" class="text-[12.5px] text-danger">{{ form.errors.duration_days }}</span>
                     <span v-else class="muted text-[12.5px]">{{ trans('offer.form.until', { date: until }) }}</span>
                 </div>
+
+                <label v-for="f in ['material', 'hardware'] as const" :key="f" class="flex flex-col gap-1.5">
+                    <span class="lbl">{{ trans(`offers.${f}`) }}</span>
+                    <input v-model="form[f]" class="inp" maxlength="80" :placeholder="trans(`offer.form.${f}_ph`)" :aria-invalid="!!form.errors[f] || undefined" />
+                    <span v-if="form.errors[f]" class="text-[12.5px] text-danger">{{ form.errors[f] }}</span>
+                </label>
 
                 <label class="flex flex-col gap-1.5">
                     <span class="lbl">{{ trans('offer.form.comment') }}</span>

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /** Rasmni qayta kodlaydi: EXIF (GPS, qurilma, vaqt) va boshqa metama’lumotlar tushib qoladi, yo‘nalish saqlanadi. */
@@ -29,7 +30,7 @@ class ImageScrub
 
         $png = str_starts_with((string) $file->getMimeType(), 'image/png');
         $ext = $png ? 'png' : 'jpg';
-        $path = tempnam(sys_get_temp_dir(), 'scrub').'.'.$ext;
+        $path = sys_get_temp_dir().'/scrub'.Str::random(20).'.'.$ext;
         if ($png) {
             imagesavealpha($img, true);
             imagepng($img, $path);

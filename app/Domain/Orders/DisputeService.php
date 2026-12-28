@@ -132,6 +132,7 @@ class DisputeService
     public function withdraw(Dispute $dispute, User $user): void
     {
         DB::transaction(function () use ($dispute, $user) {
+            $dispute = Dispute::whereKey($dispute->id)->lockForUpdate()->firstOrFail(); // resolve() bilan bir xil tartib: nizo, keyin buyurtma
             $order = $dispute->order()->firstOrFail();
             if ($dispute->status === 'resolved') {
                 throw new OrderTransitionException('order.error.transition', $order->status, 'dispute.withdraw');

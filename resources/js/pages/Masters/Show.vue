@@ -7,6 +7,7 @@ import AppHeader from '@/components/AppHeader.vue';
 import Avatar from '@/components/ui/Avatar.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Chip from '@/components/ui/Chip.vue';
+import { askText } from '@/lib/confirm';
 import { money, moneyRange, type Locale } from '@/lib/format';
 import Icon from '@/components/ui/Icon.vue';
 import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
@@ -72,6 +73,12 @@ const sendReport = () =>
         },
     });
 const locale = computed(() => usePage().props.locale as Locale);
+// Haqorat, telefon raqami yoki begona foto: shikoyat moderatorga boradi (FUNC-17)
+const reportReview = async (id: number) => {
+    const note = await askText(trans('report.review_prompt'));
+    if (note !== null) router.post(`/ustalar/${props.master.id}/shikoyat`, { reason: 'other', review_id: id, note }, { preserveScroll: true });
+};
+const reviewError = computed(() => (usePage().props.errors as Record<string, string | undefined>).reason);
 const copied = ref(false);
 // Telefonda tizim ulashish oynasi, kompyuterda havolani nusxalash
 const share = async () => {
@@ -328,6 +335,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 <Chip :active="filters.photos" @click="filter(filters.stars, !filters.photos)">{{ trans('master.with_photo') }}</Chip>
             </div>
             <p v-if="!reviews.length" class="muted">{{ trans('master.no_reviews') }}</p>
+            <p v-if="reviewError && !reporting" class="text-[13px] text-danger" role="alert">{{ reviewError }}</p>
             <article v-for="r in reviews" :key="r.id" class="card flex flex-col gap-2 p-5">
                 <div class="flex flex-wrap items-center gap-2">
                     <Badge kind="rating" :rating="r.rating" />
@@ -345,6 +353,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                     <b class="text-[13px]">{{ trans('review.reply_by', { name: master.name }) }}</b>
                     <p class="mt-1 whitespace-pre-line text-[14px]">{{ r.reply }}</p>
                 </div>
+                <button v-if="$page.props.auth?.user" type="button" class="muted min-h-11 self-start text-[13px] underline" @click="reportReview(r.id)">{{ trans('report.review') }}</button>
             </article>
         </section>
 

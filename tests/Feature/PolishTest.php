@@ -2,6 +2,7 @@
 
 use App\Models\AuditLog;
 use App\Models\SmsCode;
+use App\Providers\AppServiceProvider;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Validator;
 
@@ -124,3 +125,13 @@ it('prunes sms codes older than a day', function () {
     $this->artisan('sms:prune')->assertSuccessful();
     expect(SmsCode::count())->toBe(1);
 });
+
+it('refuses to serve production with debug on or an insecure session cookie (SEC-12)', function (string $key, bool $value) {
+    config(['payments.sandbox' => false, 'services.sms.driver' => 'eskiz', 'app.debug' => false, 'session.secure' => true]);
+    app()->detectEnvironment(fn () => 'production');
+    (fn () => $this->isRunningInConsole = false)->call(app());
+    $boot = fn () => (new AppServiceProvider(app()))->boot();
+    expect($boot)->not->toThrow(RuntimeException::class);
+    config([$key => $value]);
+    expect($boot)->toThrow(RuntimeException::class);
+})->with([['app.debug', true], ['session.secure', false]]);

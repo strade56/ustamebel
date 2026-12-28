@@ -18,6 +18,7 @@ use Database\Seeders\RoleSeeder;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 beforeEach(function () {
     // MarketSeeder’siz: bu testlar so‘rov/taxmin sonini noldan sanaydi
@@ -243,6 +244,12 @@ describe('so‘rov yuborish', function () {
 
         $req = ServiceRequest::sole();
         expect($req->furniture_type_id)->toBe($type->id)->and($req->budget_low_tiyin)->toBeNull();
+    });
+
+    it('keeps the request and says so when its photos cannot be stored (ARCH-27)', function () {
+        Media::creating(fn () => throw new RuntimeException('disk full'));
+        $this->actingAs(User::firstWhere('phone', '998934562108'))->post('/sorov', requestPayload(['photos' => [UploadedFile::fake()->image('a.jpg')]]))
+            ->assertRedirect('/sorov/'.ServiceRequest::sole()->id.'/takliflar')->assertSessionHas('error');
     });
 
     it('validates date, slot, district and photos', function () {

@@ -16,7 +16,7 @@ class ReviewController extends Controller
     public function create(Request $request, Order $order): Response|RedirectResponse
     {
         abort_unless($order->buyer_id === $request->user()->id, 404);
-        if ($order->status !== 'closed' || Review::where('order_id', $order->id)->exists()) {
+        if ($order->status !== 'closed' || $order->review()->exists()) {
             return to_route('orders.show', $order);
         }
         $order->load('seller', 'request.furnitureType');

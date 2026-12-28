@@ -69,7 +69,7 @@ class ProfileController extends Controller
             'warrantyTerms' => $seller->warranty_terms,
             'social' => ['telegram' => $seller->telegram_username, 'instagram' => $seller->instagram_username],
             // Shikoyat qiluvchi shaxsi va izohi ustaga ko‘rsatilmaydi: faqat sabab, sana va holat
-            'reports' => $seller->reports()->latest('id')->limit(20)->get()->map(fn (SellerReport $r) => [
+            'reports' => $seller->reports()->whereNull('review_id')->latest('id')->limit(20)->get()->map(fn (SellerReport $r) => [
                 'id' => $r->id,
                 'reason' => $r->reason,
                 'date' => $r->created_at?->format('d.m.Y'),

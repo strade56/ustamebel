@@ -70,10 +70,14 @@ class Order extends Model
         return $this->belongsTo(Seller::class);
     }
 
-    /** @return HasOne<Review, $this> */
+    /**
+     * Yashirilgani ham: buyurtmaga ikkinchi sharh yozilmaydi.
+     *
+     * @return HasOne<Review, $this>
+     */
     public function review(): HasOne
     {
-        return $this->hasOne(Review::class);
+        return $this->hasOne(Review::class)->withoutGlobalScope('visible');
     }
 
     /** @return HasMany<Payment, $this> */

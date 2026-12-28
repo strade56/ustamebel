@@ -221,6 +221,7 @@ Route::middleware(['auth', 'role:moderator|admin', 'staff2fa'])->prefix('admin')
     Route::post('/ustalar/{seller}/tiklash', [AdminUserController::class, 'restore'])->middleware('throttle:30,1')->name('sellers.restore');
     Route::get('/shikoyatlar', [AdminReportController::class, 'index'])->name('reports');
     Route::post('/shikoyatlar/{report}/korildi', [AdminReportController::class, 'review'])->middleware('throttle:60,1')->name('reports.review');
+    Route::post('/shikoyatlar/{report}/sharh', [AdminReportController::class, 'toggleReview'])->middleware('throttle:60,1')->name('reports.toggle-review');
     Route::get('/murojaatlar', [AdminSupportController::class, 'index'])->name('support');
     Route::post('/murojaatlar/{ticket}', [AdminSupportController::class, 'reply'])->middleware('throttle:60,1')->name('support.reply');
     Route::post('/murojaatlar/{ticket}/anonim', [AdminSupportController::class, 'anonymize'])->middleware(['role:admin', 'throttle:10,1'])->name('support.anonymize');

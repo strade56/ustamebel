@@ -29,6 +29,7 @@ class NotifySellersOfRequest implements ShouldQueue
                 ->whereHas('serviceAreas', fn ($a) => $a->whereKey($request->district_id))
                 ->whereHas('furnitureTypes', fn ($t) => $t->whereKey($request->furniture_type_id)))
                 ->orWhere('id', $request->invited_seller_id))
+            ->whereNotIn('id', $request->offers()->select('seller_id')) // qayta ochilganda taklif berganlarga takror bormaydi
             ->where(fn ($q) => $q->whereHas('user', fn ($u) => $u->whereNotNull('telegram_chat_id'))->orWhere('id', $request->invited_seller_id))
             ->get();
 
