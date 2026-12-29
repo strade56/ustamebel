@@ -450,6 +450,8 @@
     "offers.work": "Работа",
     "offers.expand": "Открыть предложение :name",
     "offers.confirm_select": "Выбрать :name (:price)? Замер — :date. Остальные предложения будут отклонены.",
+    "offers.lowest": "Самая низкая",
+    "offers.fastest": "Самый быстрый",
     "offers.compare": "Подробное сравнение",
     "offers.criterion": "Критерий",
     "offers.material": "Материал",

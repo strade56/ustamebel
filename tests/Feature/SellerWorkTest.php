@@ -239,6 +239,20 @@ it('pays out automatically at 18:00 only to sellers with a card and enough balan
     expect(Payout::count())->toBe(1)->and(Payout::sole()->source)->toBe('auto')->and($this->ledger->balance(Ledger::sellerBalance($this->akmal->id)))->toBe(0);
 });
 
+it('goes on with the daily payouts when one seller breaks', function () {
+    [$broken, $fine] = Seller::where('status', 'verified')->orderBy('id')->take(2)->get()->all();
+    foreach ([$broken, $fine] as $s) {
+        $s->update(['payout_card_last4' => '4417']);
+        $this->ledger->transfer("test:{$s->id}", 'test', 'clearing:payme', Ledger::sellerBalance($s->id), Money::fromSom(100_000));
+    }
+    $this->ledger->freeze(Ledger::sellerBalance($broken->id));
+
+    $this->artisan('payouts:daily')->assertSuccessful();
+
+    expect(Payout::sole()->seller_id)->toBe($fine->id)->and($this->ledger->balance(Ledger::sellerBalance($fine->id)))->toBe(0)
+        ->and($this->ledger->balance(Ledger::sellerBalance($broken->id)))->toBe(Money::fromSom(100_000));
+});
+
 it('changes the plan and charges the lead wallet', function () {
     $seller = User::find($this->akmal->user_id);
     $this->ledger->transfer('test:topup', 'lead.topup', 'clearing:payme', Ledger::leadWallet($this->akmal->id), Money::fromSom(1_000_000));

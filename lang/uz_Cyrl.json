@@ -450,6 +450,8 @@
     "offers.work": "Иш",
     "offers.expand": ":name таклифини очиш",
     "offers.confirm_select": ":name (:price) танлансинми? Ўлчаш куни — :date. Қолган таклифлар рад этилади.",
+    "offers.lowest": "Энг арзон",
+    "offers.fastest": "Энг тез",
     "offers.compare": "Батафсил солиштириш",
     "offers.criterion": "Мезон",
     "offers.material": "Материал",

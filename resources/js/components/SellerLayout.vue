@@ -3,6 +3,7 @@
 import { usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
+import SkipLink from '@/components/SkipLink.vue';
 import BottomNav, { type NavItem } from '@/components/ui/BottomNav.vue';
 import SellerSidebar from '@/components/ui/SellerSidebar.vue';
 
@@ -21,6 +22,7 @@ const mobileItems = computed<NavItem[]>(() => [
 
 <template>
     <div class="min-h-dvh bg-sand" :class="bottomNav !== false && 'pb-[92px] lg:pb-0'">
+        <SkipLink />
         <div class="mx-auto box-border flex max-w-[1440px] flex-wrap gap-6 lg:p-6">
             <SellerSidebar v-if="seller" class="hidden lg:flex" :seller="seller" :counts="seller.counts" />
             <main class="flex min-w-0 flex-[999_1_600px] flex-col gap-5 max-lg:gap-0">

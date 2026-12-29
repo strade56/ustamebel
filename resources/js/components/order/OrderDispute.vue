@@ -61,8 +61,8 @@ const eventText = (e: OrderDispute['events'][number]) => {
         </div>
         <p class="text-sm leading-normal">{{ dispute.description }}</p>
         <div v-if="dispute.files.length" class="grid grid-cols-4 gap-1.5">
-            <a v-for="f in dispute.files" :key="f.url" :href="f.url" target="_blank" class="ph aspect-square overflow-hidden p-0">
-                <img v-if="!f.video" :src="f.url" alt="" class="size-full object-cover" loading="lazy" />
+            <a v-for="(f, i) in dispute.files" :key="f.url" :href="f.url" target="_blank" class="ph aspect-square overflow-hidden p-0">
+                <img v-if="!f.video" :src="f.url" :alt="trans('seller.orders.photo_n', { n: String(i + 1) })" class="size-full object-cover" loading="lazy" />
                 <span v-else class="p-1.5">{{ trans('dispute.video') }}</span>
             </a>
         </div>
@@ -103,8 +103,11 @@ const eventText = (e: OrderDispute['events'][number]) => {
     <form v-if="adding" class="card flex flex-col gap-3 p-[18px]" @submit.prevent="submit">
         <label class="lbl" for="ev-body">{{ trans('dispute.add_note') }}</label>
         <textarea id="ev-body" v-model="form.body" rows="3" class="inp h-auto py-3" />
-        <input type="file" multiple accept="image/*,video/mp4,video/quicktime" class="text-sm" :aria-label="trans('dispute.files')" @change="pickFiles" />
-        <p v-for="(msg, k) in form.errors" :key="k" class="text-[13px] text-danger">{{ msg }}</p>
+        <p v-if="form.errors.body" class="text-[13px] text-danger">{{ form.errors.body }}</p>
+        <div class="flex flex-col gap-2">
+            <input type="file" multiple accept="image/*,video/mp4,video/quicktime" class="text-sm" :aria-label="trans('dispute.files')" @change="pickFiles" />
+            <p v-for="[k, msg] in Object.entries(form.errors).filter(([k]) => k !== 'body')" :key="k" class="text-[13px] text-danger">{{ msg }}</p>
+        </div>
         <Button type="submit" block :loading="form.processing">{{ trans('dispute.send') }}</Button>
     </form>
 

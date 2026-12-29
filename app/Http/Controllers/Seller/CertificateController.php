@@ -43,6 +43,7 @@ class CertificateController extends Controller
     public function destroy(Request $request, SellerCertificate $certificate): RedirectResponse
     {
         abort_unless($certificate->seller_id === FeedController::seller($request)->id, 404);
+        AuditLog::record('seller.certificate_deleted', $certificate, ['meta' => ['title' => $certificate->title]]);
         $certificate->delete();
 
         return back();

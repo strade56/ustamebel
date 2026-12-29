@@ -207,7 +207,7 @@ const dow = (n: number) => trans(`date.dow_short.${n}`);
             </fieldset>
 
             <!-- Fotolar -->
-            <div class="card flex flex-col gap-2.5 p-3.5">
+            <div class="card flex flex-col gap-2.5 p-3.5" role="group" :aria-label="trans('request.photos')">
                 <span class="lbl">{{ trans('request.photos') }}</span>
                 <div class="grid grid-cols-4 gap-1.5">
                     <div v-for="(src, i) in previews" :key="src" class="relative aspect-square">

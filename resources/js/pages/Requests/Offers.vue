@@ -193,11 +193,11 @@ async function select(id: number) {
                         <tbody>
                             <tr>
                                 <th scope="row" class="sticky left-0 font-semibold text-ink-label">{{ trans('offer.price') }}</th>
-                                <td v-for="o in sorted" :key="o.id" class="font-bold" :class="o.price === minPrice && 'text-success'">{{ group(o.price) }}</td>
+                                <td v-for="o in sorted" :key="o.id" class="font-bold" :class="o.price === minPrice && 'text-success'">{{ group(o.price) }}<span v-if="o.price === minPrice" class="block text-xs">{{ trans('offers.lowest') }}</span></td>
                             </tr>
                             <tr>
                                 <th scope="row" class="sticky left-0 font-semibold text-ink-label">{{ trans('offer.duration') }}</th>
-                                <td v-for="o in sorted" :key="o.id" :class="o.days === minDays && 'font-bold text-success'">{{ trans('offer.days_n', { n: String(o.days) }) }}</td>
+                                <td v-for="o in sorted" :key="o.id" :class="o.days === minDays && 'font-bold text-success'">{{ trans('offer.days_n', { n: String(o.days) }) }}<span v-if="o.days === minDays" class="block text-xs">{{ trans('offers.fastest') }}</span></td>
                             </tr>
                             <tr>
                                 <th scope="row" class="sticky left-0 font-semibold text-ink-label">{{ trans('offers.material') }}</th>

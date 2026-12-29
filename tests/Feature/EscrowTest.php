@@ -562,6 +562,9 @@ describe('pages', function () {
 
         $this->actingAs($this->buyer)->get($url)->assertOk();
         $this->actingAs(User::firstWhere('phone', '998932104418'))->get($url)->assertNotFound();
+        expect(AuditLog::where('event', 'order.file_viewed')->count())->toBe(0);
+        $this->actingAs($mod = User::firstWhere('phone', '998901112233'))->get($url)->assertOk(); // xodim ochsa iz qoladi (SEC-18)
+        expect(AuditLog::where('event', 'order.file_viewed')->sole())->actor_id->toBe($mod->id)->meta->toBe(['order_id' => $this->order->id, 'media_id' => $media->id]);
     });
 });
 

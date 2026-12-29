@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import Avatar from './Avatar.vue';
@@ -21,8 +21,13 @@ const items = computed<NavItem[]>(() => [
     { href: '/admin/sertifikatlar', label: trans('admin.nav.certificates'), icon: 'file', badge: props.counts?.certificates, badgeTone: 'accent' },
     { href: '/admin/qaytarishlar', label: trans('admin.nav.refunds'), icon: 'wallet', badge: props.counts?.refunds, badgeTone: 'danger' },
     { href: '/admin/yechishlar', label: trans('admin.nav.payouts'), icon: 'wallet', badge: props.counts?.payouts, badgeTone: 'danger' },
-    { href: '/admin/moliya', label: trans('admin.nav.finance'), icon: 'chart' },
-    { href: '/admin/sozlamalar', label: trans('admin.nav.settings'), icon: 'gear' },
+    // Moliya va sozlamalar faqat adminda (SEC-01)
+    ...(usePage().props.auth.user?.roles.includes('admin')
+        ? [
+              { href: '/admin/moliya', label: trans('admin.nav.finance'), icon: 'chart' as const },
+              { href: '/admin/sozlamalar', label: trans('admin.nav.settings'), icon: 'gear' as const },
+          ]
+        : []),
 ]);
 </script>
 

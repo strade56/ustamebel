@@ -5,7 +5,7 @@ const M = {
   buyer: { '/admin/moliya': 403, '/usta/moliya': 403, '/olchovchi': 403, '/usta/sorovlar': 403 },
   seller: { '/admin/moliya': 403, '/usta/moliya': 200, '/usta/hisobotlar/eksport.csv': 200, '/olchovchi': 403 },
   measurer: { '/admin/moliya': 403, '/usta/moliya': 403, '/olchovchi': 200 },
-  moderator: { '/admin/moliya': 200, '/admin/nizolar': 200, '/usta/moliya': 403, '/olchovchi': 403 },
+  moderator: { '/admin/moliya': 403, '/admin/nizolar': 200, '/usta/moliya': 403, '/olchovchi': 403 },
   admin: { '/admin/moliya': 200, '/admin/qaytarishlar': 200, '/usta/moliya': 403 },
 };
 for (const [role, urls] of Object.entries(M)) for (const [u, code] of Object.entries(urls))

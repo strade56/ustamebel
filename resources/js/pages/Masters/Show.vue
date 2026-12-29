@@ -345,7 +345,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                 </div>
                 <p v-if="r.body">{{ r.body }}</p>
                 <div v-if="r.photos.length" class="flex flex-wrap gap-2">
-                    <a v-for="u in r.photos" :key="u" :href="u" target="_blank" rel="noopener"><img :src="u" alt="" loading="lazy" class="size-24 rounded-[10px] object-cover" /></a>
+                    <a v-for="(u, i) in r.photos" :key="u" :href="u" target="_blank" rel="noopener"><img :src="u" :alt="trans('seller.orders.photo_n', { n: String(i + 1) })" loading="lazy" class="size-24 rounded-[10px] object-cover" /></a>
                 </div>
                 <div v-if="r.tags.length" class="flex flex-wrap gap-1.5">
                     <Badge v-for="t in r.tags" :key="t" kind="wood">{{ trans(`review.tag.${t}`) }}</Badge>
@@ -395,12 +395,12 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
                     <select v-model="report.reason" class="inp">
                         <option v-for="r in REASONS" :key="r" :value="r">{{ trans(`report.reason.${r}`) }}</option>
                     </select>
+                    <span v-if="report.errors.reason" class="text-[13px] text-danger">{{ report.errors.reason }}</span>
                 </label>
                 <label class="flex flex-col gap-2">
                     <span class="lbl">{{ trans('report.note') }}</span>
                     <textarea v-model="report.note" rows="3" maxlength="1000" class="inp h-auto py-3" />
                 </label>
-                <p v-if="report.errors.reason" class="text-[13px] text-danger">{{ report.errors.reason }}</p>
                 <div class="flex gap-2">
                     <button type="submit" class="btn btn-p h-11" :disabled="report.processing">{{ trans('report.submit') }}</button>
                     <button type="button" class="btn btn-s h-11" @click="reporting = false">{{ trans('report.cancel') }}</button>

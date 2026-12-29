@@ -17,6 +17,7 @@ class PhoneLogin
     public function login(Request $request, string $phone, string $code): User
     {
         if (! $this->codes->verify($phone, $code)) {
+            AuditLog::record('auth.code_failed', User::firstWhere('phone', $phone), ['meta' => ['phone_last4' => substr($phone, -4)]]);
             throw ValidationException::withMessages(['code' => __('auth.code_invalid')]);
         }
 

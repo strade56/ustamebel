@@ -3,6 +3,7 @@
 import { usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
+import SkipLink from '@/components/SkipLink.vue';
 import AdminSidebar from '@/components/ui/AdminSidebar.vue';
 import Icon from '@/components/ui/Icon.vue';
 import LangSwitch from '@/components/ui/LangSwitch.vue';
@@ -17,6 +18,7 @@ const role = computed(() => user.value?.roles.includes('admin') ? trans('admin.r
 
 <template>
     <div class="min-h-dvh bg-sand">
+        <SkipLink />
         <div class="mx-auto box-border flex max-w-[1440px] flex-wrap gap-6 p-4 lg:p-6">
             <div class="flex w-full items-center justify-between gap-3 lg:hidden">
                 <button type="button" class="btn btn-s h-11" aria-controls="admin-menu" :aria-expanded="open" @click="open = !open">

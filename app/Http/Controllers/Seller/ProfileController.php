@@ -286,6 +286,7 @@ class ProfileController extends Controller
     public function portfolioDestroy(Request $request, PortfolioItem $item): RedirectResponse
     {
         abort_unless($item->seller_id === FeedController::seller($request)->id, 404);
+        AuditLog::record('seller.portfolio_deleted', $item, ['meta' => ['caption' => $item->caption]]);
         $item->delete(); // medialibrary faylni ham o‘chiradi
 
         return back();

@@ -47,10 +47,11 @@ class SettingsController extends Controller
             Setting::put('escrow_split_bps', $bps);
             Setting::put('dispute_second_approval_tiyin', (int) $data['second_approval'] * 100);
             Setting::put('lead_price_matrix', array_map(fn ($r) => ['max_budget' => $r['max_budget'] ?? null, 'price' => (int) $r['price']], array_values($data['leads'])));
+            $before = Plan::pluck('commission_bps', 'id');
             foreach ($data['plans'] as $p) {
                 Plan::whereKey($p['id'])->update(['commission_bps' => (int) round($p['commission'] * 100)]);
             }
-            AuditLog::record('settings.plans_updated', null, ['actor_id' => request()->user()?->id]);
+            AuditLog::record('settings.plans_updated', null, ['meta' => ['from' => $before, 'to' => Plan::pluck('commission_bps', 'id')]]);
         });
 
         return back()->with('status', __('admin.settings.saved'));

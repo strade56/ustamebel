@@ -69,6 +69,8 @@ it('rejects a wrong code and locks after 5 attempts', function () {
     // 6-urinishda to‘g‘ri kod ham qabul qilinmaydi
     $this->post('/kirish/tasdiq', ['phone' => '998901234567', 'code' => $good])->assertSessionHasErrors('code');
     $this->assertGuest();
+    $failed = AuditLog::where('event', 'auth.code_failed')->get();
+    expect($failed)->toHaveCount(6)->and($failed[0]->meta)->toBe(['phone_last4' => '4567']);
 });
 
 it('rejects an expired code', function () {

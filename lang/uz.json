@@ -450,6 +450,8 @@
     "offers.work": "Ish",
     "offers.expand": ":name taklifini ochish",
     "offers.confirm_select": ":name (:price) tanlansinmi? O‘lchash kuni — :date. Qolgan takliflar rad etiladi.",
+    "offers.lowest": "Eng arzon",
+    "offers.fastest": "Eng tez",
     "offers.compare": "Batafsil solishtirish",
     "offers.criterion": "Mezon",
     "offers.material": "Material",

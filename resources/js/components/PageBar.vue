@@ -4,7 +4,9 @@ import { trans } from 'laravel-vue-i18n';
 import Icon from './ui/Icon.vue';
 
 defineProps<{ title: string; subtitle?: string; back?: string }>();
-const goBack = (href?: string) => (history.length > 1 ? history.back() : (location.href = href ?? '/'));
+// canGoBack faqat shu sayt sahifalarini hisoblaydi: boshqa saytdan kelgan odam unga qaytib ketmaydi. Eski brauzerda history.length
+const canGoBack = () => (window as { navigation?: { canGoBack: boolean } }).navigation?.canGoBack ?? history.length > 1;
+const goBack = (href?: string) => (canGoBack() ? history.back() : (location.href = href ?? '/'));
 </script>
 
 <template>

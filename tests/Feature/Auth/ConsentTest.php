@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AuditLog;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 
@@ -11,7 +12,8 @@ it('asks for consent until given, stores time and version, and asks again when t
     $this->post('/rozilik')->assertRedirect();
 
     $u->refresh();
-    expect($u->consent_at)->not->toBeNull()->and($u->consent_version)->toBe(User::CONSENT_VERSION);
+    expect($u->consent_at)->not->toBeNull()->and($u->consent_version)->toBe(User::CONSENT_VERSION)
+        ->and(AuditLog::where('event', 'user.consented')->sole()->meta)->toBe(['version' => User::CONSENT_VERSION]);
     $this->get('/hisob')->assertInertia(fn ($p) => $p->where('needsConsent', false));
 
     $u->forceFill(['consent_version' => 'eski'])->save();

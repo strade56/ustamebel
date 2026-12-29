@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,7 @@ class ConsentController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->user()->forceFill(['consent_at' => now(), 'consent_version' => User::CONSENT_VERSION])->save();
+        AuditLog::record('user.consented', $request->user(), ['meta' => ['version' => User::CONSENT_VERSION]]);
 
         return back();
     }

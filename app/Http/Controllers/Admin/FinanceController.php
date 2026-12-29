@@ -25,6 +25,7 @@ class FinanceController extends Controller
     public function export(Request $request, AdminFinance $page): StreamedResponse
     {
         $data = $page->export((string) $request->query('davr', 'month'));
+        AuditLog::record('finance.exported', null, ['meta' => ['period' => $data['period']]]);
         $name = 'UstaMebel_moliya_'.$data['period'].'_'.now()->format('Y-m-d').'.xlsx';
 
         return response()->streamDownload(function () use ($data) {

@@ -331,7 +331,7 @@ describe('seller pages', function () {
         $foreign = Seller::firstWhere('brand_name', 'Sardor Wood')->portfolio()->create([]);
         $this->delete("/usta/portfolio/{$foreign->id}")->assertNotFound();
         $this->delete("/usta/portfolio/{$item->id}")->assertRedirect();
-        expect($item->fresh())->toBeNull();
+        expect($item->fresh())->toBeNull()->and(AuditLog::where('event', 'seller.portfolio_deleted')->sole()->meta)->toBe(['caption' => 'Oshxona']);
     });
 });
 
@@ -775,6 +775,24 @@ it('anonymizes a user on request but refuses while an order is open', function (
     Payout::create(['seller_id' => $this->akmal->id, 'amount_tiyin' => 100, 'card_last4' => '4417', 'source' => 'manual', 'status' => 'requested']);
     $this->artisan('user:anonymize', ['phone' => $this->akmal->user->phone])->assertFailed(); // ochiq yechish bor
     $this->artisan('user:anonymize', ['phone' => '998901112233'])->assertFailed(); // xodim
+});
+
+it('keeps the plan when a renewal breaks for another reason, and still renews the rest', function () {
+    $svc = app(SubscriptionService::class);
+    $subs = Seller::where('status', 'verified')->orderBy('id')->take(2)->get()->map(function (Seller $s) use ($svc) {
+        $this->ledger->transfer("topup-{$s->id}", 'lead.topup', 'clearing:payme', Ledger::leadWallet($s->id), Money::fromSom(600_000));
+        $svc->change($s, Plan::firstWhere('code', 'standard'));
+
+        return tap($s->fresh()->subscription)->update(['ends_at' => now()->subMinute()]);
+    });
+    $this->ledger->freeze(Ledger::leadWallet($subs[0]->seller_id));
+
+    expect($svc->renewDue())->toBe(1)
+        ->and($subs[0]->refresh()->status)->toBe('active')->and($subs[0]->ends_at->isPast())->toBeTrue()
+        ->and($subs[1]->refresh()->ends_at->isFuture())->toBeTrue();
+
+    $this->ledger->unfreeze(Ledger::leadWallet($subs[0]->seller_id));
+    expect($svc->renewDue())->toBe(1);
 });
 
 it('renews an expired paid plan from the lead wallet, or drops to free when funds are short (FUNC-18)', function () {

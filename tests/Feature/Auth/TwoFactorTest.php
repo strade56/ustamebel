@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Orders\OrderService;
+use App\Models\AuditLog;
 use App\Models\Offer;
 use App\Models\User;
 use App\Support\Totp;
@@ -53,7 +54,8 @@ it('refuses a missing, wrong or expired setup code', function () {
     $try($setup === '00000000' ? '11111111' : '00000000');
     $this->travel(4)->days();
     $try($setup);
-    expect($this->mod->refresh()->totp_confirmed_at)->toBeNull();
+    expect($this->mod->refresh()->totp_confirmed_at)->toBeNull()
+        ->and(AuditLog::where('event', 'auth.2fa_failed')->where('actor_id', $this->mod->id)->count())->toBe(2); // bo‘sh kod urinish emas
 });
 
 it('resets 2FA from the console', function () {

@@ -179,7 +179,7 @@ async function removePhoto(id: number) {
                         <div v-for="d in documents" :key="d.type" class="h-1.5 flex-1 rounded-[3px]" :class="d.status === 'approved' ? 'bg-accent' : 'bg-warning-bar'" />
                     </div>
                     <p v-if="profile.reviewNote" class="mt-3 rounded-btn bg-danger-bg px-3.5 py-3 text-[13.5px] text-danger"><b>{{ trans('verify.note') }}:</b> {{ profile.reviewNote }}</p>
-                    <div v-for="d in documents" :key="d.type" class="flex items-center gap-3.5 border-b border-line-soft py-3.5">
+                    <div v-for="d in documents" :key="d.type" role="group" :aria-label="trans(`profile.doc.${d.type}`)" class="flex items-center gap-3.5 border-b border-line-soft py-3.5">
                         <span class="flex size-10 flex-none items-center justify-center rounded-[10px] bg-sand-200 text-walnut"><Icon :name="DOC_ICON[d.type] ?? 'file'" /></span>
                         <div class="min-w-0 flex-1">
                             <b class="text-[14.5px]">{{ trans(`profile.doc.${d.type}`) }}</b>
@@ -215,14 +215,15 @@ async function removePhoto(id: number) {
                         </div>
                     </template>
                     <form v-else class="flex flex-col gap-3" @submit.prevent="saveAreas">
-                        <div class="flex flex-wrap gap-2">
+                        <div class="flex flex-wrap gap-2" role="group" :aria-label="trans('profile.areas')">
                             <Chip v-for="d in allDistricts" :key="d.id" :active="areas.district_ids.includes(d.id)" @click="areas.district_ids = toggle(areas.district_ids, d.id)">{{ d.name }}</Chip>
+                            <span v-if="areas.errors.district_ids" class="w-full text-[12.5px] text-danger">{{ areas.errors.district_ids }}</span>
                         </div>
                         <span class="lbl border-t border-line-soft pt-3.5">{{ trans('profile.types') }}</span>
-                        <div class="flex flex-wrap gap-2">
+                        <div class="flex flex-wrap gap-2" role="group" :aria-label="trans('profile.types')">
                             <Chip v-for="t in allTypes" :key="t.id" :active="areas.furniture_type_ids.includes(t.id)" @click="areas.furniture_type_ids = toggle(areas.furniture_type_ids, t.id)">{{ t.name }}</Chip>
+                            <span v-if="areas.errors.furniture_type_ids" class="w-full text-[12.5px] text-danger">{{ areas.errors.furniture_type_ids }}</span>
                         </div>
-                        <span v-if="areas.errors.district_ids || areas.errors.furniture_type_ids" class="text-[12.5px] text-danger">{{ areas.errors.district_ids ?? areas.errors.furniture_type_ids }}</span>
                         <div class="flex gap-2">
                             <Button type="submit" size="sm" :loading="areas.processing">{{ trans('action.save') }}</Button>
                             <Button variant="ghost" size="sm" @click="editingAreas = false">{{ trans('action.cancel') }}</Button>

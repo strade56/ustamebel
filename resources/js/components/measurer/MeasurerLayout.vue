@@ -3,6 +3,7 @@
 import { Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import SkipLink from '@/components/SkipLink.vue';
 import BottomNav, { type NavItem } from '@/components/ui/BottomNav.vue';
 import Icon from '@/components/ui/Icon.vue';
 import { flush, httpSender, idbStore } from '@/lib/offline-queue';
@@ -55,6 +56,7 @@ onBeforeUnmount(() => {
         <meta name="theme-color" content="#1F5D4C" />
     </Head>
     <div class="min-h-dvh bg-sand-300">
+        <SkipLink />
         <main class="mx-auto min-h-dvh max-w-[480px] bg-sand" :class="nav !== false && 'pb-[92px]'">
             <p v-if="!online" role="status" class="flex items-center gap-2 bg-warning-bg px-4 py-2.5 text-[13px] font-semibold text-warning"><Icon name="offline" :size="16" />{{ trans('measurer.offline') }}</p>
             <p v-if="pending" role="status" class="bg-accent-50 px-4 py-2.5 text-[13px] font-semibold text-accent-ink">{{ trans('measurer.queue_pending', { n: String(pending) }) }}</p>

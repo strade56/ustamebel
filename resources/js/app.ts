@@ -33,7 +33,7 @@ createInertiaApp({
 
         // Til almashtirilganda (POST /til/{locale} -> back; bir xil URL bo‘lgani uchun navigate emas, success) tarjimalarni va <html lang> ni yangilash
         watchErrors();
-        // Skip-link nishoni va xatoda birinchi noto‘g‘ri maydonga fokus (UX-10, UX-23)
+        // Skip-link nishoni va xatoda birinchi noto‘g‘ri maydonga yoki guruhga fokus (UX-10, UX-23)
         // Buyurtma sahifasida mobil va desktop uchun alohida <main> bor: ko‘rinayotgani belgilanadi
         const markMain = () => {
             const all = [...document.querySelectorAll('main')];
@@ -43,7 +43,7 @@ createInertiaApp({
         markMain();
         window.addEventListener('resize', markMain);
         router.on('navigate', () => queueMicrotask(markMain));
-        router.on('error', () => setTimeout(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 50));
+        router.on('error', () => setTimeout(() => document.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid]')?.focus(), 50));
         // Tarmoq uzilsa yoki server Inertia bo‘lmagan javob bersa (masalan, 502) so‘rov jim tugamasin (UX-26)
         router.on('networkError', () => {
             notice.value = 'error.network';

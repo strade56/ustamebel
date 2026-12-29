@@ -9,6 +9,7 @@ use App\Domain\Orders\OrderStateMachine;
 use App\Domain\Orders\OrderTransitionException;
 use App\Domain\Sellers\SellerNotifier;
 use App\Http\Presenters\OrderPage;
+use App\Models\AuditLog;
 use App\Models\DisputeEvent;
 use App\Models\MeasurementReport;
 use App\Models\Message;
@@ -150,6 +151,10 @@ class OrderController extends Controller
             default => false,
         };
         abort_unless($belongs, 404);
+        // Taraf bo‘lmagan xodim mijoz faylini ochdi: iz qoladi (SEC-18)
+        if (app(OrderStateMachine::class)->roles($order, $request->user()) === ['moderator']) {
+            AuditLog::record('order.file_viewed', $owner, ['meta' => ['order_id' => $order->id, 'media_id' => $media->id]]);
+        }
 
         return $media->toInlineResponse($request);
     }

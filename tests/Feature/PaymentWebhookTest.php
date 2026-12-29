@@ -358,6 +358,13 @@ describe('payments:reconcile', function () {
         expect(app(Ledger::class)->balance(Ledger::escrow($this->order->id)) - $before)->toBe($p->amount_tiyin);
     });
 
+    it('flags a paid payment that never reached the ledger', function () {
+        $p = startPayment('payme');
+        $this->artisan('payments:reconcile')->assertSuccessful();
+        $p->update(['status' => 'paid']);
+        $this->artisan('payments:reconcile')->assertFailed();
+    });
+
     it('flags money left in the escrow of a finished order (ARCH-26)', function () {
         $this->artisan('payments:reconcile')->assertSuccessful();
         $id = Order::where('status', 'closed')->value('id') ?? $this->order->id;

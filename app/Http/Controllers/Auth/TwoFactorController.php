@@ -43,6 +43,7 @@ class TwoFactorController extends Controller
         $setup = $user->totp_confirmed_at === null;
         $request->validate(['code' => ['required', 'digits:6'], 'setup_code' => [$setup ? 'required' : 'nullable', 'string', 'max:20']]);
         if ($setup && ! ($user->totp_setup_code && $user->totp_setup_expires_at && now()->lt($user->totp_setup_expires_at) && Hash::check(trim($request->string('setup_code')->toString()), $user->totp_setup_code))) {
+            AuditLog::record('auth.2fa_failed', $user, ['meta' => ['field' => 'setup_code']]);
             throw ValidationException::withMessages(['setup_code' => __('twofa.setup_code_invalid')]);
         }
         $secret = $setup ? (string) $request->session()->get('totp_pending') : (string) $user->totp_secret;
@@ -53,6 +54,7 @@ class TwoFactorController extends Controller
             ->when($setup, fn ($q) => $q->whereNull('totp_confirmed_at'))
             ->update(['totp_last_step' => $step]) === 1;
         if (! $fresh) {
+            AuditLog::record('auth.2fa_failed', $user, ['meta' => ['field' => 'code']]);
             throw ValidationException::withMessages(['code' => __('auth.code_invalid')]);
         }
 

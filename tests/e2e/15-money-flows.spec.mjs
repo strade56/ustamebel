@@ -18,7 +18,7 @@ test.beforeAll(async ({ browser }) => {
   await p.locator('dialog[open]').getByRole('button', { name: 'Roziman' }).click(); await p.locator('dialog[open]').waitFor({ state: 'hidden' });
   buyerState = await c.storageState(); await c.close();
   // toza seed bazasida xodim/usta hali rozilik bermagan: oyna tugmalarni to‘sadi
-  for (const r of ['seller', 'measurer', 'moderator']) {
+  for (const r of ['seller', 'measurer', 'moderator', 'admin']) {
     const x = await browser.newContext({ storageState: state(r) }), q = await x.newPage(); await q.goto('/hisob'); await q.waitForTimeout(1000);
     const d = q.locator('dialog[open]'); if (await d.count()) { await d.getByRole('button', { name: 'Roziman' }).click(); await d.waitFor({ state: 'hidden' }); }
     await x.close();
@@ -27,7 +27,7 @@ test.beforeAll(async ({ browser }) => {
 test.beforeEach(async ({ browser }) => {
   P = { buyer: await (await browser.newContext({ storageState: buyerState, viewport: { width: 1366, height: 1500 } })).newPage() };
   P.buyer.setDefaultTimeout(30_000);
-  for (const r of ['seller', 'measurer', 'moderator']) {
+  for (const r of ['seller', 'measurer', 'moderator', 'admin']) {
     P[r] = await (await browser.newContext({ storageState: state(r), viewport: { width: 1366, height: 1500 } })).newPage();
     P[r].setDefaultTimeout(30_000);
   }
@@ -49,7 +49,7 @@ async function act(p, btn, yes = false) {
 }
 const money = async () => {
   const s = props(await (await P.seller.request.get('/usta/moliya')).text());
-  const m = props(await (await P.moderator.request.get('/admin/moliya?davr=year')).text());
+  const m = props(await (await P.admin.request.get('/admin/moliya?davr=year')).text());
   return { balance: s.balance, commission: m.revenue.commission, escrow: m.escrow.balance };
 };
 const diff = (a, b) => ({ balance: b.balance - a.balance, commission: b.commission - a.commission, escrow: b.escrow - a.escrow });

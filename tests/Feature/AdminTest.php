@@ -54,6 +54,9 @@ it('keeps admin pages for moderators only', function () {
     $this->actingAs($this->buyer)->get('/admin/nizolar')->assertForbidden();
     $this->actingAs($this->mod)->get('/admin/tekshirish')->assertOk()->assertInertia(fn ($p) => $p->component('Admin/Verification')->where('counts.pending', 3));
     $this->actingAs(User::firstWhere('phone', '998901112200'))->get('/admin/moliya')->assertOk();
+    foreach (['', '/eksport.xlsx'] as $path) { // platforma daromadi faqat adminda (SEC-01)
+        $this->actingAs($this->mod)->get("/admin/moliya$path")->assertForbidden();
+    }
 });
 
 it('approves, asks for info and rejects sellers with an audit trail', function () {
@@ -182,10 +185,11 @@ it('reports platform revenue from the ledger and exports xlsx', function () {
     $fee = app(Ledger::class)->balance(Ledger::COMMISSION);
     expect($fee)->toBeGreaterThan(0);
 
-    $this->actingAs($this->mod)->get('/admin/moliya?davr=year')->assertInertia(fn ($p) => $p->component('Admin/Finance')->where('revenue.commission', $fee)->where('total', $fee + $p->toArray()['props']['revenue']['subscriptions'] + $p->toArray()['props']['revenue']['leads']));
+    $this->actingAs(User::firstWhere('phone', '998901112200'))->get('/admin/moliya?davr=year')->assertInertia(fn ($p) => $p->component('Admin/Finance')->where('revenue.commission', $fee)->where('total', $fee + $p->toArray()['props']['revenue']['subscriptions'] + $p->toArray()['props']['revenue']['leads']));
     $year = app(AdminFinance::class)->build('year');
     expect($year['months'][5]['amount'])->toBe($year['total']); // oylik grafik ledger yig‘indisi (ARCH-14)
-    $res = $this->actingAs($this->mod)->get('/admin/moliya/eksport.xlsx?davr=year')->assertOk();
+    $res = $this->get('/admin/moliya/eksport.xlsx?davr=year')->assertOk();
+    expect(AuditLog::where('event', 'finance.exported')->sole()->meta)->toBe(['period' => 'year']);
     expect($res->headers->get('Content-Disposition'))->toContain('.xlsx');
 });
 
@@ -217,7 +221,7 @@ it('counts the request funnel and KPIs for the chosen period and the one before 
         ->and($page->kpi($to, $to->copy()->addMonth()))->toBe(['closed' => 0, 'turnover' => 0, 'avgOrder' => null, 'firstOfferHours' => null, 'cancelledPct' => null, 'disputedPct' => null]);
 
     $this->travelTo('2027-06-25');
-    $this->actingAs($this->mod)->get('/admin/moliya?davr=month')->assertInertia(fn ($p) => $p->where('funnel.closed', 2)->where('kpi.now.turnover', 400_01)->has('kpi.prev'));
+    $this->actingAs(User::firstWhere('phone', '998901112200'))->get('/admin/moliya?davr=month')->assertInertia(fn ($p) => $p->where('funnel.closed', 2)->where('kpi.now.turnover', 400_01)->has('kpi.prev'));
 });
 
 it('exports exact sums with tiyin to xlsx, without rounding', function () {
@@ -227,7 +231,7 @@ it('exports exact sums with tiyin to xlsx, without rounding', function () {
         'funnel' => ['requests' => 7], 'kpi' => ['now' => ['turnover' => 1_234_567], 'prev' => ['turnover' => null]],
     ]));
     $file = tempnam(sys_get_temp_dir(), 'fin');
-    file_put_contents($file, $this->actingAs($this->mod)->get('/admin/moliya/eksport.xlsx?davr=year')->assertOk()->streamedContent());
+    file_put_contents($file, $this->actingAs(User::firstWhere('phone', '998901112200'))->get('/admin/moliya/eksport.xlsx?davr=year')->assertOk()->streamedContent());
     $reader = new Reader;
     $reader->open($file);
     $values = [];
@@ -276,6 +280,7 @@ it('exports the ledger journal with balances for a date range, admins only', fun
 it('validates settings and keeps the escrow split at 100%; moderator cannot change them', function () {
     $admin = User::firstWhere('phone', '998901112200');
     $plan = Plan::first();
+    $old = $plan->commission_bps;
     $payload = ['second_approval' => 7_000_000, 'split' => [30, 50, 20], 'plans' => [['id' => $plan->id, 'commission' => 6.5]], 'leads' => [['max_budget' => 7000000, 'price' => 21000], ['max_budget' => null, 'price' => 46000]]];
     $this->actingAs($this->mod)->get('/admin/sozlamalar')->assertForbidden();
     $this->actingAs($this->mod)->post('/admin/sozlamalar', $payload)->assertForbidden();
@@ -283,6 +288,8 @@ it('validates settings and keeps the escrow split at 100%; moderator cannot chan
     // Nol ulush yoki nol lid narxi ledgerda xato beradi — saqlashda to‘xtatiladi
     $this->actingAs($admin)->post('/admin/sozlamalar', [...$payload, 'split' => [100, 0, 0], 'leads' => [['max_budget' => null, 'price' => 0]]])->assertSessionHasErrors(['split.1', 'split.2', 'leads.0.price']);
     $this->actingAs($admin)->post('/admin/sozlamalar', $payload)->assertSessionHasNoErrors();
+    $plans = AuditLog::where('event', 'settings.plans_updated')->sole();
+    expect($plans->actor_id)->toBe($admin->id)->and($plans->meta['from'][$plan->id])->toBe($old)->and($plans->meta['to'][$plan->id])->toBe(650);
     $log = AuditLog::where('event', 'setting.updated')->where('meta->key', 'lead_price_matrix')->latest('id')->first();
     expect($log->meta['to'][0]['price'])->toBe(21000)->and($log->meta)->toHaveKey('from')
         ->and($plan->fresh()->commission_bps)->toBe(650)->and(Setting::get('escrow_split_bps'))->toBe([3000, 5000, 2000])
@@ -394,7 +401,7 @@ it('publishes a seller certificate only after moderator approval', function () {
     $this->get("/ustalar/{$other->id}/sertifikat/{$cert->id}")->assertNotFound();
 
     $this->actingAs($owner)->delete("/usta/sertifikatlar/{$cert->id}")->assertRedirect();
-    expect(SellerCertificate::count())->toBe(0);
+    expect(SellerCertificate::count())->toBe(0)->and(AuditLog::where('event', 'seller.certificate_deleted')->sole()->subject_id)->toBe($cert->id);
 });
 
 it('filters the masters list to those with an approved certificate', function () {
