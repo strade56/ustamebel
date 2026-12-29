@@ -17,7 +17,7 @@ class DisputeEvent extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('files')->useDisk('local');
+        $this->addMediaCollection('files')->useDisk(config('filesystems.media_private'));
     }
 
     /** @return BelongsTo<User, $this> */

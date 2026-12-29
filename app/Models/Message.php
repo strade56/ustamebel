@@ -17,7 +17,7 @@ class Message extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('photo')->useDisk('local')->singleFile();
+        $this->addMediaCollection('photo')->useDisk(config('filesystems.media_private'))->singleFile();
     }
 
     /** @return BelongsTo<Order, $this> */

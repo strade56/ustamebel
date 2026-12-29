@@ -7,6 +7,7 @@ import PageBar from '@/components/PageBar.vue';
 import Icon from '@/components/ui/Icon.vue';
 import OtpInput from '@/components/ui/OtpInput.vue';
 import PhoneInput from '@/components/ui/PhoneInput.vue';
+import Input from '@/components/ui/Input.vue';
 import Select from '@/components/ui/Select.vue';
 import { useCountdown } from '@/lib/countdown';
 import { useDraft } from '@/lib/draft';
@@ -155,21 +156,11 @@ const dow = (n: number) => trans(`date.dow_short.${n}`);
                 </div>
                 <div class="flex flex-col gap-2.5 p-3.5">
                     <p v-if="locateError" class="text-[13px] text-warning" role="status">{{ locateError }}</p>
-                    <label class="flex flex-col gap-1.5">
-                        <span class="lbl">{{ trans('request.address') }}</span>
-                        <input v-model="form.address" class="inp" autocomplete="street-address" :placeholder="trans('request.address_ph')" :aria-invalid="!!form.errors.address || undefined" />
-                        <span v-if="form.errors.address" class="text-[13px] text-danger">{{ form.errors.address }}</span>
-                    </label>
+                    <Input v-model="form.address" :label="trans('request.address')" autocomplete="street-address" :placeholder="trans('request.address_ph')" :error="form.errors.address" />
                     <Select v-model="form.district_id" :label="trans('request.district')" :options="districts" :error="form.errors.district_id" />
                     <div class="grid grid-cols-2 gap-2.5">
-                        <label class="flex flex-col gap-1.5">
-                            <span class="lbl">{{ trans('request.apartment') }}</span>
-                            <input v-model="form.apartment" class="inp" maxlength="20" />
-                        </label>
-                        <label class="flex flex-col gap-1.5">
-                            <span class="lbl">{{ trans('request.floor') }}</span>
-                            <input v-model="form.floor" class="inp" maxlength="40" :placeholder="trans('request.floor_ph')" />
-                        </label>
+                        <Input v-model="form.apartment" :label="trans('request.apartment')" maxlength="20" :error="form.errors.apartment" />
+                        <Input v-model="form.floor" :label="trans('request.floor')" maxlength="40" :placeholder="trans('request.floor_ph')" :error="form.errors.floor" />
                     </div>
                 </div>
             </div>

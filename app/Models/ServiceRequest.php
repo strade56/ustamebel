@@ -49,7 +49,7 @@ class ServiceRequest extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         // Xonadon ichi fotolari — ommaviy emas
-        $this->addMediaCollection('photos')->useDisk('local');
+        $this->addMediaCollection('photos')->useDisk(config('filesystems.media_private'));
     }
 
     /** @return HasMany<Offer, $this> */

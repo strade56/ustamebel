@@ -18,7 +18,7 @@ class WarrantyClaim extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('photos')->useDisk('local');
+        $this->addMediaCollection('photos')->useDisk(config('filesystems.media_private'));
     }
 
     /** Xaridor moderatorga murojaat qila oladi: usta javobi qoniqtirmadi yoki muddatida javob yo‘q. */

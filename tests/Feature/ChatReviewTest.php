@@ -160,6 +160,27 @@ it('renders share tags for a master on the server (UX-121)', function () {
     $this->get('/ustalar')->assertDontSee('og:title', false);
 });
 
+it('gives search engines a canonical url, a description and structured data (COMP-03)', function () {
+    $this->seller->forceFill(['brand_name' => '</script><b>"x"', 'rating_avg' => 4.9, 'rating_count' => 7])->save();
+    $url = route('masters.show', $this->seller);
+    $html = $this->get($url.'?baho=5')->assertSee('<link rel="canonical" href="'.$url.'">', false)->getContent();
+    preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $html, $m);
+    expect(json_decode($m[1], true))->toMatchArray(['name' => '</script><b>"x"', 'url' => $url, 'aggregateRating' => ['@type' => 'AggregateRating', 'ratingValue' => 4.9, 'reviewCount' => 7]]);
+
+    foreach (['/' => 'home.hero_text_lead', '/ustalar' => 'masters.meta', '/kalkulyator' => 'calc.lead'] as $path => $key) {
+        $this->get($path)->assertSee('<meta name="description" content="'.e(__($key)).'">', false);
+    }
+    $this->get('/kirish')->assertDontSee('rel="canonical"', false);
+});
+
+it('stores uploads on the configured disk (ARCH-20)', function () {
+    config(['filesystems.media_private' => 'boshqa', 'filesystems.disks.boshqa' => config('filesystems.disks.local')]);
+    Storage::fake('boshqa');
+    $media = Message::create(['order_id' => $this->order->id, 'user_id' => $this->buyer->id, 'body' => 'x'])
+        ->addMedia(UploadedFile::fake()->image('a.png'))->toMediaCollection('photo');
+    expect($media->disk)->toBe('boshqa');
+});
+
 it('rejects links in names that go into official messages (SEC-108)', function (string $name, bool $ok) {
     $r = $this->actingAs($this->buyer)->put('/hisob', ['name' => $name]);
     $ok ? $r->assertSessionHasNoErrors() : $r->assertSessionHasErrors('name');

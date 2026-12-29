@@ -5,6 +5,8 @@ import { trans } from 'laravel-vue-i18n';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import Chip from '@/components/ui/Chip.vue';
+import Input from '@/components/ui/Input.vue';
+import Select from '@/components/ui/Select.vue';
 import { useDraft } from '@/lib/draft';
 
 interface Opt {
@@ -37,29 +39,18 @@ const submit = () => form.post('/usta-bolish', { onSuccess: clearDraft });
         </div>
 
         <form class="card flex flex-col gap-4 p-6" @submit.prevent="submit">
-            <label class="flex flex-col gap-1.5">
-                <span class="lbl">{{ trans('onboarding.owner') }}</span>
-                <input v-model="form.owner" class="inp" maxlength="60" required :aria-invalid="!!form.errors.owner" />
-                <span v-if="form.errors.owner" class="text-[12.5px] text-danger" role="alert">{{ form.errors.owner }}</span>
-            </label>
-            <label class="flex flex-col gap-1.5">
-                <span class="lbl">{{ trans('onboarding.brand') }}</span>
-                <input v-model="form.brand_name" class="inp" maxlength="80" required :aria-invalid="!!form.errors.brand_name" />
-                <span v-if="form.errors.brand_name" class="text-[12.5px] text-danger" role="alert">{{ form.errors.brand_name }}</span>
-            </label>
+            <Input v-model="form.owner" :label="trans('onboarding.owner')" maxlength="60" required :error="form.errors.owner" />
+            <Input v-model="form.brand_name" :label="trans('onboarding.brand')" maxlength="80" required :error="form.errors.brand_name" />
             <div class="grid gap-4 sm:grid-cols-2">
-                <label class="flex flex-col gap-1.5">
-                    <span class="lbl">{{ trans('onboarding.legal') }}</span>
-                    <select v-model="form.legal_type" class="inp">
-                        <option value="yatt">{{ trans('onboarding.legal_yatt') }}</option>
-                        <option value="mchj">{{ trans('onboarding.legal_mchj') }}</option>
-                    </select>
-                </label>
-                <label class="flex flex-col gap-1.5">
-                    <span class="lbl">{{ trans('onboarding.stir') }}</span>
-                    <input v-model="form.stir" class="inp" inputmode="numeric" maxlength="9" required :aria-invalid="!!form.errors.stir" />
-                    <span v-if="form.errors.stir" class="text-[12.5px] text-danger" role="alert">{{ form.errors.stir }}</span>
-                </label>
+                <Select
+                    v-model="form.legal_type"
+                    :label="trans('onboarding.legal')"
+                    :options="[
+                        { value: 'yatt', label: trans('onboarding.legal_yatt') },
+                        { value: 'mchj', label: trans('onboarding.legal_mchj') },
+                    ]"
+                />
+                <Input v-model="form.stir" :label="trans('onboarding.stir')" inputmode="numeric" maxlength="9" required :error="form.errors.stir" />
             </div>
             <label class="flex flex-col gap-1.5">
                 <span class="lbl">{{ trans('onboarding.district') }}</span>
@@ -69,11 +60,7 @@ const submit = () => form.post('/usta-bolish', { onSuccess: clearDraft });
                 </select>
                 <span v-if="form.errors.district_id" class="text-[12.5px] text-danger" role="alert">{{ form.errors.district_id }}</span>
             </label>
-            <label class="flex flex-col gap-1.5">
-                <span class="lbl">{{ trans('onboarding.address') }}</span>
-                <input v-model="form.workshop_address" class="inp" maxlength="255" required :aria-invalid="!!form.errors.workshop_address" />
-                <span v-if="form.errors.workshop_address" class="text-[12.5px] text-danger" role="alert">{{ form.errors.workshop_address }}</span>
-            </label>
+            <Input v-model="form.workshop_address" :label="trans('onboarding.address')" maxlength="255" required :error="form.errors.workshop_address" />
             <fieldset class="flex flex-col gap-2">
                 <legend class="lbl">{{ trans('onboarding.areas') }}</legend>
                 <div class="flex flex-wrap gap-2">

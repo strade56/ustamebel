@@ -46,6 +46,6 @@ class MasterController extends Controller
             'types' => FurnitureType::orderBy('sort')->get()->map(fn (FurnitureType $t) => ['value' => $t->id, 'label' => $t->localizedName()]),
             'districts' => District::orderBy('sort')->get()->map(fn (District $d) => ['value' => $d->id, 'label' => $d->localizedName()]),
             'filters' => ['q' => $q, 'district' => $district ?: '', 'sort' => $sort, 'type' => $type ?: '', 'rating' => $minRating ? (string) (float) $minRating : '', 'certified' => $certified],
-        ]);
+        ])->withViewData('description', __('masters.meta'));
     }
 }

@@ -23,6 +23,6 @@ class HomeController extends Controller
                 // shortcut: bosh sahifada portfolio rasmlari o‘rniga joy egalari (preview ham shunday)
                 ->map(fn (Seller $s) => $s->summary(array_fill(0, 3, ['url' => null, 'caption' => __('home.work')]))),
             'verifiedCount' => Seller::where('status', 'verified')->count(),
-        ]);
+        ])->withViewData('description', __('home.hero_text_lead'));
     }
 }

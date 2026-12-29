@@ -8,7 +8,7 @@ import Avatar from '@/components/ui/Avatar.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Chip from '@/components/ui/Chip.vue';
 import { askText } from '@/lib/confirm';
-import { decimal, money, moneyRange, type Locale } from '@/lib/format';
+import { money, moneyRange, type Locale } from '@/lib/format';
 import Icon from '@/components/ui/Icon.vue';
 import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
 
@@ -51,9 +51,6 @@ const showZoom = (el: unknown) => el instanceof HTMLDialogElement && !el.open &&
 // Mehmon kirgach shu ustaga qaytadi (UX-117)
 const loginUrl = `/kirish?qaytish=/ustalar/${props.master.id}`;
 const toggleFavorite = () => (usePage().props.auth?.user ? router.post(`/ustalar/${props.master.id}/saralash`, {}, { preserveScroll: true }) : router.visit(loginUrl));
-// Qidiruv tizimlari va ulashish oldindan ko‘rinishi uchun qisqa tavsif
-const description = computed(() =>
-    [props.master.district, props.master.types.join(', '), props.master.reviews ? `★ ${decimal(props.master.rating)} (${props.master.reviews})` : null].filter(Boolean).join(' · '));
 // Median vaqtni tushunarli oraliqqa aylantiramiz (aniq daqiqa ko‘rsatish chalg‘itadi)
 const responseKey = computed(() => {
     const m = props.response?.minutes;
@@ -102,9 +99,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
 </script>
 
 <template>
-    <Head :title="master.name">
-        <meta head-key="description" name="description" :content="description" />
-    </Head>
+    <Head :title="master.name" />
     <AppHeader />
     <main class="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 lg:gap-10 lg:px-10 lg:py-12">
         <Link href="/ustalar" class="muted text-[13px]">← {{ trans('nav.masters') }}</Link>

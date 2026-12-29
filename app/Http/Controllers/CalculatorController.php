@@ -38,7 +38,7 @@ class CalculatorController extends Controller
                 'w' => $clamp('w', 1000, 4000, 2400),
                 'h' => $clamp('h', 1800, 3000, 2600),
             ],
-        ]);
+        ])->withViewData('description', __('calc.lead'));
     }
 
     public function store(Request $request, WardrobeCalculator $calc): RedirectResponse

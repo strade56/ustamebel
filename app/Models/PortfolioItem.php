@@ -18,7 +18,7 @@ class PortfolioItem extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         // Portfolio ommaviy: xaridorlar taklif va profilda ko‘radi
-        $this->addMediaCollection('photo')->useDisk('public')->singleFile();
+        $this->addMediaCollection('photo')->useDisk(config('filesystems.media_public'))->singleFile();
     }
 
     /** Katak uchun 400 px, kattalashtirish uchun 1200 px (UX-114). Yuklash paytida tayyorlanadi: ImageScrub ham shu rasmni shu yerda ochadi. */

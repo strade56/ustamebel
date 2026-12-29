@@ -28,7 +28,7 @@ class Review extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('photos')->useDisk('local');
+        $this->addMediaCollection('photos')->useDisk(config('filesystems.media_private'));
     }
 
     /** @return BelongsTo<Seller, $this> */

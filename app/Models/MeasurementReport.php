@@ -30,8 +30,8 @@ class MeasurementReport extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('photos')->useDisk('local');
-        $this->addMediaCollection('signature')->useDisk('local')->singleFile();
+        $this->addMediaCollection('photos')->useDisk(config('filesystems.media_private'));
+        $this->addMediaCollection('signature')->useDisk(config('filesystems.media_private'))->singleFile();
     }
 
     /** @return BelongsTo<Order, $this> */

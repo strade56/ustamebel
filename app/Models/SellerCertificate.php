@@ -21,7 +21,7 @@ class SellerCertificate extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         // fayl maxfiy diskda; ommaga faqat tasdiqlangan bo‘lsa, marshrut orqali beriladi
-        $this->addMediaCollection('file')->useDisk('local')->singleFile();
+        $this->addMediaCollection('file')->useDisk(config('filesystems.media_private'))->singleFile();
     }
 
     /** @return BelongsTo<Seller, $this> */

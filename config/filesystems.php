@@ -15,6 +15,11 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Yuklangan fayllar diski. Maxfiylari faqat kontroller orqali beriladi. Almashtirilsa eski fayllar o‘z diskida qoladi (media.disk).
+    // S3 uchun avval: composer require league/flysystem-aws-s3-v3
+    'media_private' => env('MEDIA_PRIVATE_DISK', 'local'),
+    'media_public' => env('MEDIA_PUBLIC_DISK', 'public'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
