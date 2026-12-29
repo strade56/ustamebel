@@ -61,5 +61,5 @@ createInertiaApp({
             document.documentElement.lang = next.replace('_', '-');
         });
     },
-    progress: { color: '#9ED3B9' },
+    progress: { color: 'var(--progress)' },
 });

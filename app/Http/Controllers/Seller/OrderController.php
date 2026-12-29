@@ -88,7 +88,7 @@ class OrderController extends Controller
     public function ican(Request $request, Order $order, CuttingMapExporter $exporter): RedirectResponse
     {
         $this->own($request, $order);
-        abort_unless($order->status === 'production', 404);
+        abort_unless($order->status === 'production' && ! app()->isProduction(), 404);
         AuditLog::record('order.ican_exported', $order, ['meta' => ['ref' => $exporter->export($order)]]);
 
         return back()->with('status', __('seller.orders.ican_sent'));

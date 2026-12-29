@@ -9,6 +9,7 @@ use App\Models\Plan;
 use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,6 +23,7 @@ class SettingsController extends Controller
             'split' => array_map(fn ($v) => $v / 100, Setting::get('escrow_split_bps', [3000, 5000, 2000])),
             'plans' => Plan::orderBy('price_tiyin')->get()->map(fn (Plan $p) => ['id' => $p->id, 'code' => $p->code, 'commission' => $p->commission_bps / 100]),
             'leads' => Setting::get('lead_price_matrix', []),
+            'holidays' => array_map(fn (string $d) => Carbon::parse($d)->format('d.m.Y'), Setting::get('holidays', [])),
             'secondApproval' => intdiv((int) Setting::get('dispute_second_approval_tiyin', DisputeService::SECOND_APPROVAL_TIYIN), 100),
         ]);
     }
@@ -35,10 +37,12 @@ class SettingsController extends Controller
             'plans.*.id' => ['required', 'integer', 'exists:plans,id'],
             'plans.*.commission' => ['required', 'numeric', 'min:0', 'max:30'],
             'second_approval' => ['required', 'integer', 'min:0', 'max:1000000000'],
+            'holidays' => ['sometimes', 'array', 'max:60'],
+            'holidays.*' => ['date_format:d.m.Y'],
             'leads' => ['required', 'array', 'min:1'],
             'leads.*.max_budget' => ['nullable', 'integer', 'min:1'],
             'leads.*.price' => ['required', 'integer', 'min:1', 'max:1000000'],
-        ]);
+        ], ['holidays.*.date_format' => __('admin.settings.holidays_error')]);
         $bps = array_map(fn ($v) => (int) round($v * 100), $data['split']);
         if (array_sum($bps) !== 10_000) {
             return back()->withErrors(['split' => __('admin.settings.split_sum')]);
@@ -46,6 +50,9 @@ class SettingsController extends Controller
         DB::transaction(function () use ($data, $bps) {
             Setting::put('escrow_split_bps', $bps);
             Setting::put('dispute_second_approval_tiyin', (int) $data['second_approval'] * 100);
+            if (isset($data['holidays'])) {
+                Setting::put('holidays', array_map(fn (string $d) => Carbon::createFromFormat('d.m.Y', $d)->toDateString(), $data['holidays']));
+            }
             Setting::put('lead_price_matrix', array_map(fn ($r) => ['max_budget' => $r['max_budget'] ?? null, 'price' => (int) $r['price']], array_values($data['leads'])));
             $before = Plan::pluck('commission_bps', 'id');
             foreach ($data['plans'] as $p) {

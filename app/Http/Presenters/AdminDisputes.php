@@ -3,6 +3,7 @@
 namespace App\Http\Presenters;
 
 use App\Domain\Orders\DisputeService;
+use App\Models\AuditLog;
 use App\Models\Dispute;
 use App\Models\DisputeEvent;
 use App\Models\Message;
@@ -56,6 +57,9 @@ class AdminDisputes
             'seller' => $o->seller->brand_name,
             'openedAt' => Dates::moment($d->created_at->copy()->setTimezone(config('app.timezone'))),
             'frozen' => $d->frozen_tiyin,
+            // Ustaga avval o‘tgan pul: bosqich to‘lovlari va oldingi nizo qarorlari. Bu qaror ularni qaytarmaydi (FUNC-106)
+            'paidOut' => (int) AuditLog::where('event', 'order.stage_released')->where('subject_type', $o->getMorphClass())->where('subject_id', $o->id)
+                ->get()->sum(fn (AuditLog $a) => (int) $a->meta['amount']) + (int) $o->disputes()->sum('release_tiyin'),
             'hours' => (int) max(0, floor(now()->diffInMinutes($d->deadline_at, false) / 60)),
             'needsSecond' => $this->disputes->needsSecond($d->frozen_tiyin),
             'proposal' => $d->proposal ? [

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { decimal } from '@/lib/format';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, reactive, ref } from 'vue';
@@ -145,7 +146,7 @@ async function removePhoto(id: number) {
                         <Badge v-if="profile.verified" kind="verified" />
                         <Badge v-else kind="warning">{{ trans(`profile.status.${profile.status}`) }}</Badge>
                         <Badge v-if="profile.reviews" kind="rating" :rating="profile.rating">
-                            {{ trans('profile.rating', { r: profile.rating.toFixed(1).replace('.', ','), n: String(profile.reviews) }) }}
+                            {{ trans('profile.rating', { r: decimal(profile.rating, 1), n: String(profile.reviews) }) }}
                         </Badge>
                         <Badge kind="wood">{{ trans('profile.orders_n', { n: String(profile.orders) }) }}</Badge>
                         <Badge v-if="profile.since" kind="wood">{{ trans('profile.since', { y: String(profile.since) }) }}</Badge>

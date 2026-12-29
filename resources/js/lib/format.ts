@@ -67,7 +67,12 @@ export function normalizePhone(input: string): string | null {
     return /^998\d{9}$/.test(d) ? d : null;
 }
 
+/** O‘nli vergul: 4.8 -> "4,8"; `digits` berilsa kasr xonalari qat’iy: decimal(5, 1) -> "5,0" */
+export function decimal(n: number | string, digits?: number): string {
+    return (digits === undefined ? String(n) : Number(n).toFixed(digits)).replace('.', ',');
+}
+
 /** Masofa: 4.2 -> "4,2", 12 -> "12" */
 export function km(n: number): string {
-    return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
+    return Number.isInteger(n) ? String(n) : decimal(n, 1);
 }

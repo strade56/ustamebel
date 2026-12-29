@@ -126,6 +126,20 @@ it('prunes sms codes older than a day', function () {
     expect(SmsCode::count())->toBe(1);
 });
 
+it('requires staff 2FA everywhere except local and testing (SEC-02)', function (?string $env, bool $on) {
+    $set = function (?string $v): void {
+        unset($_SERVER['APP_ENV'], $_ENV['APP_ENV']);
+        putenv($v === null ? 'APP_ENV' : "APP_ENV=$v");
+        $v === null ?: $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = $v;
+    };
+    $set($env);
+    try {
+        expect((require config_path('auth.php'))['staff_2fa'])->toBe($on);
+    } finally {
+        $set('testing');
+    }
+})->with([['local', false], ['testing', false], ['staging', true], ['production', true], [null, true]]);
+
 it('refuses to serve production with debug on or an insecure session cookie (SEC-12)', function (string $key, bool $value) {
     config(['payments.sandbox' => false, 'services.sms.driver' => 'eskiz', 'app.debug' => false, 'session.secure' => true]);
     app()->detectEnvironment(fn () => 'production');

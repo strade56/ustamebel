@@ -742,7 +742,7 @@
     "seller.orders.due": "Muddat",
     "seller.orders.ican": "ICan’ga yuborish",
     "seller.orders.ican_done": "ICan’ga yuborilgan",
-    "seller.orders.ican_sent": "Kesish xaritasi ICan’ga yuborildi (stub).",
+    "seller.orders.ican_sent": "Kesish xaritasi ICan’ga yuborildi.",
     "seller.orders.close_stage": "Bosqichni yopish",
     "seller.orders.photo": "Foto",
     "seller.orders.photo_n": "Foto :n",
@@ -1800,5 +1800,12 @@
     "dispute.admin.second_mine": "Buni siz taklif qildingiz. Boshqa xodim tasdiqlashi kerak.",
     "dispute.admin.second_approve": "Taklifni tasdiqlash",
     "admin.settings.second_approval": "Ikkinchi xodim tasdig‘i kerak bo‘lgan summa (undan katta), so‘m",
-    "admin.settings.second_approval_hint": "Nizodagi escrow shu summadan katta bo‘lsa, pul qarorini ikki xodim tasdiqlaydi. 0 — har doim."
+    "admin.settings.second_approval_hint": "Nizodagi escrow shu summadan katta bo‘lsa, pul qarorini ikki xodim tasdiqlaydi. 0 — har doim.",
+    "unit.kb": ":n KB",
+    "dispute.admin.paid_out": "Ustaga avval o‘tkazilgan :sum bu qaror bilan qaytmaydi",
+    "chat.older": "Oldingi xabarlar",
+    "admin.settings.holidays": "Bayram kunlari",
+    "admin.settings.holidays_label": "O‘lchash belgilanmaydigan sanalar (kk.oo.yyyy, vergul bilan)",
+    "admin.settings.holidays_error": "Bayram sanasi 10.03.2027 ko‘rinishida bo‘lishi kerak",
+    "admin.settings.holidays_hint": "1-yanvar, 8- va 21-mart, 9-may, 1-sentabr, 1-oktabr va 8-dekabr avtomatik hisobga olinadi. Bu yerga hayit va ko‘chirilgan dam olish kunlarini yozing."
 }

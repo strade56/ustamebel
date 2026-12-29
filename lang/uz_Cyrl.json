@@ -742,7 +742,7 @@
     "seller.orders.due": "Муддат",
     "seller.orders.ican": "ICan’га юбориш",
     "seller.orders.ican_done": "ICan’га юборилган",
-    "seller.orders.ican_sent": "Кесиш харитаси ICan’га юборилди (stub).",
+    "seller.orders.ican_sent": "Кесиш харитаси ICan’га юборилди.",
     "seller.orders.close_stage": "Босқични ёпиш",
     "seller.orders.photo": "Фото",
     "seller.orders.photo_n": "Фото :n",
@@ -1800,5 +1800,12 @@
     "dispute.admin.second_mine": "Буни сиз таклиф қилдингиз. Бошқа ходим тасдиқлаши керак.",
     "dispute.admin.second_approve": "Таклифни тасдиқлаш",
     "admin.settings.second_approval": "Иккинчи ходим тасдиғи керак бўлган сумма (ундан катта), сўм",
-    "admin.settings.second_approval_hint": "Низодаги эскроу шу суммадан катта бўлса, пул қарорини икки ходим тасдиқлайди. 0 — ҳар доим."
+    "admin.settings.second_approval_hint": "Низодаги эскроу шу суммадан катта бўлса, пул қарорини икки ходим тасдиқлайди. 0 — ҳар доим.",
+    "unit.kb": ":n КБ",
+    "dispute.admin.paid_out": "Устага аввал ўтказилган :sum бу қарор билан қайтмайди",
+    "chat.older": "Олдинги хабарлар",
+    "admin.settings.holidays": "Байрам кунлари",
+    "admin.settings.holidays_label": "Ўлчаш белгиланмайдиган саналар (кк.оо.йййй, вергул билан)",
+    "admin.settings.holidays_error": "Байрам санаси 10.03.2027 кўринишида бўлиши керак",
+    "admin.settings.holidays_hint": "1-январ, 8- ва 21-март, 9-май, 1-сентабр, 1-октабр ва 8-декабр автоматик ҳисобга олинади. Бу ерга ҳайит ва кўчирилган дам олиш кунларини ёзинг."
 }

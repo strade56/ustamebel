@@ -33,7 +33,7 @@ it('shows order messages on the site and texts a buyer without Telegram when a d
     $this->buyer->update(['telegram_chat_id' => $telegram ? '555' : null]);
     $escrow = app(EscrowService::class);
     $escrow->fund(app(PaymentService::class)->start($this->order, $this->order->stage('advance'), $this->buyer, 'payme'));
-    app(OrderStateMachine::class)->transition($this->order->refresh(), 'estimate_approval', $this->seller->user);
+    app(OrderStateMachine::class)->transition($this->order->refresh(), 'estimate_approval', $this->order->measurer);
     $total = $this->order->total_tiyin;
 
     $escrow->proposeRevision($this->order->refresh(), $this->seller->user, $total + 1_000_000);

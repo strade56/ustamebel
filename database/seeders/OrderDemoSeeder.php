@@ -84,7 +84,7 @@ class OrderDemoSeeder extends Seeder
         $this->at('2026-11-21 09:20');
         $this->pay($order, 'advance', 'payme');
         $this->at('2026-11-23 15:00');
-        $this->machine->transition($order, 'estimate_approval', $order->seller->user);
+        $this->machine->transition($order, 'estimate_approval', $order->refresh()->measurer);
         $this->at('2026-11-24 10:00');
         $this->escrow->approveEstimate($order, $order->buyer);
         $this->at('2026-11-25 12:00');
@@ -114,7 +114,7 @@ class OrderDemoSeeder extends Seeder
         $order = $this->order('998901234401', 'yotoqxona', 'mirzo-ulugbek', 'Mirzo Ulug‘bek, Qorasu, 3-uy', 'DreamHouse Mebel', 14_200_000, 12, '2026-11-27', '2026-11-25 10:00');
         $steps = [
             ['2026-11-25 10:30', fn () => $this->pay($order, 'advance', 'payme')],
-            ['2026-11-27 16:00', fn () => $this->machine->transition($order, 'estimate_approval', $order->seller->user)],
+            ['2026-11-27 16:00', fn () => $this->machine->transition($order, 'estimate_approval', $order->refresh()->measurer)],
             ['2026-11-28 09:00', fn () => $this->escrow->approveEstimate($order, $order->buyer)],
             ['2026-11-28 09:30', fn () => $this->pay($order, 'production', 'payme')],
             ['2026-12-05 15:00', fn () => $this->photos($order, 'production', ['Korpus'])],
@@ -154,7 +154,7 @@ class OrderDemoSeeder extends Seeder
         }
         foreach ([[$e, '2026-12-13 10:30', '2026-12-15 12:00'], [$p, '2026-12-02 09:30', '2026-12-04 12:00'], [$i, '2026-11-25 09:30', '2026-11-27 12:00'], [$a, '2026-11-23 09:30', '2026-11-25 12:00']] as [$o, $pay, $meas]) {
             $to($o, $pay, fn ($o) => $this->pay($o, 'advance', 'click'));
-            $to($o, $meas, fn ($o) => $this->machine->transition($o, 'estimate_approval', $seller($o)));
+            $to($o, $meas, fn ($o) => $this->machine->transition($o, 'estimate_approval', $o->refresh()->measurer));
         }
         foreach ([[$p, '2026-12-05 10:00'], [$i, '2026-11-28 10:00'], [$a, '2026-11-26 10:00']] as [$o, $at]) {
             $to($o, $at, fn ($o) => $this->escrow->approveEstimate($o, $o->buyer));

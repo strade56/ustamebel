@@ -12,7 +12,7 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
 import WorkPhotos from '@/components/ui/WorkPhotos.vue';
 import OfferCard, { type OfferSummary } from '@/components/ui/OfferCard.vue';
-import { group, money, moneyRange, type Locale } from '@/lib/format';
+import { decimal, group, money, moneyRange, type Locale } from '@/lib/format';
 import { minutesLeft } from '@/lib/countdown';
 import { bestId, SORTS, sortOffers, type SortKey } from '@/lib/offers';
 import { ask } from '@/lib/confirm';
@@ -135,7 +135,7 @@ async function select(id: number) {
                             <b class="text-[15px]">{{ o.master.name }}</b>
                             <span class="muted inline-flex items-center gap-1 text-[12.5px]">
                                 <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" class="fill-star" /></svg>
-                                {{ o.master.rating.toFixed(1).replace('.', ',') }} · {{ trans('offer.days_n', { n: String(o.days) }) }}
+                                {{ decimal(o.master.rating, 1) }} · {{ trans('offer.days_n', { n: String(o.days) }) }}
                             </span>
                         </span>
                         <b class="font-display text-[17px] font-extrabold">{{ group(o.price) }}</b>

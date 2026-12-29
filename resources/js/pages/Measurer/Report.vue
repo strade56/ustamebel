@@ -173,7 +173,7 @@ async function submit() {
                     <span class="lbl">{{ trans(x.label) }}</span>
                     <span class="relative">
                         <input v-model="f[x.key]" type="number" inputmode="numeric" min="0" class="inp pr-11" :class="x.warn && skewed && 'border-warning-bar bg-warning-tint'" :aria-label="trans(x.label)" required />
-                        <span class="muted pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm">mm</span>
+                        <span class="muted pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm">{{ trans('measurement.mm', { n: '' }).trim() }}</span>
                     </span>
                 </label>
             </section>

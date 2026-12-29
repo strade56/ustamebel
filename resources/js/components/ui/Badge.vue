@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { decimal } from '@/lib/format';
 import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 import Icon from './Icon.vue';
@@ -48,7 +49,7 @@ const TONES: Record<string, string> = {
 };
 
 const tone = computed(() => TONES[props.kind === 'status' && props.status ? STATUS_TONE[props.status] : props.kind]);
-const ratingText = computed(() => (props.rating ?? 0).toFixed(1).replace('.', ','));
+const ratingText = computed(() => decimal(props.rating ?? 0, 1));
 </script>
 
 <template>

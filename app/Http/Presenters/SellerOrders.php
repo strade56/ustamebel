@@ -102,7 +102,7 @@ class SellerOrders
             // Xaridor rad etgan bo‘lsa usta panelda ko‘rsin (QA2-006): oxirgi narx-hodisasi 'declined'
             'revisionDeclined' => $o->proposed_total_tiyin === null && AuditLog::where('subject_type', $o->getMorphClass())->where('subject_id', $o->id)
                 ->whereIn('event', ['order.revision_proposed', 'order.revision_declined', 'order.revision_accepted'])->latest('id')->value('event') === 'order.revision_declined',
-            'canIcan' => $o->status === 'production',
+            'canIcan' => $o->status === 'production' && ! app()->isProduction(), // shortcut: ICan formati kelguncha prodda yashirin (eksport hali stub)
             'icanSent' => $exported,
             'minPhotos' => self::MIN_PHOTOS,
             'measurement' => MeasurementView::make($o),

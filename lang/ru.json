@@ -742,7 +742,7 @@
     "seller.orders.due": "Срок",
     "seller.orders.ican": "Отправить в ICan",
     "seller.orders.ican_done": "Отправлено в ICan",
-    "seller.orders.ican_sent": "Карта раскроя отправлена в ICan (заглушка).",
+    "seller.orders.ican_sent": "Карта раскроя отправлена в ICan.",
     "seller.orders.close_stage": "Закрыть этап",
     "seller.orders.photo": "Фото",
     "seller.orders.photo_n": "Фото :n",
@@ -1800,5 +1800,12 @@
     "dispute.admin.second_mine": "Это ваше предложение. Его должен подтвердить другой сотрудник.",
     "dispute.admin.second_approve": "Подтвердить предложение",
     "admin.settings.second_approval": "Сумма, выше которой нужно подтверждение второго сотрудника, сум",
-    "admin.settings.second_approval_hint": "Если эскроу в споре больше этой суммы, решение подтверждают два сотрудника. 0 — всегда."
+    "admin.settings.second_approval_hint": "Если эскроу в споре больше этой суммы, решение подтверждают два сотрудника. 0 — всегда.",
+    "unit.kb": ":n КБ",
+    "dispute.admin.paid_out": "Ранее выплаченные мастеру :sum этим решением не возвращаются",
+    "chat.older": "Предыдущие сообщения",
+    "admin.settings.holidays": "Праздничные дни",
+    "admin.settings.holidays_label": "Даты без замеров (дд.мм.гггг, через запятую)",
+    "admin.settings.holidays_error": "Дата праздника должна быть в формате 10.03.2027",
+    "admin.settings.holidays_hint": "1 января, 8 и 21 марта, 9 мая, 1 сентября, 1 октября и 8 декабря учитываются автоматически. Укажите здесь дни хайита и перенесённые выходные."
 }

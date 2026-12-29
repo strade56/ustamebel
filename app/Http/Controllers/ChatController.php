@@ -18,6 +18,8 @@ use Inertia\Response;
 /** Buyurtma chati: xaridor ↔ usta. Real vaqt o‘rniga qisqa so‘rov (polling) — shortcut: Reverb o‘rnatilganda broadcast qo‘shiladi. */
 class ChatController extends Controller
 {
+    public const PAGE = 200;
+
     public function show(Request $request, Order $order): Response
     {
         $role = $this->role($request, $order);
@@ -34,17 +36,18 @@ class ChatController extends Controller
                 'color' => $mine ? $order->seller->avatar_color : null,
             ],
             'estimate' => $this->estimate($order),
-            'messages' => $this->messages($order, $request->user()->id),
+            'messages' => $messages = $this->messages($order, $request->user()->id),
+            'more' => count($messages) === self::PAGE,
             'back' => $mine ? route('orders.show', $order) : route('seller.orders', ['buyurtma' => $order->id]),
         ]);
     }
 
-    /** Yangi xabarlar (?after=id) — o‘qilgan deb belgilanadi. */
+    /** Yangi xabarlar (?after=id) — o‘qilgan deb belgilanadi; ?before=id — undan oldingilari. */
     public function poll(Request $request, Order $order): JsonResponse
     {
         $this->role($request, $order);
 
-        return response()->json(['messages' => $this->messages($order, $request->user()->id, (int) $request->query('after', 0))]);
+        return response()->json(['messages' => $this->messages($order, $request->user()->id, $request->integer('after'), $request->integer('before'))]);
     }
 
     public function store(Request $request, Order $order, OrderNotifier $notifier): JsonResponse
@@ -130,11 +133,17 @@ class ChatController extends Controller
     }
 
     /** @return list<array<string, mixed>> */
-    private function messages(Order $order, int $viewerId, int $after = 0): array
+    private function messages(Order $order, int $viewerId, int $after = 0, int $before = 0): array
     {
-        Message::where('order_id', $order->id)->where('user_id', '!=', $viewerId)->whereNull('read_at')->update(['read_at' => now()]);
+        $unread = Message::where('order_id', $order->id)->where('user_id', '!=', $viewerId)->whereNull('read_at');
+        if ((clone $unread)->exists()) { // har 5 soniyada behuda yozmaymiz
+            $unread->update(['read_at' => now()]);
+        }
 
-        return Message::with('media')->where('order_id', $order->id)->where('id', '>', $after)->orderBy('id')->limit(200)->get()
+        // Ochilganda va orqaga varaqlaganda oxirgilari, kuzatuvda (after) ketma-ket keyingilari
+        return Message::with('media')->where('order_id', $order->id)->where('id', '>', $after)
+            ->when($before, fn ($q) => $q->where('id', '<', $before))
+            ->orderBy('id', $after ? 'asc' : 'desc')->limit(self::PAGE)->get()->sortBy('id')->values()
             ->map(fn (Message $m) => $this->present($m, $viewerId))->all();
     }
 

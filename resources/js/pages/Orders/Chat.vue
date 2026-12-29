@@ -16,6 +16,7 @@ const props = defineProps<{
     peer: { name: string; initials: string; color: string | null };
     estimate: { name: string; total: number; url: string; pending: boolean; orderUrl: string } | null;
     messages: Msg[];
+    more: boolean;
     back: string;
 }>();
 
@@ -52,6 +53,19 @@ const merge = (incoming: Msg[]) => {
     if (fresh.length) {
         list.value.push(...fresh);
         toBottom();
+    }
+};
+
+const more = ref(props.more);
+const older = async () => {
+    try {
+        const r = await fetch(`${base}/xabarlar?before=${list.value[0].id}`, { headers: headers() });
+        if (!r.ok) throw new Error();
+        const { messages } = (await r.json()) as { messages: Msg[] };
+        more.value = messages.length === props.messages.length;
+        list.value.unshift(...messages);
+    } catch {
+        error.value = trans('error.network');
     }
 };
 
@@ -129,6 +143,7 @@ const send = async () => {
                 <a v-else :href="estimate.url" target="_blank" class="btn btn-s h-10 no-underline">{{ trans('chat.estimate_open') }}</a>
             </section>
 
+            <button v-if="more" type="button" class="btn btn-s h-11 self-center" @click="older">{{ trans('chat.older') }}</button>
             <template v-for="{ m, head } in rows" :key="m.id">
                 <div v-if="head" class="muted my-1 text-center text-xs font-semibold">{{ dayLabel(m.day) }}</div>
                 <div class="flex max-w-[82%] flex-col gap-1" :class="m.mine ? 'items-end self-end' : 'items-start self-start'">

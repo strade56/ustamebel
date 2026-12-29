@@ -41,8 +41,11 @@ class OrderTimers extends Command
         $now = now();
 
         // To‘lov tushgan, lekin buyurtma o‘tishi (fund() dan keyin) bajarilmay qolgan holatlarni qayta urinish (ARCH-04)
-        Order::whereIn('status', ['awaiting_advance', 'estimate_approval', 'production'])
-            ->whereHas('stages', fn ($q) => $q->whereNotNull('funded_at'))
+        Order::where(function ($q) {
+            foreach (['awaiting_advance' => 'advance', 'estimate_approval' => 'production', 'production' => 'installation'] as $status => $code) {
+                $q->orWhere(fn ($o) => $o->where('status', $status)->whereHas('stages', fn ($s) => $s->where('code', $code)->whereNotNull('funded_at')));
+            }
+        })
             ->lazyById()->each(function (Order $o) use ($escrow) {
                 try {
                     $escrow->progress($o);
@@ -103,7 +106,7 @@ class OrderTimers extends Command
             }));
 
         // Yopilganiga 2 kun bo‘lgan, sharhsiz buyurtma: xaridorga bir marta eslatma
-        Order::with('buyer')->where('status', 'closed')->whereDoesntHave('review')
+        Order::with('buyer')->where('status', 'closed')->whereNull('review_reminded_at')->whereDoesntHave('review')
             ->whereBetween('closed_at', [$now->copy()->subDays(14), $now->copy()->subDays(2)])
             ->lazyById()->each(fn (Order $o) => $this->safely(function () use ($o, $notifier) {
                 if (Order::whereKey($o->id)->whereNull('review_reminded_at')->update(['review_reminded_at' => now()])) {

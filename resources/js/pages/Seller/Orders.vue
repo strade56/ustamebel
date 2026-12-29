@@ -11,7 +11,7 @@ import Button from '@/components/ui/Button.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
 import { ask } from '@/lib/confirm';
-import { group, money, parseSom, type Locale } from '@/lib/format';
+import { decimal, group, money, parseSom, type Locale } from '@/lib/format';
 import { shrink } from '@/lib/image';
 import type { Measurement, OrderCancel } from '@/types/order';
 
@@ -107,7 +107,7 @@ const estimateError = computed(() => Object.values(estimate.errors)[0]);
 const estimateText = priceText(estimate);
 const sendEstimate = async () => (await confirmPrice(estimate.price)) && estimate.post(`/usta/buyurtmalar/${selectedId.value}/smeta`, { preserveScroll: true });
 const ican = () => router.post(`/usta/buyurtmalar/${selectedId.value}/ican`, {}, { preserveScroll: true });
-const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
+const kb = (n: number) => trans('unit.kb', { n: String(Math.max(1, Math.round(n / 1024))) });
 </script>
 
 <template>
@@ -293,7 +293,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
 
                     <p v-for="msg in errors" :key="msg" class="text-[13px] text-danger" role="alert">{{ msg }}</p>
                     <Button type="submit" block :loading="form.processing">{{ trans('seller.orders.submit') }}</Button>
-                    <p class="muted text-[12.5px] leading-[1.4]">{{ trans('seller.orders.payout_note', { amount: money(selected.payout, locale), pct: selected.commissionPct.replace('.', ',') }) }}</p>
+                    <p class="muted text-[12.5px] leading-[1.4]">{{ trans('seller.orders.payout_note', { amount: money(selected.payout, locale), pct: decimal(selected.commissionPct) }) }}</p>
                 </form>
 
                 <div v-else-if="selected.stageStatus === 'awaiting_confirmation' || selected.status === 'acceptance'" class="rounded-btn bg-warning-tint p-3.5 text-sm leading-normal">

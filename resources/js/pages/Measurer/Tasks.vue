@@ -46,7 +46,7 @@ const name = computed(() => usePage().props.auth.user?.name ?? '');
             </div>
             <div class="card flex flex-col gap-0.5 px-3.5 py-3">
                 <span class="muted text-xs">{{ trans('measurer.stat_road') }}</span>
-                <b class="font-display text-lg font-extrabold">{{ km === null ? '—' : `${km} km` }}</b>
+                <b class="font-display text-lg font-extrabold">{{ km === null ? '—' : trans('feed.km', { n: String(km) }) }}</b>
             </div>
             <!-- O‘lchash haqini kim to‘lashi hal bo‘lmagan (ochiq savol 12): summa yo‘q paytda «0» chalg‘itadi -->
             <div v-if="earned" class="card flex flex-col gap-0.5 px-3.5 py-3">

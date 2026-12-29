@@ -103,6 +103,11 @@ it('splits escrow on a partial decision and pays the seller net of commission', 
         ->and($d->order->fresh()->status)->toBe('measuring') // dalolatnoma yo‘q: o‘lchash davom etadi (FUNC-104)
         ->and(app(Ledger::class)->balance(Ledger::sellerBalance($this->seller->id)))->toBe($escrow - $refund - $fee)
         ->and(app(Ledger::class)->balance(Ledger::COMMISSION))->toBe($fee);
+
+    // Keyingi nizoda ustaga avval o‘tgan pul ko‘rinadi: "to‘liq qaytarish" uni qamramaydi (FUNC-106)
+    $this->travel(3)->days();
+    app(DisputeService::class)->open($d->order->fresh(), $this->buyer, ['quality'], 'Usta ishni davom ettirmadi');
+    $this->actingAs($this->mod)->get('/admin/nizolar')->assertInertia(fn ($p) => $p->where('selected.paidOut', $escrow - $refund));
 });
 
 it('rejects invalid splits and double resolution; extends the deadline', function () {
@@ -287,7 +292,10 @@ it('validates settings and keeps the escrow split at 100%; moderator cannot chan
     $this->actingAs($admin)->post('/admin/sozlamalar', [...$payload, 'split' => [30, 50, 30]])->assertSessionHasErrors('split');
     // Nol ulush yoki nol lid narxi ledgerda xato beradi — saqlashda to‘xtatiladi
     $this->actingAs($admin)->post('/admin/sozlamalar', [...$payload, 'split' => [100, 0, 0], 'leads' => [['max_budget' => null, 'price' => 0]]])->assertSessionHasErrors(['split.1', 'split.2', 'leads.0.price']);
-    $this->actingAs($admin)->post('/admin/sozlamalar', $payload)->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post('/admin/sozlamalar', [...$payload, 'holidays' => ['31.02.2027']])->assertSessionHasErrors('holidays.0');
+    $this->actingAs($admin)->post('/admin/sozlamalar', [...$payload, 'holidays' => ['10.03.2027']])->assertSessionHasNoErrors();
+    expect(Setting::get('holidays'))->toBe(['2027-03-10']);
+    $this->actingAs($admin)->get('/admin/sozlamalar')->assertInertia(fn ($p) => $p->where('holidays', ['10.03.2027']));
     $plans = AuditLog::where('event', 'settings.plans_updated')->sole();
     expect($plans->actor_id)->toBe($admin->id)->and($plans->meta['from'][$plan->id])->toBe($old)->and($plans->meta['to'][$plan->id])->toBe(650);
     $log = AuditLog::where('event', 'setting.updated')->where('meta->key', 'lead_price_matrix')->latest('id')->first();

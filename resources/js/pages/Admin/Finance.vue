@@ -5,7 +5,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import Chip from '@/components/ui/Chip.vue';
-import { group, money, type Locale } from '@/lib/format';
+import { decimal, group, money, type Locale } from '@/lib/format';
 
 type Source = 'commission' | 'subscriptions' | 'leads';
 type Kpi = { closed: number; turnover: number; avgOrder: number | null; firstOfferHours: number | null; cancelledPct: number | null; disputedPct: number | null };
@@ -33,13 +33,12 @@ const to = ref(day(now));
 const PERIODS = ['week', 'month', 'quarter', 'year'] as const;
 const max = computed(() => Math.max(1, ...props.months.map((m) => m.amount)));
 const pct = (n: number | null) => (n === null ? '—' : `${n > 0 ? '+' : ''}${n}%`);
-const num = (n: number) => String(n).replace('.', ',');
 const steps = computed(() =>
     Object.entries(props.funnel).map(([key, n], i, all) => ({ key, n, all: share(n, props.funnel.requests), prev: i ? share(n, all[i - 1][1]) : '—' })),
 );
 const share = (n: number, of: number) => (of > 0 ? `${Math.round((n * 100) / of)}%` : '—');
 const KPIS = ['closed', 'turnover', 'avgOrder', 'firstOfferHours', 'cancelledPct', 'disputedPct'] as const;
-const kpiText = (key: keyof Kpi, v: number | null) => (v === null ? '—' : key === 'turnover' || key === 'avgOrder' ? group(v) : num(v));
+const kpiText = (key: keyof Kpi, v: number | null) => (v === null ? '—' : key === 'turnover' || key === 'avgOrder' ? group(v) : decimal(v));
 </script>
 
 <template>
@@ -64,7 +63,7 @@ const kpiText = (key: keyof Kpi, v: number | null) => (v === null ? '—' : key 
             <div class="card flex flex-col gap-1 p-[18px]">
                 <span class="muted text-[13px]">{{ trans('admin.fin.src.commission') }}</span>
                 <b class="font-display text-2xl">{{ money(revenue.commission, locale) }}</b>
-                <span class="muted text-[13px]">{{ trans('admin.fin.avg_commission', { n: num(avgCommissionBps / 100) }) }}</span>
+                <span class="muted text-[13px]">{{ trans('admin.fin.avg_commission', { n: decimal(avgCommissionBps / 100) }) }}</span>
             </div>
             <div class="card flex flex-col gap-1 p-[18px]">
                 <span class="muted text-[13px]">{{ trans('admin.fin.src.leads') }}</span>
@@ -106,7 +105,7 @@ const kpiText = (key: keyof Kpi, v: number | null) => (v === null ? '—' : key 
                         <tr v-for="r in rows" :key="r.key">
                             <td>{{ trans(`admin.fin.src.${r.key}`) }}</td>
                             <td class="text-right">{{ group(r.amount) }}</td>
-                            <td class="text-right">{{ num(r.share) }}%</td>
+                            <td class="text-right">{{ decimal(r.share) }}%</td>
                             <td class="text-right" :class="(r.change ?? 0) > 0 && 'text-success'">{{ pct(r.change) }}</td>
                         </tr>
                         <tr>

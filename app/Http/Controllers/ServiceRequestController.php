@@ -14,6 +14,7 @@ use App\Models\PortfolioItem;
 use App\Models\PriceEstimate;
 use App\Models\Seller;
 use App\Models\ServiceRequest;
+use App\Models\Setting;
 use App\Services\Auth\PhoneLogin;
 use App\Services\Auth\SmsCodeService;
 use Illuminate\Http\RedirectResponse;
@@ -31,6 +32,9 @@ class ServiceRequestController extends Controller
     public const MAX_PHOTOS = 6;
 
     public const MAX_OPEN = 3;
+
+    /** Har yili sanasi o‘zgarmaydigan bayramlar; hayit va ko‘chirilgan kunlar — Admin → Sozlamalar (FUNC-116). */
+    private const HOLIDAYS = ['01-01', '03-08', '03-21', '05-09', '09-01', '10-01', '12-08'];
 
     public function create(Request $request, SmsCodeService $codes): Response
     {
@@ -247,7 +251,7 @@ class ServiceRequestController extends Controller
     {
         $out = [];
         for ($d = today()->addDay(); count($out) < 5; $d = $d->addDay()) {
-            if (! $d->isSunday()) {
+            if (! $d->isSunday() && ! in_array($d->format('m-d'), self::HOLIDAYS, true) && ! in_array($d->toDateString(), Setting::get('holidays', []), true)) {
                 $out[] = $d->copy();
             }
         }

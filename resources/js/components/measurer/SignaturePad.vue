@@ -13,7 +13,7 @@ function ctx() {
     c.lineWidth = 2.5;
     c.lineCap = 'round';
     c.lineJoin = 'round';
-    c.strokeStyle = '#1F1B16';
+    c.strokeStyle = getComputedStyle(canvas.value!).color // matn rangi (ink);
 
     return c;
 }

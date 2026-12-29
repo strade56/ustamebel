@@ -8,7 +8,7 @@ import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
 import { ask } from '@/lib/confirm';
-import { group, money, type Locale } from '@/lib/format';
+import { decimal, group, money, type Locale } from '@/lib/format';
 
 interface Plan {
     code: 'free' | 'standard' | 'pro';
@@ -42,7 +42,7 @@ const props = defineProps<{
     leadRows: { date: string; title: string; price: number; refunded: boolean }[];
 }>();
 const locale = computed(() => usePage().props.locale as Locale);
-const pct = (bps: number) => String(bps / 100).replace('.', ',');
+const pct = (bps: number) => decimal(bps / 100);
 const busy = ref(false);
 const withdraw = async () =>
     (await ask(trans('finance.withdraw_ask', { sum: money(props.balance, locale.value), card: `${trans(`finance.card.${props.card!.brand}`)} ···· ${props.card!.last4}` }))) &&

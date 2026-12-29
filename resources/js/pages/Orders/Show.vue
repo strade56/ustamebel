@@ -15,7 +15,7 @@ import BottomNav from '@/components/ui/BottomNav.vue';
 import EscrowCard from '@/components/ui/EscrowCard.vue';
 import Icon from '@/components/ui/Icon.vue';
 import StageTimeline, { type TimelineStage } from '@/components/ui/StageTimeline.vue';
-import { group, money, type Locale } from '@/lib/format';
+import { decimal, group, money, type Locale } from '@/lib/format';
 import { currentStage, focusOf } from '@/lib/order';
 import type { OrderStage, OrderView } from '@/types/order';
 
@@ -171,7 +171,7 @@ const nav = computed(() => [
                         <Avatar :initials="order.master.initials" :color="order.master.color" :size="48" />
                         <div class="flex flex-1 flex-col gap-1">
                             <b class="font-display text-base font-bold">{{ order.master.name }}</b>
-                            <span class="muted text-[13px]">★ {{ order.master.rating.toFixed(1).replace('.', ',') }} · {{ trans('trust.orders_n', { n: String(order.master.orders)}) }} · {{ order.master.district }}</span>
+                            <span class="muted text-[13px]">★ {{ decimal(order.master.rating, 1) }} · {{ trans('trust.orders_n', { n: String(order.master.orders)}) }} · {{ order.master.district }}</span>
                         </div>
                         <Badge v-if="order.master.verified" kind="verified">{{ trans('trust.verified_short') }}</Badge>
                     </div>

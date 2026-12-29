@@ -32,7 +32,7 @@ class OrderStateMachine
     /** from => [to => ruxsat etilgan rollar] */
     public const TRANSITIONS = [
         'awaiting_advance' => ['measuring' => ['system'], 'cancelled' => ['buyer', 'seller', 'system']],
-        'measuring' => ['estimate_approval' => ['seller', 'measurer'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
+        'measuring' => ['estimate_approval' => ['measurer'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
         'estimate_approval' => ['production' => ['system'], 'measuring' => ['moderator'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
         'production' => ['installation' => ['system'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
         'installation' => ['acceptance' => ['seller'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
@@ -169,7 +169,6 @@ class OrderStateMachine
                 ! $order->stage('installation')->funded_at => 'order.error.not_funded',
                 default => null,
             },
-            // shortcut: o‘lchash dalolatnomasi talabi 7-bosqichda (o‘lchovchi PWA) qo‘shiladi
             'acceptance' => $this->hasEvidence($order) ? null : 'order.error.evidence',
             default => null,
         };

@@ -48,8 +48,8 @@ const err = computed(() => Object.values(form.errors)[0]);
         <PageBar :title="trans('calc.title')" :subtitle="trans('calc.step1')" back="/" />
         <form class="flex flex-col gap-3.5 px-4 pt-2" @submit.prevent="submit">
             <div class="card relative box-border flex h-[230px] items-end justify-center bg-sand-100 px-5 pt-[30px] pb-[18px]">
-                <span class="absolute inset-x-0 top-2.5 text-center text-xs font-semibold text-ink-muted">{{ safe.w }} mm</span>
-                <span class="absolute top-1/2 left-3.5 origin-top-left -rotate-90 text-xs font-semibold text-ink-muted">{{ safe.h }} mm</span>
+                <span class="absolute inset-x-0 top-2.5 text-center text-xs font-semibold text-ink-muted">{{ trans('measurement.mm', { n: String(safe.w) }) }}</span>
+                <span class="absolute top-1/2 left-3.5 origin-top-left -rotate-90 text-xs font-semibold text-ink-muted">{{ trans('measurement.mm', { n: String(safe.h) }) }}</span>
                 <WardrobeSketch :w="safe.w" :h="safe.h" :doors="form.doors" :color="facade.hex" :scale="170 / 2400" />
             </div>
             <div class="card flex flex-col gap-[18px] p-[18px]">
@@ -145,19 +145,19 @@ const err = computed(() => Object.values(form.errors)[0]);
             <form class="flex flex-wrap items-start gap-6" @submit.prevent="submit">
                 <div class="card flex min-w-0 flex-[999_1_520px] flex-col gap-[26px] p-7">
                     <div class="flex flex-col gap-2.5">
-                        <div class="flex justify-between"><label class="lbl" for="kw">{{ trans('calc.width') }}</label><b class="text-[15px]">{{ form.w }} mm</b></div>
+                        <div class="flex justify-between"><label class="lbl" for="kw">{{ trans('calc.width') }}</label><b class="text-[15px]">{{ trans('measurement.mm', { n: String(form.w) }) }}</b></div>
                         <input id="kw" v-model.number="form.w" type="range" min="1000" max="4000" step="50" class="w-full accent-accent" />
                         <div class="muted flex justify-between text-xs"><span>1000</span><span>4000</span></div>
                     </div>
                     <div class="flex flex-col gap-2.5">
-                        <div class="flex justify-between"><label class="lbl" for="kh">{{ trans('calc.height') }}</label><b class="text-[15px]">{{ form.h }} mm</b></div>
+                        <div class="flex justify-between"><label class="lbl" for="kh">{{ trans('calc.height') }}</label><b class="text-[15px]">{{ trans('measurement.mm', { n: String(form.h) }) }}</b></div>
                         <input id="kh" v-model.number="form.h" type="range" min="1800" max="3000" step="50" class="w-full accent-accent" />
                         <div class="muted flex justify-between text-xs"><span>1800</span><span>3000</span></div>
                     </div>
                     <fieldset class="flex flex-col gap-2.5">
                         <legend class="lbl mb-2.5">{{ trans('calc.depth') }}</legend>
                         <div class="flex flex-wrap gap-2">
-                            <button v-for="d in [450, 600, 650]" :key="d" type="button" class="chip" :class="form.d === d && 'chip-on'" :aria-pressed="form.d === d" @click="form.d = d">{{ d }} mm</button>
+                            <button v-for="d in [450, 600, 650]" :key="d" type="button" class="chip" :class="form.d === d && 'chip-on'" :aria-pressed="form.d === d" @click="form.d = d">{{ trans('measurement.mm', { n: String(d) }) }}</button>
                         </div>
                     </fieldset>
                     <fieldset class="flex flex-col gap-2.5">
@@ -208,7 +208,7 @@ const err = computed(() => Object.values(form.errors)[0]);
                             <b class="text-[15px]">{{ trans('calc.sketch') }}</b><span class="muted text-[13px]">{{ form.w }} × {{ form.h }} × {{ form.d }}</span>
                         </div>
                         <div class="relative box-border flex h-[340px] items-end justify-center rounded-btn bg-sand-100 p-5">
-                            <div class="absolute inset-x-0 top-3 text-center text-xs font-semibold text-ink-muted">{{ form.w }} mm</div>
+                            <div class="absolute inset-x-0 top-3 text-center text-xs font-semibold text-ink-muted">{{ trans('measurement.mm', { n: String(form.w) }) }}</div>
                             <WardrobeSketch :w="form.w" :h="form.h" :doors="form.doors" :color="facade.hex" />
                         </div>
                     </div>

@@ -14,7 +14,7 @@ interface Row { id: number; number: string; status: string; hours: number; late:
 interface FileRef { name: string; url: string; image: boolean }
 interface Detail {
     id: number; number: string; stage: string; order: { id: number; number: string; type: string; total: number }; buyer: string; seller: string; openedAt: string;
-    frozen: number; hours: number; extended: boolean; reasons: string[]; description: string; buyerFiles: FileRef[]; sellerReply: string | null; sellerFiles: FileRef[];
+    frozen: number; paidOut: number; hours: number; extended: boolean; reasons: string[]; description: string; buyerFiles: FileRef[]; sellerReply: string | null; sellerFiles: FileRef[];
     needsSecond: boolean; proposal: { mine: boolean; by: string | null; decision: string; refund: number; justification: string } | null;
     chat: { mine: boolean; name: string; day: string; text: string | null }[]; chatCount: number; measurement: Measurement | null;
 }
@@ -47,6 +47,9 @@ const approve = async () => {
         router.post(`/admin/nizolar/${props.selected.id}/qaror`, { decision: p.decision, buyer_som: p.decision === 'partial' ? p.refund / 100 : null, justification: p.justification }, { preserveScroll: true, onError: (e) => form.setError(e as Record<string, string>) });
 };
 const extend = () => props.selected && router.post(`/admin/nizolar/${props.selected.id}/uzaytirish`, {}, { preserveScroll: true });
+const openChat = async () => {
+    if (props.selected && (await askConfirm(trans('admin.order.chat_ask')))) router.get(`/admin/buyurtmalar/${props.selected.order.id}`, { chat: 1 });
+};
 const DECISIONS = ['full_refund', 'partial', 'release', 'rejected'] as const;
 </script>
 
@@ -107,6 +110,7 @@ const DECISIONS = ['full_refund', 'partial', 'release', 'rejected'] as const;
                 <div v-if="selected.chat.length" class="card flex flex-col gap-2 p-[18px]">
                     <span class="sec">{{ trans('dispute.admin.chat', { n: String(selected.chat.length), total: String(selected.chatCount) }) }}</span>
                     <p v-for="(m, i) in selected.chat" :key="i" class="text-sm leading-normal"><b>{{ m.name }}</b> <span class="muted">· {{ m.day }}</span> — {{ m.text }}</p>
+                    <button v-if="selected.chatCount > selected.chat.length" type="button" class="btn btn-s h-11 self-start" @click="openChat">{{ trans('admin.order.chat_open') }}</button>
                 </div>
 
                 <section v-if="selected.proposal" class="card flex flex-col gap-2.5 border-2 border-warning-bar bg-warning-tint p-[22px]">
@@ -125,6 +129,7 @@ const DECISIONS = ['full_refund', 'partial', 'release', 'rejected'] as const;
                         <span class="flex flex-1 flex-col gap-1">
                             <b class="text-[15px]">{{ trans(`dispute.admin.d.${d}`) }}</b>
                             <span class="muted text-[13px]">{{ trans(`dispute.admin.d.${d}_sub`, { sum: money(selected.frozen, locale) }) }}</span>
+                            <span v-if="d === 'full_refund' && selected.paidOut" class="text-[13px] font-semibold text-warning">{{ trans('dispute.admin.paid_out', { sum: money(selected.paidOut, locale) }) }}</span>
                             <span v-if="d === 'partial' && form.decision === 'partial'" class="mt-1.5 grid grid-cols-2 gap-2">
                                 <span class="flex flex-col gap-1"><span class="lbl">{{ trans('dispute.admin.to_buyer') }}</span><input v-model="form.buyer_som" type="number" min="1" :max="frozenSom - 1" class="inp" /></span>
                                 <span class="flex flex-col gap-1"><span class="lbl">{{ trans('dispute.admin.to_seller') }}</span><input :value="sellerSom" readonly class="inp bg-sand" tabindex="-1" /></span>

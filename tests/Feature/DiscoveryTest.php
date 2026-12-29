@@ -38,7 +38,7 @@ function requestPayload(array $over = []): array
         'address' => 'Chilonzor, 9-kvartal, 14-uy',
         'apartment' => '37',
         'floor' => '5 / 9 · lift bor',
-        'preferred_date' => today()->addDays(today()->addDay()->isSunday() ? 2 : 1)->toDateString(),
+        'preferred_date' => ServiceRequestController::dates()[0]->toDateString(),
         'preferred_slot' => '12-15',
         ...$over,
     ];
@@ -278,6 +278,13 @@ describe('so‘rov yuborish', function () {
         $this->travelTo('2026-12-19 10:00'); // shanba
         expect(array_map(fn ($d) => $d->toDateString(), ServiceRequestController::dates()))
             ->toBe(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25']);
+    });
+
+    it('skips public holidays and the dates set by the admin (FUNC-116)', function () {
+        $this->travelTo('2026-12-30 10:00'); // chorshanba; 1-yanvar bayram, 3-yanvar yakshanba
+        Setting::put('holidays', ['2027-01-04']);
+        expect(array_map(fn ($d) => $d->toDateString(), ServiceRequestController::dates()))
+            ->toBe(['2026-12-31', '2027-01-02', '2027-01-05', '2027-01-06', '2027-01-07']);
     });
 });
 

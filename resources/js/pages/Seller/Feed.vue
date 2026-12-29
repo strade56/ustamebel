@@ -8,7 +8,7 @@ import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
-import { group, km, millions, money, moneyRange, type Locale, parseSom } from '@/lib/format';
+import { decimal, group, km, millions, money, moneyRange, type Locale, parseSom } from '@/lib/format';
 import { leftText, minutesLeft } from '@/lib/countdown';
 import { ask } from '@/lib/confirm';
 
@@ -93,7 +93,7 @@ const urgent = (i: FeedItem) => i.open && !i.myOffer && left(i) < 60;
         <div class="hidden flex-wrap items-end justify-between gap-4 lg:flex">
             <div>
                 <h1 class="text-[30px]">{{ trans('feed.title') }}</h1>
-                <p class="muted mt-1.5 text-[15px]">{{ trans('feed.stats', { n: String(stats.today), avg: String(stats.avgOffers).replace('.', ',') }) }}</p>
+                <p class="muted mt-1.5 text-[15px]">{{ trans('feed.stats', { n: String(stats.today), avg: decimal(stats.avgOffers) }) }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 <div class="card flex flex-col px-4 py-2.5">

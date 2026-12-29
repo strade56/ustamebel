@@ -4,7 +4,7 @@ import { Head, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import SellerLayout from '@/components/SellerLayout.vue';
-import { money, type Locale } from '@/lib/format';
+import { decimal, money, type Locale } from '@/lib/format';
 
 interface Row { month: string; offers: number; won: number; conversion: number | null; closed: number; turnover: number; rating: number | null; reviews: number }
 const props = defineProps<{ rows: Row[] }>();
@@ -47,7 +47,7 @@ const monthName = (m: string) => m.split('-').reverse().join('.'); // 12.2026 �
                         <td class="p-3.5">{{ r.won }}<span v-if="r.conversion !== null" class="muted"> · {{ r.conversion }}%</span></td>
                         <td class="p-3.5">{{ r.closed }}</td>
                         <td class="p-3.5">{{ r.turnover ? money(r.turnover, locale) : '—' }}</td>
-                        <td class="p-3.5">{{ r.rating !== null ? `★ ${String(r.rating).replace('.', ',')} (${r.reviews})` : '—' }}</td>
+                        <td class="p-3.5">{{ r.rating !== null ? `★ ${decimal(r.rating)} (${r.reviews})` : '—' }}</td>
                     </tr>
                 </tbody>
                 <tfoot>

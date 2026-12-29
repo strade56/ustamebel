@@ -55,6 +55,9 @@
 }
 
 @layer base {
+    :root {
+        --progress: theme(colors.accent.soft); /* Inertia yuklanish chizig‘i (app.ts) */
+    }
     body {
         @apply bg-sand font-sans text-ink antialiased;
     }

@@ -10,8 +10,10 @@ const props = defineProps<{
     plans: { id: number; code: string; commission: number }[];
     leads: { max_budget: number | null; price: number }[];
     secondApproval: number;
+    holidays: string[];
 }>();
-const form = useForm({ second_approval: props.secondApproval, split: [...props.split], plans: props.plans.map((p) => ({ id: p.id, commission: p.commission })), leads: props.leads.map((l) => ({ ...l })) });
+const form = useForm({ holidays: props.holidays.join(', '), second_approval: props.secondApproval, split: [...props.split], plans: props.plans.map((p) => ({ id: p.id, commission: p.commission })), leads: props.leads.map((l) => ({ ...l })) });
+const save = () => form.transform((d) => ({ ...d, holidays: d.holidays.split(/[\s,;]+/).filter(Boolean) })).post('/admin/sozlamalar', { preserveScroll: true });
 const sum = computed(() => Math.round(form.split.reduce((a, b) => a + Number(b || 0), 0) * 100) / 100);
 const errors = computed(() => Object.values(form.errors));
 const STAGES = ['advance', 'production', 'installation'] as const;
@@ -25,7 +27,7 @@ const STAGES = ['advance', 'production', 'installation'] as const;
             <p class="muted text-[15px]">{{ trans('admin.settings.subtitle') }}</p>
         </div>
 
-        <form class="flex max-w-[720px] flex-col gap-5" @submit.prevent="form.post('/admin/sozlamalar', { preserveScroll: true })">
+        <form class="flex max-w-[720px] flex-col gap-5" @submit.prevent="save">
             <section class="card flex flex-col gap-3 p-[22px]">
                 <h2 class="text-lg">{{ trans('admin.settings.split') }}</h2>
                 <div class="grid gap-3 sm:grid-cols-3">
@@ -53,6 +55,12 @@ const STAGES = ['advance', 'production', 'installation'] as const;
                 <h2 class="text-lg">{{ trans('admin.nav.disputes') }}</h2>
                 <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('admin.settings.second_approval') }}</span><input v-model.number="form.second_approval" type="number" min="0" class="inp" /></label>
                 <p class="muted text-[13px]">{{ trans('admin.settings.second_approval_hint') }}</p>
+            </section>
+
+            <section class="card flex flex-col gap-3 p-[22px]">
+                <h2 class="text-lg">{{ trans('admin.settings.holidays') }}</h2>
+                <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('admin.settings.holidays_label') }}</span><input v-model="form.holidays" type="text" class="inp" placeholder="10.03.2027, 17.05.2027" /></label>
+                <p class="muted text-[13px]">{{ trans('admin.settings.holidays_hint') }}</p>
             </section>
 
             <p v-for="e in errors" :key="e" role="alert" class="text-[13px] text-danger">{{ e }}</p>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { decimal } from '@/lib/format';
 import { Head, Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
@@ -21,7 +22,7 @@ const dash = '—';
 const days = (l: M['lead']) => (l ? (l.min === l.max ? trans('lead.days_one', { n: String(l.min) }) : trans('lead.days_range', { a: String(l.min), b: String(l.max) })) : dash);
 // Qatorlar: [yorliq, qiymat, "eng yaxshi" ni aniqlash uchun son (ko‘pi yaxshi bo‘lsa +, kami yaxshi bo‘lsa -)]
 const rows = computed(() => [
-    { label: trans('compare.rating'), cells: props.masters.map((m) => (m.reviews ? `★ ${String(m.rating).replace('.', ',')} (${m.reviews})` : dash)), score: props.masters.map((m) => (m.reviews ? m.rating : null)) },
+    { label: trans('compare.rating'), cells: props.masters.map((m) => (m.reviews ? `★ ${decimal(m.rating)} (${m.reviews})` : dash)), score: props.masters.map((m) => (m.reviews ? m.rating : null)) },
     { label: trans('compare.orders'), cells: props.masters.map((m) => String(m.orders)), score: props.masters.map((m) => m.orders) },
     { label: trans('compare.since'), cells: props.masters.map((m) => (m.since ? String(m.since) : dash)), score: props.masters.map((m) => (m.since ? -m.since : null)) },
     { label: trans('profile.warranty'), cells: props.masters.map((m) => (m.warranty ? trans('profile.months_n', { n: String(m.warranty) }) : dash)), score: props.masters.map((m) => m.warranty || null) },

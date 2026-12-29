@@ -19,7 +19,7 @@ defineProps<{ reports: { id: number; number: string; title: string; signed: stri
                 <span class="mt-0.5 text-success"><Icon name="check" :size="20" :stroke="3" /></span>
                 <span class="min-w-0 flex-1">
                     <b class="block text-sm">#{{ r.number }} · {{ r.title }}</b>
-                    <span class="muted block text-[12.5px]">{{ r.signed }} · {{ r.size }} mm</span>
+                    <span class="muted block text-[12.5px]">{{ r.signed }} · {{ trans('measurement.mm', { n: r.size }) }}</span>
                     <span v-if="r.skew" class="mt-1 inline-block text-[12.5px] font-semibold text-warning">{{ trans('measurer.skew_flag') }}</span>
                 </span>
             </li>

@@ -8,7 +8,7 @@ import Avatar from '@/components/ui/Avatar.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Chip from '@/components/ui/Chip.vue';
 import { askText } from '@/lib/confirm';
-import { money, moneyRange, type Locale } from '@/lib/format';
+import { decimal, money, moneyRange, type Locale } from '@/lib/format';
 import Icon from '@/components/ui/Icon.vue';
 import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
 
@@ -53,7 +53,7 @@ const loginUrl = `/kirish?qaytish=/ustalar/${props.master.id}`;
 const toggleFavorite = () => (usePage().props.auth?.user ? router.post(`/ustalar/${props.master.id}/saralash`, {}, { preserveScroll: true }) : router.visit(loginUrl));
 // Qidiruv tizimlari va ulashish oldindan ko‘rinishi uchun qisqa tavsif
 const description = computed(() =>
-    [props.master.district, props.master.types.join(', '), props.master.reviews ? `★ ${String(props.master.rating).replace('.', ',')} (${props.master.reviews})` : null].filter(Boolean).join(' · '));
+    [props.master.district, props.master.types.join(', '), props.master.reviews ? `★ ${decimal(props.master.rating)} (${props.master.reviews})` : null].filter(Boolean).join(' · '));
 // Median vaqtni tushunarli oraliqqa aylantiramiz (aniq daqiqa ko‘rsatish chalg‘itadi)
 const responseKey = computed(() => {
     const m = props.response?.minutes;

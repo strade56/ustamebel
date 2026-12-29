@@ -62,7 +62,7 @@ function payStage(Order $order, string $code, string $provider = 'payme', ?int $
 function toEstimate(Order $order): void
 {
     payStage($order, 'advance');
-    app(OrderStateMachine::class)->transition($order->refresh(), 'estimate_approval', $order->seller->user);
+    app(OrderStateMachine::class)->transition($order->refresh(), 'estimate_approval', $order->measurer);
 }
 
 function evidence(Order $order): void
@@ -92,7 +92,7 @@ describe('escrow flow', function () {
             ->and($this->ledger->balance($escrow))->toBe(Money::fromSom(2_580_000))
             ->and($this->ledger->balance('clearing:payme'))->toBeGreaterThanOrEqual(Money::fromSom(2_580_000));
 
-        app(OrderStateMachine::class)->transition($o, 'estimate_approval', $this->akmal->user);
+        app(OrderStateMachine::class)->transition($o, 'estimate_approval', $o->measurer);
         $this->escrow->approveEstimate($o, $this->buyer);
         // Avans ustaga: 2 580 000 dan 5% = 129 000 komissiya
         expect($this->ledger->balance($escrow))->toBe(0)
@@ -133,7 +133,7 @@ describe('escrow flow', function () {
             ->and($p->stage_codes)->toBe(['advance', 'production', 'installation'])
             ->and($this->ledger->balance(Ledger::escrow($o->id)))->toBe($o->total_tiyin);
 
-        app(OrderStateMachine::class)->transition($o->refresh(), 'estimate_approval', $this->akmal->user);
+        app(OrderStateMachine::class)->transition($o->refresh(), 'estimate_approval', $o->measurer);
         $this->escrow->approveEstimate($o, $this->buyer);
         expect($o->refresh()->status)->toBe('production'); // ishlab chiqarish puli allaqachon escrowda
     });

@@ -57,12 +57,12 @@ class PaymentsReconcile extends Command
                 $problems++;
             });
 
-        Payment::where('status', 'paid')->lazyById()->each(function (Payment $p) use (&$problems) {
-            if (! LedgerTransaction::where('idempotency_key', "payment:{$p->id}:funded")->exists()) {
+        Payment::where('status', 'paid')
+            ->whereNotExists(LedgerTransaction::whereRaw("idempotency_key = 'payment:' || payments.id || ':funded'"))
+            ->lazyById()->each(function (Payment $p) use (&$problems) {
                 Log::critical("[payments:reconcile] to‘lov #{$p->id} 'paid', lekin ledgerda yozuv yo‘q");
                 $problems++;
-            }
-        });
+            });
 
         LedgerAccount::where('code', 'like', 'escrow:order:%')->where('balance_tiyin', '>', 0)->lazyById()->each(function (LedgerAccount $a) use (&$problems) {
             $id = (int) substr($a->code, strlen('escrow:order:'));

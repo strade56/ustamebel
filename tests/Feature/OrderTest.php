@@ -263,7 +263,7 @@ describe('state machine', function () {
         $this->machine->transition($order, 'measuring', null, 'payme callback');
         expect($stage('advance'))->toBe('confirmed')->and($stage('measurement'))->toBe('active');
 
-        $this->machine->transition($order, 'estimate_approval', $this->akmal->user);
+        $this->machine->transition($order, 'estimate_approval', actorFor($order, 'measurer'));
         expect($stage('measurement'))->toBe('confirmed')->and($stage('estimate'))->toBe('awaiting_confirmation');
 
         $this->machine->transition($order, 'disputed', $this->buyer, 'o‘lcham noto‘g‘ri');
@@ -293,7 +293,7 @@ describe('price revision (FUNC-09)', function () {
         $order = makeOrder();
         satisfyGuards($order, 'measuring');
         test()->machine->transition($order, 'measuring', null);
-        test()->machine->transition($order, 'estimate_approval', test()->akmal->user);
+        test()->machine->transition($order, 'estimate_approval', actorFor($order, 'measurer'));
 
         return $order;
     }

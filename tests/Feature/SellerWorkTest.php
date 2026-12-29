@@ -18,6 +18,7 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -47,7 +48,7 @@ function swAdvance(Order $order, string $to): Order
     if ($to === 'measuring') {
         return $order->refresh();
     }
-    app(OrderStateMachine::class)->transition($order->refresh(), 'estimate_approval', $seller);
+    app(OrderStateMachine::class)->transition($order->refresh(), 'estimate_approval', $order->measurer);
     app(EscrowService::class)->approveEstimate($order->refresh(), $order->buyer);
     $pay('production');
     if ($to === 'production') {
@@ -126,6 +127,16 @@ it('records the ICan stub export in production', function () {
     $this->actingAs(User::find($this->akmal->user_id))->post("/usta/buyurtmalar/{$o->id}/ican")->assertRedirect();
 
     expect(AuditLog::where('event', 'order.ican_exported')->where('subject_id', $o->id)->count())->toBe(1);
+});
+
+it('hides the ICan stub in production', function () {
+    $o = swAdvance($this->order, 'production');
+    $page = fn () => $this->actingAs(User::find($this->akmal->user_id))->get("/usta/buyurtmalar?buyurtma={$o->id}");
+    $page()->assertInertia(fn ($p) => $p->where('selected.canIcan', true));
+    app()->detectEnvironment(fn () => 'production');
+
+    $page()->assertInertia(fn ($p) => $p->where('selected.canIcan', false));
+    $this->withoutMiddleware(PreventRequestForgery::class)->post("/usta/buyurtmalar/{$o->id}/ican")->assertNotFound();
 });
 
 it('refuses the ICan export before production', function () {

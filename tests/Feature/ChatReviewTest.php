@@ -2,6 +2,7 @@
 
 use App\Domain\Orders\OrderService;
 use App\Domain\Reviews\ReviewService;
+use App\Http\Controllers\ChatController;
 use App\Models\AuditLog;
 use App\Models\FurnitureType;
 use App\Models\MeasurementReport;
@@ -55,6 +56,19 @@ it('lets buyer and seller chat, with read receipts and photo access', function (
     // Xaridor keyingi so‘rovda o‘z xabarlari o‘qilganini ko‘radi
     $mine = $this->actingAs($this->buyer)->getJson("/buyurtma/{$this->order->id}/chat/xabarlar?after=0")->json('messages');
     expect($mine[0]['read'])->toBeTrue();
+});
+
+it('opens a long chat at the newest messages and pages back (ARCH-22)', function () {
+    foreach (range(1, ChatController::PAGE + 5) as $i) {
+        Message::create(['order_id' => $this->order->id, 'user_id' => $this->buyer->id, 'body' => "m$i"]);
+    }
+    $this->actingAs($this->buyer)->get("/buyurtma/{$this->order->id}/chat")
+        ->assertInertia(fn ($p) => $p->where('more', true)->has('messages', ChatController::PAGE)->where('messages.0.text', 'm6'));
+    $first = Message::firstWhere('body', 'm6')->id;
+    $old = $this->getJson("/buyurtma/{$this->order->id}/chat/xabarlar?before=$first")->json('messages');
+    expect(array_column($old, 'text'))->toBe(['m1', 'm2', 'm3', 'm4', 'm5']);
+    $next = $this->getJson("/buyurtma/{$this->order->id}/chat/xabarlar?after=$first")->json('messages');
+    expect($next[0]['text'])->toBe('m7');
 });
 
 it('hides the chat from strangers and validates input', function () {
