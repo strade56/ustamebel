@@ -22,7 +22,7 @@ class OnboardingController extends Controller
 {
     public function create(Request $request): Response|RedirectResponse
     {
-        abort_if($request->user()->hasAnyRole(['moderator', 'admin', 'measurer', 'installer']), 403);
+        abort_if($request->user()->hasAnyRole(['moderator', 'admin', 'measurer']), 403);
         if ($request->user()->seller) {
             return to_route('seller.profile');
         }
@@ -37,7 +37,7 @@ class OnboardingController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
-        abort_if($user->hasAnyRole(['moderator', 'admin', 'measurer', 'installer']), 403);
+        abort_if($user->hasAnyRole(['moderator', 'admin', 'measurer']), 403);
         if ($user->seller) {
             return to_route('seller.profile');
         }

@@ -7,7 +7,7 @@ use Spatie\Permission\Models\Role;
 
 class RoleSeeder extends Seeder
 {
-    public const ROLES = ['buyer', 'seller', 'measurer', 'installer', 'moderator', 'admin'];
+    public const ROLES = ['buyer', 'seller', 'measurer', 'moderator', 'admin'];
 
     public function run(): void
     {

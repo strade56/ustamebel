@@ -17,7 +17,7 @@
 | PWA | `vite-plugin-pwa` (Workbox) + `idb` (IndexedDB), faqat `/olchovchi` qismi uchun. |
 | Sifat | Pest (+ coverage uchun `pcov` o‘rnatish kerak, hozir yo‘q), Pint, Larastan, ESLint, `vue-tsc`. |
 | Fayllar | `spatie/laravel-medialibrary`, disk `s3` (lokalda MinIO yoki `local` disk). |
-| Ruxsatlar | `spatie/laravel-permission`: `buyer`, `seller`, `measurer`, `installer`, `moderator`, `admin`. |
+| Ruxsatlar | `spatie/laravel-permission`: `buyer`, `seller`, `measurer`, `moderator`, `admin`. |
 | i18n | `lang/uz.json` (lotin, asosiy), `lang/uz_Cyrl.json`, `lang/ru.json`; Vue’da `laravel-vue-i18n`. |
 
 ## 1. Ma’lumotlar modeli (ER)
@@ -285,7 +285,7 @@ Har bosqich oxirida: `php artisan test` yashil, Pint/Larastan/ESLint/`vue-tsc` x
 10. **Lid narx matritsasi** — aniq qiymatlar? Taxmin: byudjet < 7 mln → 20 000; 7–12 → 25 000; 12–18 → 35 000; ≥ 18 → 45 000 so‘m.
 11. **Ustaga pul yechish** — qaysi kanal (Payme/Click payout, bank o‘tkazmasi)? Avtomatik kunlik 18:00 mi, qo‘lda mi, ikkalasimi? Hozircha `PayoutProvider` stub.
 12. **O‘lchovchi kim?** Preview’da bitta o‘lchovchi (Jasur Toshmatov) turli ustalar buyurtmalariga boradi va “Daromad 320 000” ko‘rsatiladi → platforma o‘lchovchilari. Kim tayinlaydi (admin, avtomatik)? Kim to‘laydi?
-13. **O‘rnatuvchi** — alohida rol va ilova kerakmi yoki o‘rnatish dalillarini sotuvchi yuklaydimi? Taxmin: MVPda sotuvchi.
+13. **O‘rnatuvchi** — alohida rol va ilova kerakmi yoki o‘rnatish dalillarini sotuvchi yuklaydimi? Qaror (2026-12-29): dalillarni sotuvchi yuklaydi, `installer` roli olib tashlandi.
 14. **Fiskal cheklar** (yopilgan buyurtmada “Fiskal cheklar (3 ta)”) — OFD integratsiyasi kerakmi yoki provayder chekining havolasi yetarlimi?
 15. **Yandex** Maps/Geocoder API kaliti, **Eskiz** login, **Telegram** bot tokeni — sizdan kerak (hozircha fake).
 16. **Kalkulyator** faqat shkaf-kupe uchun chizilgan. Oshxona/yotoqxona/ofis uchun formula? Taxmin: oddiy “uzunlik metri × narx” formulasi, sozlamalarda.
