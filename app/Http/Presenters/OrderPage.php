@@ -5,6 +5,7 @@ namespace App\Http\Presenters;
 use App\Domain\Ledger\Ledger;
 use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\OrderStateMachine;
+use App\Domain\Orders\WarrantyService;
 use App\Domain\Payments\PaymentService;
 use App\Models\AuditLog;
 use App\Models\Dispute;
@@ -13,6 +14,7 @@ use App\Models\Order;
 use App\Models\OrderStage;
 use App\Models\Review;
 use App\Models\User;
+use App\Models\WarrantyClaim;
 use App\Support\Dates;
 use App\Support\Phone;
 use Carbon\CarbonInterface;
@@ -58,8 +60,23 @@ class OrderPage
             'total' => $order->total_tiyin,
             'reviewRating' => Review::withoutGlobalScope('visible')->where('order_id', $order->id)->value('rating'),
             'warrantyMonths' => $order->offer->warranty_months,
-            'warrantyUntil' => $order->closed_at && $order->offer->warranty_months
-                ? $this->day($order->closed_at->copy()->addMonths($order->offer->warranty_months), year: true) : null,
+            'warrantyUntil' => ($until = $order->warrantyUntil()) ? $this->day($until, year: true) : null,
+            'warranty' => [
+                'canClaim' => $isBuyer && app(WarrantyService::class)->canClaim($order),
+                'claims' => $order->warrantyClaims()->with('media')->latest('id')->get()->map(fn (WarrantyClaim $c) => [
+                    'id' => $c->id,
+                    'status' => $c->status,
+                    'description' => $c->description,
+                    'reply' => $c->reply,
+                    'photos' => $c->getMedia('photos')->map(fn (Media $m) => $this->fileUrl($order, $m))->values(),
+                    'date' => $this->day($c->created_at, year: true),
+                    'due' => $this->moment($c->due_at),
+                    'escalated' => $c->escalated_at !== null,
+                    'canAnswer' => $c->status === 'open' && in_array('seller', $roles, true),
+                    'canResolve' => $isBuyer && $c->status !== 'resolved',
+                    'canEscalate' => $isBuyer && $c->canEscalate(),
+                ]),
+            ],
             'closedAt' => $order->closed_at ? $this->day($order->closed_at) : null,
             'durationDays' => $order->closed_at ? (int) $order->created_at->startOfDay()->diffInDays($order->closed_at->copy()->startOfDay()) : null,
             'master' => [
@@ -142,6 +159,7 @@ class OrderPage
                 'order.stage_submitted' => [__('history.submitted', ['n' => $m['photos'] ?? 0]), null, null],
                 'order.refunded' => [__('history.refunded'), $m['amount'], null],
                 'order.cancel_proposed' => [__('history.cancel_proposed', ['reason' => $r->reason]), $m['refund'], null],
+                'order.warranty_opened', 'order.warranty_answered', 'order.warranty_escalated', 'order.warranty_resolved' => [__('history.'.substr($r->event, 6)), null, null],
                 'order.cancel_declined' => [__('history.cancel_declined'), null, null],
                 'order.transition' => match (true) {
                     $r->to === 'estimate_approval' && $r->from === 'measuring' => [__('history.measured'), null, null],

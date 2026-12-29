@@ -9,8 +9,9 @@ const props = defineProps<{
     split: number[];
     plans: { id: number; code: string; commission: number }[];
     leads: { max_budget: number | null; price: number }[];
+    secondApproval: number;
 }>();
-const form = useForm({ split: [...props.split], plans: props.plans.map((p) => ({ id: p.id, commission: p.commission })), leads: props.leads.map((l) => ({ ...l })) });
+const form = useForm({ second_approval: props.secondApproval, split: [...props.split], plans: props.plans.map((p) => ({ id: p.id, commission: p.commission })), leads: props.leads.map((l) => ({ ...l })) });
 const sum = computed(() => Math.round(form.split.reduce((a, b) => a + Number(b || 0), 0) * 100) / 100);
 const errors = computed(() => Object.values(form.errors));
 const STAGES = ['advance', 'production', 'installation'] as const;
@@ -46,6 +47,12 @@ const STAGES = ['advance', 'production', 'installation'] as const;
                     <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('admin.settings.budget_to') }}</span><input v-model.number="l.max_budget" type="number" min="1" class="inp" :placeholder="trans('admin.settings.unlimited')" /></label>
                     <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('admin.settings.lead_price') }}</span><input v-model.number="l.price" type="number" min="1" class="inp" /></label>
                 </div>
+            </section>
+
+            <section class="card flex flex-col gap-3 p-[22px]">
+                <h2 class="text-lg">{{ trans('admin.nav.disputes') }}</h2>
+                <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('admin.settings.second_approval') }}</span><input v-model.number="form.second_approval" type="number" min="0" class="inp" /></label>
+                <p class="muted text-[13px]">{{ trans('admin.settings.second_approval_hint') }}</p>
             </section>
 
             <p v-for="e in errors" :key="e" role="alert" class="text-[13px] text-danger">{{ e }}</p>

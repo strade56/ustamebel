@@ -4,6 +4,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, reactive, ref, watch } from 'vue';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
 import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
 import Select from '@/components/ui/Select.vue';
 
@@ -55,7 +56,7 @@ watch(() => [form.district, form.sort, form.certified, form.type, form.rating], 
                 {{ trans('masters.certified_only') }}
             </label>
         </form>
-        <div v-if="masters.length" class="grid gap-5 lg:grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
+        <div v-if="masters.length" class="grid gap-5 md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
             <div v-for="m in masters" :key="m.id" class="flex flex-col gap-2">
                 <MasterCard :master="m" :href="`/ustalar/${m.id}`" />
                 <label class="flex min-h-11 items-center gap-2 text-[14px]">
@@ -74,7 +75,9 @@ watch(() => [form.district, form.sort, form.certified, form.type, form.rating], 
                 <Link v-if="picked.length >= 2" :href="compareUrl" class="btn btn-p h-11 no-underline">{{ trans('compare.go') }}</Link>
             </div>
         </div>
-        <p v-if="!masters.length" class="muted">{{ trans('masters.empty') }}</p>
+        <div v-if="!masters.length" class="card flex">
+            <EmptyState icon="search" :title="trans('masters.empty')" :text="trans('masters.empty_text')"><Link href="/ustalar" class="btn btn-p h-11 no-underline">{{ trans('masters.reset') }}</Link></EmptyState>
+        </div>
     </main>
     <AppFooter class="hidden lg:block" />
     <div class="h-10 lg:hidden" />

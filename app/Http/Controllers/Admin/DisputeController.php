@@ -16,7 +16,7 @@ class DisputeController extends Controller
 {
     public function index(Request $request, AdminDisputes $page): Response
     {
-        return Inertia::render('Admin/Disputes', $page->build($request->integer('nizo') ?: null));
+        return Inertia::render('Admin/Disputes', $page->build($request->integer('nizo') ?: null, $request->user()));
     }
 
     public function resolve(Request $request, Dispute $dispute, DisputeService $service): RedirectResponse
@@ -27,9 +27,13 @@ class DisputeController extends Controller
             'justification' => ['required', 'string', 'min:10', 'max:2000'],
         ]);
         try {
-            $service->resolve($dispute, $request->user(), $data['decision'], isset($data['buyer_som']) ? (int) $data['buyer_som'] * 100 : null, $data['justification']);
+            $done = $service->resolve($dispute, $request->user(), $data['decision'], isset($data['buyer_som']) ? (int) $data['buyer_som'] * 100 : null, $data['justification']);
         } catch (OrderTransitionException $e) {
             return back()->withErrors(['decision' => __($e->key)]);
+        }
+
+        if (! $done) {
+            return to_route('admin.disputes', ['nizo' => $dispute->id])->with('status', __('dispute.admin.proposed', ['number' => $dispute->number]));
         }
 
         return to_route('admin.disputes')->with('status', __('dispute.admin.resolved', ['number' => $dispute->number]));

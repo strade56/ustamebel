@@ -2,16 +2,20 @@
 
 namespace App\Http\Presenters;
 
+use App\Domain\Orders\DisputeService;
 use App\Models\Dispute;
 use App\Models\DisputeEvent;
 use App\Models\Message;
+use App\Models\User;
 use App\Support\Dates;
 
 /** Admin-nizolar: ochiq nizolar (muddat bo‘yicha) va tanlangani. */
 class AdminDisputes
 {
+    public function __construct(private DisputeService $disputes) {}
+
     /** @return array<string, mixed> */
-    public function build(?int $selected): array
+    public function build(?int $selected, User $viewer): array
     {
         $open = Dispute::with('order.seller.user', 'order.buyer', 'order.request.furnitureType', 'order.stages', 'stage')->where('status', '!=', 'resolved')->orderBy('deadline_at')->get();
         $current = $open->firstWhere('id', $selected) ?? $open->first();
@@ -27,14 +31,15 @@ class AdminDisputes
                 'type' => $d->order->request->furnitureType->localizedName(),
                 'seller' => $d->order->seller->brand_name,
                 'frozen' => $d->frozen_tiyin,
+                'second' => $d->proposal !== null,
             ]),
             'frozenTotal' => (int) $open->sum('frozen_tiyin'),
-            'selected' => $current ? $this->detail($current) : null,
+            'selected' => $current ? $this->detail($current, $viewer) : null,
         ];
     }
 
     /** @return array<string, mixed> */
-    private function detail(Dispute $d): array
+    private function detail(Dispute $d, User $viewer): array
     {
         $o = $d->order;
         $events = $d->events()->with('actor', 'media')->get();
@@ -52,6 +57,14 @@ class AdminDisputes
             'openedAt' => Dates::moment($d->created_at->copy()->setTimezone(config('app.timezone'))),
             'frozen' => $d->frozen_tiyin,
             'hours' => (int) max(0, floor(now()->diffInMinutes($d->deadline_at, false) / 60)),
+            'needsSecond' => $this->disputes->needsSecond($d->frozen_tiyin),
+            'proposal' => $d->proposal ? [
+                'mine' => $d->proposal['by'] === $viewer->id,
+                'by' => User::whereKey($d->proposal['by'])->value('name'),
+                'decision' => $d->proposal['decision'],
+                'refund' => $d->proposal['refund'],
+                'justification' => $d->proposal['justification'],
+            ] : null,
             'extended' => $d->extended_at !== null,
             'reasons' => $d->reasons,
             'description' => $d->description,

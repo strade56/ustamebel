@@ -10,6 +10,7 @@ use App\Models\Seller;
 use App\Models\User;
 use App\Support\Dates;
 use App\Support\Phone;
+use App\Support\StaffSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -20,21 +21,17 @@ class UserController extends Controller
 {
     public function index(Request $request): Response
     {
-        $q = trim((string) $request->string('q')->limit(60, ''));
-        $like = '%'.addcslashes($q, '%_\\').'%';
-        $digits = preg_replace('/\D/', '', $q);
+        $s = new StaffSearch($request);
         $blocked = $request->boolean('bloklangan');
 
         $page = User::with('seller', 'roles')
             ->when($blocked, fn ($b) => $b->where(fn ($w) => $w->whereNotNull('blocked_at')->orWhereRelation('seller', 'status', 'suspended')))
-            ->when($q !== '', fn ($b) => $b->where(fn ($w) => $w
-                ->whereLike('name', $like)
-                ->when(strlen($digits) >= 4, fn ($p) => $p->orWhereLike('phone', "%$digits%"))
-                ->orWhereHas('seller', fn ($s) => $s->whereLike('brand_name', $like))))
+            ->when($s->q !== '', fn ($b) => $b->where(fn ($w) => $w->where($s->user(...))
+                ->orWhereHas('seller', fn ($b) => $b->whereLike('brand_name', $s->like))))
             ->latest('id')->simplePaginate(30)->withQueryString();
 
         return Inertia::render('Admin/Users', [
-            'q' => $q,
+            'q' => $s->q,
             'blocked' => $blocked,
             'rows' => collect($page->items())->map(fn (User $u) => $this->row($u)),
             'prev' => $page->previousPageUrl(),

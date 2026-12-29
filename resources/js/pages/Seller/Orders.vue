@@ -50,7 +50,7 @@ interface Detail extends Card {
     cancel: OrderCancel | null;
 }
 
-const props = defineProps<{ columns: { key: string; items: Card[] }[]; total: number; escrowTotal: number; selected: Detail | null }>();
+const props = defineProps<{ columns: { key: string; items: Card[] }[]; total: number; claims: { id: number; order: number; number: string; due: string }[]; escrowTotal: number; selected: Detail | null }>();
 const locale = computed(() => usePage().props.locale as Locale);
 const orderError = computed(() => (usePage().props.errors as Record<string, string>).order);
 
@@ -127,6 +127,10 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
                 </button>
             </div>
         </div>
+
+        <Link v-for="c in claims" :key="c.id" :href="`/buyurtma/${c.order}`" class="flex items-center gap-2.5 rounded-btn bg-warning-bg px-3.5 py-3 text-[13.5px] font-semibold text-warning no-underline max-lg:mx-4 max-lg:mb-2">
+            <Icon name="shield" :size="18" />{{ trans('warranty.waiting', { number: c.number, date: c.due }) }}
+        </Link>
 
         <div v-if="!total" class="card max-lg:mx-4"><EmptyState :title="trans('seller.orders.empty_title')" :text="trans('seller.orders.empty_text')" /></div>
 

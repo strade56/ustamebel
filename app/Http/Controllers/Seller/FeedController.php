@@ -20,6 +20,8 @@ class FeedController extends Controller
     /** Byudjet filtri: yuqori chegara (so‘m) bo‘yicha */
     public const BUDGETS = ['all' => null, 'lt7' => [0, 7_000_000], '7-12' => [7_000_000, 12_000_000], '12-18' => [12_000_000, 18_000_000], 'gt18' => [18_000_000, null]];
 
+    private const PAGE = 50;
+
     public const SORTS = ['new', 'deadline', 'budget'];
 
     public function index(Request $request, RequestCard $card, Ledger $ledger): Response
@@ -51,16 +53,18 @@ class FeedController extends Controller
         match ($f['sort']) {
             'deadline' => $q->orderByRaw("status = 'open' desc")->orderBy('closes_at'),
             'budget' => $q->orderByRaw('budget_high_tiyin desc nulls last'), // PostgreSQL null’ni tepaga qo‘yadi
-            default => $q->latest('id'),
+            default => null, // yangisi birinchi: pastdagi id tartibi
         };
-        // shortcut: 50 ta bilan cheklangan, sahifalash keyin (hajm oshganda)
-        $requests = $q->limit(50)->get();
+        $total = (clone $q)->count();
+        // shortcut: 500 tagacha; undan ko‘pida lentada filtr toraytiriladi (qancha ko‘rsatilgani yozilgan)
+        $requests = $q->orderByDesc('id')->limit(min(max($request->integer('soni', self::PAGE), self::PAGE), 500))->get();
         $mine = Offer::where('seller_id', $seller->id)->whereIn('request_id', $requests->pluck('id'))->get(['id', 'request_id', 'price_tiyin', 'status'])->keyBy('request_id');
 
         $today = ServiceRequest::matching($seller)->where('created_at', '>=', today());
 
         return Inertia::render('Seller/Feed', [
             'items' => $requests->map(fn (ServiceRequest $r) => $card->make($r, $seller, $mine[$r->id]->price_tiyin ?? null) + ['myOfferId' => $r->status !== 'ordered' && ($mine[$r->id]->status ?? null) === 'sent' ? $mine[$r->id]->id : null]),
+            'total' => $total,
             'filters' => $f,
             'districts' => District::orderBy('sort')->get()->map(fn (District $d) => ['id' => $d->id, 'name' => $d->localizedName()]),
             'types' => FurnitureType::orderBy('sort')->get()->map(fn (FurnitureType $t) => ['id' => $t->id, 'name' => $t->localizedName()]),

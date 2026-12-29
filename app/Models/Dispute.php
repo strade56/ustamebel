@@ -14,6 +14,7 @@ class Dispute extends Model
 
     protected $casts = [
         'reasons' => 'array',
+        'proposal' => 'array',
         'deadline_at' => 'datetime',
         'escalated_at' => 'datetime',
         'extended_at' => 'datetime',

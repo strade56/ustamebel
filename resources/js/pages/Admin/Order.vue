@@ -5,6 +5,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import MeasurementCard from '@/components/order/MeasurementCard.vue';
+import WarrantyPanel from '@/components/order/WarrantyPanel.vue';
 import Badge from '@/components/ui/Badge.vue';
 import EscrowCard from '@/components/ui/EscrowCard.vue';
 import Select from '@/components/ui/Select.vue';
@@ -135,6 +136,11 @@ const openChat = async () => {
                 <Link v-if="d.open" :href="`/admin/nizolar?nizo=${d.id}`" class="font-semibold">{{ d.number }}</Link><b v-else>{{ d.number }}</b>
                 <span class="muted"> · {{ d.date }}</span> — {{ d.text }}
             </p>
+        </section>
+
+        <section v-if="order.warranty.claims.length" class="card flex flex-col gap-2.5 p-[22px]">
+            <h2 class="text-lg">{{ trans('support.topic.warranty') }}</h2>
+            <WarrantyPanel :order-id="order.id" :warranty="order.warranty" />
         </section>
 
         <section class="card flex flex-col gap-2 p-[22px]">

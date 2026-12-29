@@ -5,6 +5,8 @@ import { trans } from 'laravel-vue-i18n';
 import { ref } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
+import Pager from '@/components/ui/Pager.vue';
 import type { AdminUserRow } from '@/types/admin';
 
 const props = defineProps<{ q: string; blocked: boolean; rows: AdminUserRow[]; prev: string | null; next: string | null }>();
@@ -25,7 +27,7 @@ const go = () => router.get('/admin/foydalanuvchilar', { q: q.value || undefined
             <label class="flex min-h-11 items-center gap-2 text-[14px]"><input v-model="blocked" type="checkbox" class="size-5" />{{ trans('admin.users.only_blocked') }}</label>
             <button type="submit" class="btn btn-p">{{ trans('admin.find') }}</button>
         </form>
-        <p v-if="!rows.length" class="muted card p-5 text-center text-sm">{{ trans('admin.not_found') }}</p>
+        <div v-if="!rows.length" class="card flex"><EmptyState icon="search" :title="trans('admin.not_found')" /></div>
         <Link v-for="u in rows" :key="u.id" :href="`/admin/foydalanuvchilar/${u.id}`" class="card flex flex-wrap items-center justify-between gap-3 px-[18px] py-3.5 text-ink no-underline">
             <span class="flex min-w-0 flex-col gap-1">
                 <b class="text-[15px]">{{ u.name ?? u.phone }}<template v-if="u.seller?.name"> · {{ u.seller.name }}</template></b>
@@ -36,9 +38,6 @@ const go = () => router.get('/admin/foydalanuvchilar', { q: q.value || undefined
                 <Badge v-if="u.seller" :kind="u.seller.status === 'verified' ? 'success' : u.seller.status === 'suspended' ? 'danger' : 'draft'">{{ trans(`profile.status.${u.seller.status}`) }}</Badge>
             </span>
         </Link>
-        <nav v-if="prev || next" class="flex gap-2.5" :aria-label="trans('admin.pages')">
-            <Link v-if="prev" :href="prev" class="btn btn-s no-underline">{{ trans('admin.prev') }}</Link>
-            <Link v-if="next" :href="next" class="btn btn-s no-underline">{{ trans('admin.next') }}</Link>
-        </nav>
+        <Pager :prev="prev" :next="next" />
     </AdminLayout>
 </template>

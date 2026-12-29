@@ -18,6 +18,7 @@ use App\Models\OrderStage;
 use App\Models\Review;
 use App\Models\ServiceRequest;
 use App\Models\StageEvidence;
+use App\Models\WarrantyClaim;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -144,6 +145,7 @@ class OrderController extends Controller
             $owner instanceof MeasurementReport => $owner->order_id === $order->id,
             $owner instanceof Message => $owner->order_id === $order->id,
             $owner instanceof Review => $owner->order_id === $order->id,
+            $owner instanceof WarrantyClaim => $owner->order_id === $order->id,
             $owner instanceof DisputeEvent => $order->disputes()->whereKey($owner->dispute_id)->exists(),
             default => false,
         };

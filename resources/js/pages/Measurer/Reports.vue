@@ -4,8 +4,9 @@ import { trans } from 'laravel-vue-i18n';
 import MeasurerLayout from '@/components/measurer/MeasurerLayout.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
+import Pager from '@/components/ui/Pager.vue';
 
-defineProps<{ reports: { id: number; number: string; title: string; signed: string; size: string; skew: boolean }[] }>();
+defineProps<{ reports: { id: number; number: string; title: string; signed: string; size: string; skew: boolean }[]; prev: string | null; next: string | null }>();
 </script>
 
 <template>
@@ -23,5 +24,6 @@ defineProps<{ reports: { id: number; number: string; title: string; signed: stri
                 </span>
             </li>
         </ul>
+        <Pager :prev="prev" :next="next" class="px-4 pb-4" />
     </MeasurerLayout>
 </template>

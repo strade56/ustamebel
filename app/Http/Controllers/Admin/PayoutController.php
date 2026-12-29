@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Payout;
 use App\Support\Money;
+use App\Support\StaffSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,9 +22,13 @@ class PayoutController extends Controller
     {
         $admin = $request->user()->hasRole('admin');
 
+        $s = new StaffSearch($request);
+        $page = Payout::with('seller')
+            ->when($s->q !== '', fn ($b) => $b->whereHas('seller', fn ($w) => $w->whereLike('brand_name', $s->like)->orWhereHas('user', $s->user(...))))
+            ->orderByRaw("case status when 'pending' then 0 else 1 end")->orderByDesc('id')->simplePaginate(30)->withQueryString();
+
         return Inertia::render('Admin/Payouts', [
-            'rows' => Payout::with('seller')
-                ->orderByRaw("case status when 'pending' then 0 else 1 end")->orderByDesc('id')->limit(100)->get()
+            'rows' => collect($page->items())
                 ->map(fn (Payout $p) => [
                     'id' => $p->id,
                     'seller' => $p->seller->brand_name,
@@ -35,6 +40,9 @@ class PayoutController extends Controller
                     'date' => $p->created_at?->format('d.m.Y H:i'),
                     'decide' => $admin && $p->isStuck(),
                 ]),
+            'q' => $s->q,
+            'prev' => $page->previousPageUrl(),
+            'next' => $page->nextPageUrl(),
         ]);
     }
 

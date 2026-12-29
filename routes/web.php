@@ -42,8 +42,10 @@ use App\Http\Controllers\Seller\ReviewReplyController as SellerReviewReplyContro
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TelegramController;
+use App\Http\Controllers\WarrantyController;
 use App\Http\Controllers\Webhooks\ClickController;
 use App\Http\Controllers\Webhooks\PaymeController;
+use App\Http\Middleware\ReadOnlySession;
 use App\Http\Middleware\SetLocale;
 use App\Models\Seller;
 use Illuminate\Http\Request;
@@ -66,8 +68,8 @@ Route::get('/saralanganlar', [MasterFavoriteController::class, 'index'])->middle
 Route::post('/ustalar/{seller}/saralash', [MasterFavoriteController::class, 'toggle'])->whereNumber('seller')->middleware(['auth', 'throttle:60,1'])->name('masters.favorite');
 Route::post('/ustalar/{seller}/shikoyat', MasterReportController::class)->whereNumber('seller')->middleware(['auth', 'throttle:5,1'])->name('masters.report');
 Route::post('/ustalar/{seller}/savol', MasterQuestionController::class)->whereNumber('seller')->middleware(['auth', 'throttle:10,1'])->name('masters.question');
-Route::get('/ustalar/{seller}/sertifikat/{certificate}', [MasterProfileController::class, 'certificateFile'])->whereNumber(['seller', 'certificate'])->middleware('throttle:120,1')->name('masters.certificate');
-Route::get('/ustalar/{seller}/sharh-rasm/{media}', [MasterProfileController::class, 'reviewPhoto'])->whereNumber(['seller', 'media'])->middleware('throttle:120,1')->name('masters.review-photo');
+Route::get('/ustalar/{seller}/sertifikat/{certificate}', [MasterProfileController::class, 'certificateFile'])->whereNumber(['seller', 'certificate'])->middleware(['throttle:120,1', ReadOnlySession::class])->name('masters.certificate');
+Route::get('/ustalar/{seller}/sharh-rasm/{media}', [MasterProfileController::class, 'reviewPhoto'])->whereNumber(['seller', 'media'])->middleware(['throttle:120,1', ReadOnlySession::class])->name('masters.review-photo');
 
 Route::get('/oferta', fn () => Inertia::render('Legal/Offer'))->name('offer');
 Route::get('/yordam', [SupportController::class, 'show'])->name('support');
@@ -93,11 +95,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/takliflar/{offer}/tanlash', [OrderController::class, 'select'])->middleware('throttle:10,1')->name('offers.select');
     Route::get('/buyurtmalarim', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/buyurtma/{order}', [OrderController::class, 'show'])->name('orders.show');
-    Route::get('/buyurtma/{order}/fayl/{media}', [OrderController::class, 'file'])->name('orders.file');
+    Route::get('/buyurtma/{order}/fayl/{media}', [OrderController::class, 'file'])->middleware(ReadOnlySession::class)->name('orders.file');
     Route::get('/buyurtma/{order}/chat', [ChatController::class, 'show'])->name('chat.show');
     Route::get('/buyurtma/{order}/chat/xabarlar', [ChatController::class, 'poll'])->middleware('throttle:120,1')->name('chat.poll');
     Route::post('/buyurtma/{order}/chat', [ChatController::class, 'store'])->middleware('throttle:30,1')->name('chat.store');
-    Route::get('/buyurtma/{order}/smeta.pdf', [ChatController::class, 'estimatePdf'])->name('orders.estimate.pdf');
+    Route::get('/buyurtma/{order}/smeta.pdf', [ChatController::class, 'estimatePdf'])->middleware(ReadOnlySession::class)->name('orders.estimate.pdf');
     Route::get('/buyurtma/{order}/sharh', [ReviewController::class, 'create'])->name('reviews.create');
     Route::post('/buyurtma/{order}/sharh', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('reviews.store');
     Route::middleware('throttle:20,1')->group(function () {
@@ -112,6 +114,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/buyurtma/{order}/bosqich/{stage:code}/tasdiq', [OrderController::class, 'confirmStage'])->scopeBindings()->name('orders.stage.confirm');
         Route::post('/buyurtma/{order}/tolov/{stage:code}', [PaymentController::class, 'start'])->scopeBindings()->name('payments.start');
         Route::post('/buyurtma/{order}/nizo', [DisputeController::class, 'store'])->name('disputes.store');
+        Route::post('/buyurtma/{order}/kafolat', [WarrantyController::class, 'store'])->name('warranty.store');
+        Route::post('/kafolat/{claim}/javob', [WarrantyController::class, 'answer'])->name('warranty.answer');
+        Route::post('/kafolat/{claim}/hal', [WarrantyController::class, 'resolve'])->name('warranty.resolve');
+        Route::post('/kafolat/{claim}/moderator', [WarrantyController::class, 'escalate'])->name('warranty.escalate');
         Route::post('/nizo/{dispute}/dalil', [DisputeController::class, 'evidence'])->name('disputes.evidence');
         Route::post('/nizo/{dispute}/yopish', [DisputeController::class, 'withdraw'])->name('disputes.withdraw');
         Route::post('/tolov/sinov/{payment}', [PaymentController::class, 'sandboxComplete'])->name('payments.sandbox.complete');
@@ -205,7 +211,7 @@ Route::middleware(['auth', 'role:moderator|admin', 'staff2fa'])->prefix('admin')
     Route::post('/tekshirish/{seller}/tasdiq', [AdminVerificationController::class, 'approve'])->middleware('throttle:30,1')->name('verification.approve');
     Route::post('/tekshirish/{seller}/qoshimcha', [AdminVerificationController::class, 'info'])->middleware('throttle:30,1')->name('verification.info');
     Route::post('/tekshirish/{seller}/rad', [AdminVerificationController::class, 'reject'])->middleware('throttle:30,1')->name('verification.reject');
-    Route::get('/hujjat/{media}', [AdminVerificationController::class, 'file'])->name('verification.file');
+    Route::get('/hujjat/{media}', [AdminVerificationController::class, 'file'])->middleware(ReadOnlySession::class)->name('verification.file');
     Route::get('/nizolar', [AdminDisputeController::class, 'index'])->name('disputes');
     Route::post('/nizolar/{dispute}/qaror', [AdminDisputeController::class, 'resolve'])->middleware('throttle:30,1')->name('disputes.resolve');
     Route::post('/nizolar/{dispute}/uzaytirish', [AdminDisputeController::class, 'extend'])->middleware('throttle:30,1')->name('disputes.extend');
@@ -226,7 +232,7 @@ Route::middleware(['auth', 'role:moderator|admin', 'staff2fa'])->prefix('admin')
     Route::post('/murojaatlar/{ticket}', [AdminSupportController::class, 'reply'])->middleware('throttle:60,1')->name('support.reply');
     Route::post('/murojaatlar/{ticket}/anonim', [AdminSupportController::class, 'anonymize'])->middleware(['role:admin', 'throttle:10,1'])->name('support.anonymize');
     Route::get('/sertifikatlar', [AdminCertificateController::class, 'index'])->name('certificates');
-    Route::get('/sertifikatlar/{certificate}/fayl', [AdminCertificateController::class, 'file'])->name('certificates.file');
+    Route::get('/sertifikatlar/{certificate}/fayl', [AdminCertificateController::class, 'file'])->middleware(ReadOnlySession::class)->name('certificates.file');
     Route::post('/sertifikatlar/{certificate}', [AdminCertificateController::class, 'decide'])->middleware('throttle:60,1')->name('certificates.decide');
     Route::get('/qaytarishlar', [AdminRefundController::class, 'index'])->name('refunds');
     Route::post('/qaytarishlar/{refund}/qolda', [AdminRefundController::class, 'manual'])->middleware(['role:admin', 'throttle:30,1'])->name('refunds.manual');

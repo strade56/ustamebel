@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\OrderStage;
 use App\Models\Seller;
+use App\Models\WarrantyClaim;
 use App\Support\Dates;
 use App\Support\Phone;
 
@@ -37,6 +38,9 @@ class SellerOrders
             'columns' => collect(self::COLUMNS)->map(fn (string $c) => ['key' => $c, 'items' => $cards->where('status', $c)->values()])
                 ->filter(fn (array $col) => $col['key'] !== 'disputed' || $col['items']->isNotEmpty())->values(),
             'total' => $cards->count(),
+            // Yopilgan buyurtma kanbanda yo‘q: javob kutayotgan kafolat murojaatlari alohida (FUNC-14)
+            'claims' => WarrantyClaim::with('order')->where('status', 'open')->whereRelation('order', 'seller_id', $seller->id)->orderBy('due_at')->get()
+                ->map(fn (WarrantyClaim $c) => ['id' => $c->id, 'order' => $c->order_id, 'number' => $c->order->number, 'due' => Dates::moment($c->due_at)]),
             'escrowTotal' => (int) $cards->sum('escrow'),
             'selected' => $current ? $this->detail($current, $cards->firstWhere('id', $current->id) ?? [], in_array($current->id, $exported, true)) : null,
         ];

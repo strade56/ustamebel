@@ -7,6 +7,7 @@ use App\Domain\Users\UserNotifier;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\SellerReport;
+use App\Support\StaffSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,10 +18,15 @@ class ReportController extends Controller
 {
     public function __construct(private UserNotifier $notifier) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $s = new StaffSearch($request);
+        $page = SellerReport::with('seller', 'reporter', 'review')
+            ->when($s->q !== '', fn ($b) => $b->where(fn ($w) => $w->whereHas('seller', fn ($b) => $b->whereLike('brand_name', $s->like))->orWhereHas('reporter', $s->user(...))))
+            ->orderByRaw("status = 'open' desc")->latest('id')->simplePaginate(30)->withQueryString();
+
         return Inertia::render('Admin/Reports', [
-            'rows' => SellerReport::with('seller', 'reporter', 'review')->orderByRaw("status = 'open' desc")->latest('id')->limit(100)->get()
+            'rows' => collect($page->items())
                 ->map(fn (SellerReport $r) => [
                     'id' => $r->id,
                     'seller' => ['id' => $r->seller_id, 'name' => $r->seller->brand_name, 'user' => $r->seller->user_id],
@@ -31,6 +37,9 @@ class ReportController extends Controller
                     'date' => $r->created_at?->format('d.m.Y H:i'),
                     'open' => $r->status === 'open',
                 ]),
+            'q' => $s->q,
+            'prev' => $page->previousPageUrl(),
+            'next' => $page->nextPageUrl(),
         ]);
     }
 

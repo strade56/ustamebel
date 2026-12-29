@@ -17,6 +17,7 @@ use App\Models\Refund;
 use App\Models\User;
 use App\Support\Dates;
 use App\Support\Phone;
+use App\Support\StaffSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -30,21 +31,19 @@ class OrderController extends Controller
 
     public function index(Request $request): Response
     {
-        $q = trim((string) $request->string('q')->limit(60, ''));
+        $s = new StaffSearch($request);
         $status = in_array($request->query('holat'), self::STATUSES, true) ? (string) $request->query('holat') : null;
-        $like = '%'.addcslashes($q, '%_\\').'%';
-        $digits = preg_replace('/\D/', '', $q);
 
         $page = Order::with('buyer', 'seller', 'request.furnitureType')
             ->when($status, fn ($b) => $b->where('status', $status))
-            ->when($q !== '', fn ($b) => $b->where(fn ($w) => $w
-                ->whereLike('number', $like)
-                ->orWhereHas('buyer', fn ($u) => $u->whereLike('name', $like)->when(strlen($digits) >= 4, fn ($p) => $p->orWhereLike('phone', "%$digits%")))
-                ->orWhereHas('seller', fn ($s) => $s->whereLike('brand_name', $like))))
+            ->when($s->q !== '', fn ($b) => $b->where(fn ($w) => $w
+                ->whereLike('number', $s->like)
+                ->orWhereHas('buyer', $s->user(...))
+                ->orWhereHas('seller', fn ($b) => $b->whereLike('brand_name', $s->like))))
             ->latest('id')->simplePaginate(30)->withQueryString();
 
         return Inertia::render('Admin/Orders', [
-            'q' => $q,
+            'q' => $s->q,
             'status' => $status,
             'statuses' => self::STATUSES,
             'rows' => collect($page->items())->map(fn (Order $o) => [

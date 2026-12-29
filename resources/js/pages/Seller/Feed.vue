@@ -34,6 +34,7 @@ type Filters = { districts: number[]; types: number[]; budget: string; sort: str
 
 const props = defineProps<{
     items: FeedItem[];
+    total: number;
     filters: Filters;
     districts: Option[];
     types: Option[];
@@ -70,9 +71,9 @@ const districtChips = computed(() => {
     return showAllDistricts.value ? sorted : sorted.slice(0, VISIBLE);
 });
 
-function apply(patch: Partial<Filters>) {
+function apply(patch: Partial<Filters>, count?: number) {
     const f = { ...props.filters, ...patch };
-    router.get('/usta/sorovlar', { tuman: f.districts, tur: f.types, byudjet: f.budget, saralash: f.sort }, { preserveState: true, preserveScroll: true, replace: true });
+    router.get('/usta/sorovlar', { tuman: f.districts, tur: f.types, byudjet: f.budget, saralash: f.sort, soni: count }, { preserveState: true, preserveScroll: true, replace: true });
 }
 function toggle(key: 'districts' | 'types', id: number) {
     const cur = props.filters[key];
@@ -205,6 +206,10 @@ const urgent = (i: FeedItem) => i.open && !i.myOffer && left(i) < 60;
                     <span class="muted text-[13px] lg:text-center">{{ trans('feed.lead_price') }} <b class="text-ink">{{ money(i.leadPrice, locale) }}</b></span>
                 </div>
             </article>
+            <div v-if="items.length < total" class="flex flex-col items-center gap-2 py-2">
+                <p class="muted text-[14px]">{{ trans('feed.shown', { n: String(items.length), total: String(total) }) }}</p>
+                <Button v-if="items.length < 500" variant="secondary" class="h-11" @click="apply({}, items.length + 50)">{{ trans('masters.more') }}</Button>
+            </div>
         </div>
     </SellerLayout>
 </template>

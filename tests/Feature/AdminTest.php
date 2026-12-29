@@ -19,6 +19,7 @@ use App\Models\SellerCertificate;
 use App\Models\SellerReport;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
+use App\Models\SupportTicket;
 use App\Models\User;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsSender;
@@ -114,6 +115,43 @@ it('rejects invalid splits and double resolution; extends the deadline', functio
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Usta haq, to‘lov chiqariladi'])->assertRedirect();
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Yana bir marta urinish'])->assertSessionHasErrors('decision');
     $this->actingAs($this->buyer)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Xaridor emas moderator'])->assertForbidden();
+});
+
+it('needs a second staff member for a money decision above the limit (SEC-24)', function () {
+    Setting::put('dispute_second_approval_tiyin', 100_00);
+    $admin = User::firstWhere('phone', '998901112200');
+    $d = adDispute($this);
+    $escrow = app(Ledger::class)->balance(Ledger::escrow($d->order_id));
+    $send = fn (User $u, string $decision, ?int $som = null) => $this->actingAs($u)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => $decision, 'buyer_som' => $som, 'justification' => 'Dalillar ko‘rib chiqildi'])->assertSessionHasNoErrors();
+
+    $send($this->mod, 'release');
+    $send($this->mod, 'release'); // o‘zini o‘zi tasdiqlay olmaydi
+    expect($d->fresh()->status)->not->toBe('resolved')->and(app(Ledger::class)->balance(Ledger::escrow($d->order_id)))->toBe($escrow)
+        ->and($admin->notices()->where('kind', 'notify.dispute_second')->exists())->toBeTrue();
+    $this->actingAs($admin)->get('/admin/nizolar')->assertInertia(fn ($p) => $p->where('rows.0.second', true)->where('selected.proposal.mine', false)->where('selected.proposal.decision', 'release'));
+
+    $send($admin, 'partial', 1000); // boshqa qaror tasdiq emas, yangi taklif
+    $send($this->mod, 'partial', 1001); // summa boshqa: bu ham yangi taklif
+    expect($d->fresh()->status)->not->toBe('resolved');
+    $send($admin, 'partial', 1001);
+    expect($d->fresh())->status->toBe('resolved')->refund_tiyin->toBe(100_100)->resolved_by->toBe($admin->id)
+        ->and(AuditLog::firstWhere('event', 'dispute.resolved')->meta['proposed_by'])->toBe($this->mod->id);
+});
+
+it('searches and pages the admin queues (UX-18)', function () {
+    foreach (range(1, 31) as $i) {
+        SellerReport::create(['seller_id' => $this->seller->id, 'reporter_id' => $this->buyer->id, 'reason' => SellerReport::REASONS[0], 'note' => "n$i"]);
+        SupportTicket::create(['phone' => '99890555'.str_pad((string) $i, 4, '0', STR_PAD_LEFT), 'topic' => 'other', 'body' => "b$i", 'status' => $i === 31 ? 'answered' : 'open']);
+    }
+    $this->actingAs($this->mod);
+    $this->get('/admin/shikoyatlar')->assertInertia(fn ($p) => $p->has('rows', 30)->where('prev', null)->where('next', fn ($u) => str_contains($u, 'page=2')));
+    $this->get('/admin/shikoyatlar?page=2')->assertInertia(fn ($p) => $p->has('rows', 1)->where('next', null));
+    $this->get('/admin/shikoyatlar?q=Akmal')->assertInertia(fn ($p) => $p->has('rows', 30)->where('next', fn ($u) => str_contains($u, 'q=Akmal')));
+    $this->get('/admin/shikoyatlar?q=topilmaydi')->assertInertia(fn ($p) => $p->has('rows', 0));
+    // Ochiqlari eng eskisidan, javob berilgani oxirida
+    $this->get('/admin/murojaatlar')->assertInertia(fn ($p) => $p->has('rows', 30)->where('rows.0.body', 'b1')->where('rows.29.body', 'b30'));
+    $this->get('/admin/murojaatlar?page=2')->assertInertia(fn ($p) => $p->where('rows.0.body', 'b31'));
+    $this->get('/admin/murojaatlar?q=5550007')->assertInertia(fn ($p) => $p->has('rows', 1)->where('rows.0.body', 'b7'));
 });
 
 it('closes an unfounded dispute without moving money (FUNC-105)', function () {
@@ -238,7 +276,7 @@ it('exports the ledger journal with balances for a date range, admins only', fun
 it('validates settings and keeps the escrow split at 100%; moderator cannot change them', function () {
     $admin = User::firstWhere('phone', '998901112200');
     $plan = Plan::first();
-    $payload = ['split' => [30, 50, 20], 'plans' => [['id' => $plan->id, 'commission' => 6.5]], 'leads' => [['max_budget' => 7000000, 'price' => 21000], ['max_budget' => null, 'price' => 46000]]];
+    $payload = ['second_approval' => 7_000_000, 'split' => [30, 50, 20], 'plans' => [['id' => $plan->id, 'commission' => 6.5]], 'leads' => [['max_budget' => 7000000, 'price' => 21000], ['max_budget' => null, 'price' => 46000]]];
     $this->actingAs($this->mod)->get('/admin/sozlamalar')->assertForbidden();
     $this->actingAs($this->mod)->post('/admin/sozlamalar', $payload)->assertForbidden();
     $this->actingAs($admin)->post('/admin/sozlamalar', [...$payload, 'split' => [30, 50, 30]])->assertSessionHasErrors('split');
@@ -248,7 +286,7 @@ it('validates settings and keeps the escrow split at 100%; moderator cannot chan
     $log = AuditLog::where('event', 'setting.updated')->where('meta->key', 'lead_price_matrix')->latest('id')->first();
     expect($log->meta['to'][0]['price'])->toBe(21000)->and($log->meta)->toHaveKey('from')
         ->and($plan->fresh()->commission_bps)->toBe(650)->and(Setting::get('escrow_split_bps'))->toBe([3000, 5000, 2000])
-        ->and(Setting::get('lead_price_matrix')[0]['price'])->toBe(21000);
+        ->and(Setting::get('lead_price_matrix')[0]['price'])->toBe(21000)->and(Setting::get('dispute_second_approval_tiyin'))->toBe(700_000_000);
 });
 
 it('lists refunds for moderators and lets them retry a failed one', function () {
@@ -256,6 +294,9 @@ it('lists refunds for moderators and lets them retry a failed one', function () 
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'full_refund', 'justification' => 'Xaridor haq, to‘liq qaytariladi']);
     $refund = Refund::where('order_id', $d->order_id)->sole();
     $refund->update(['status' => 'failed', 'attempts' => 5, 'error' => 'x']);
+    foreach ([$d->order->number => 1, '4562108' => 1, 'topilmaydi' => 0] as $q => $n) {
+        $this->actingAs($this->mod)->get('/admin/qaytarishlar?q='.$q)->assertInertia(fn ($p) => $p->has('rows', $n));
+    }
 
     $this->actingAs($this->buyer)->get('/admin/qaytarishlar')->assertForbidden();
     $this->actingAs($this->mod)->get('/admin/qaytarishlar')->assertInertia(fn ($p) => $p->component('Admin/Refunds')->has('rows', 1)->where('rows.0.retry', true)->where('admin.counts.refunds', 1));

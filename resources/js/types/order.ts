@@ -74,6 +74,22 @@ export interface OrderView {
     reviewRating: number | null;
     warrantyMonths: number | null;
     warrantyUntil: string | null;
+    warranty: {
+        canClaim: boolean;
+        claims: {
+            id: number;
+            status: 'open' | 'answered' | 'resolved';
+            description: string;
+            reply: string | null;
+            photos: string[];
+            date: string;
+            due: string;
+            escalated: boolean;
+            canAnswer: boolean;
+            canResolve: boolean;
+            canEscalate: boolean;
+        }[];
+    };
     closedAt: string | null;
     durationDays: number | null;
     master: MasterSummary & { phone: string | null; experience: number | null };

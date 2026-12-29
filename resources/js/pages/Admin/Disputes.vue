@@ -5,15 +5,17 @@ import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import MeasurementCard from '@/components/order/MeasurementCard.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
 import { money, type Locale } from '@/lib/format';
 import { ask as askConfirm } from '@/lib/confirm';
 import type { Measurement } from '@/types/order';
 
-interface Row { id: number; number: string; status: string; hours: number; late: boolean; order: string; type: string; seller: string; frozen: number }
+interface Row { id: number; number: string; status: string; hours: number; late: boolean; order: string; type: string; seller: string; frozen: number; second: boolean }
 interface FileRef { name: string; url: string; image: boolean }
 interface Detail {
     id: number; number: string; stage: string; order: { id: number; number: string; type: string; total: number }; buyer: string; seller: string; openedAt: string;
     frozen: number; hours: number; extended: boolean; reasons: string[]; description: string; buyerFiles: FileRef[]; sellerReply: string | null; sellerFiles: FileRef[];
+    needsSecond: boolean; proposal: { mine: boolean; by: string | null; decision: string; refund: number; justification: string } | null;
     chat: { mine: boolean; name: string; day: string; text: string | null }[]; chatCount: number; measurement: Measurement | null;
 }
 const props = defineProps<{ rows: Row[]; frozenTotal: number; selected: Detail | null }>();
@@ -34,7 +36,15 @@ const submit = async () => {
     if (bad) return void form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
     const buyer = form.decision === 'full_refund' ? frozenSom.value : form.decision === 'release' ? 0 : buyerSom.value;
     const question = form.decision === 'rejected' ? trans('dispute.admin.confirm_rejected') : trans('dispute.admin.confirm', { buyer: money(buyer * 100, locale.value), seller: money((frozenSom.value - buyer) * 100, locale.value) });
-    if (await askConfirm(question)) form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
+    const second = props.selected.needsSecond && form.decision !== 'rejected' ? `${trans('dispute.admin.second_note')} ` : '';
+    if (await askConfirm(second + question)) form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
+};
+// Ikkinchi xodim aynan taklif qilingan qarorni yuboradi: shu orada taklif o‘zgargan bo‘lsa server uni bajarmaydi
+const approve = async () => {
+    const p = props.selected?.proposal;
+    if (!props.selected || !p) return;
+    if (await askConfirm(trans('dispute.admin.confirm', { buyer: money(p.refund, locale.value), seller: money(props.selected.frozen - p.refund, locale.value) })))
+        router.post(`/admin/nizolar/${props.selected.id}/qaror`, { decision: p.decision, buyer_som: p.decision === 'partial' ? p.refund / 100 : null, justification: p.justification }, { preserveScroll: true, onError: (e) => form.setError(e as Record<string, string>) });
 };
 const extend = () => props.selected && router.post(`/admin/nizolar/${props.selected.id}/uzaytirish`, {}, { preserveScroll: true });
 const DECISIONS = ['full_refund', 'partial', 'release', 'rejected'] as const;
@@ -57,8 +67,9 @@ const DECISIONS = ['full_refund', 'partial', 'release', 'rejected'] as const;
                     </div>
                     <span class="text-[13.5px]">{{ r.order }} · {{ r.type }}</span>
                     <span class="muted text-[13px]">{{ r.seller }} · {{ money(r.frozen, locale) }}</span>
+                    <span v-if="r.second" class="text-[13px] font-semibold text-warning">{{ trans('dispute.admin.second_wait') }}</span>
                 </button>
-                <p v-if="!rows.length" class="muted card p-5 text-center text-sm">{{ trans('dispute.admin.empty') }}</p>
+                <div v-if="!rows.length" class="card flex"><EmptyState icon="check" :title="trans('dispute.admin.empty')" /></div>
             </section>
 
             <section v-if="selected" class="flex min-w-0 flex-[2_1_480px] flex-col gap-4">
@@ -98,8 +109,17 @@ const DECISIONS = ['full_refund', 'partial', 'release', 'rejected'] as const;
                     <p v-for="(m, i) in selected.chat" :key="i" class="text-sm leading-normal"><b>{{ m.name }}</b> <span class="muted">· {{ m.day }}</span> — {{ m.text }}</p>
                 </div>
 
+                <section v-if="selected.proposal" class="card flex flex-col gap-2.5 border-2 border-warning-bar bg-warning-tint p-[22px]">
+                    <h3 class="text-base">{{ trans('dispute.admin.second_title', { name: selected.proposal.by ?? '—' }) }}</h3>
+                    <p class="text-sm"><b>{{ trans(`dispute.admin.d.${selected.proposal.decision}`) }}</b> · {{ trans('dispute.admin.second_sums', { buyer: money(selected.proposal.refund, locale), seller: money(selected.frozen - selected.proposal.refund, locale) }) }}</p>
+                    <p class="text-sm break-words whitespace-pre-line">{{ selected.proposal.justification }}</p>
+                    <p v-if="selected.proposal.mine" class="muted text-[13px]">{{ trans('dispute.admin.second_mine') }}</p>
+                    <button v-else type="button" class="btn btn-p self-start" @click="approve">{{ trans('dispute.admin.second_approve') }}</button>
+                </section>
+
                 <form class="card flex flex-col gap-3.5 p-[22px]" @submit.prevent="submit">
                     <span class="sec">{{ trans('dispute.admin.decision') }}</span>
+                    <p v-if="selected.needsSecond" class="muted text-[13px]">{{ trans('dispute.admin.second_note') }}</p>
                     <label v-for="d in DECISIONS" :key="d" class="flex cursor-pointer items-start gap-3 rounded-btn border p-3.5" :class="form.decision === d ? 'border-accent bg-accent-50' : 'border-line'">
                         <input v-model="form.decision" type="radio" name="decision" :value="d" class="mt-1 size-[18px] accent-accent" />
                         <span class="flex flex-1 flex-col gap-1">

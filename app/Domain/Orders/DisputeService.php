@@ -7,6 +7,7 @@ use App\Domain\Refunds\RefundService;
 use App\Models\AuditLog;
 use App\Models\Dispute;
 use App\Models\Order;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,9 @@ class DisputeService
     public const SLA_HOURS = 48;
 
     public const COOLDOWN_HOURS = 24;
+
+    /** Shu summadan katta escrow bo‘yicha pul qarorini ikkinchi xodim ham tasdiqlaydi (SEC-24); admin sozlamalarda o‘zgartiradi. */
+    public const SECOND_APPROVAL_TIYIN = 5_000_000_00;
 
     public function __construct(private OrderStateMachine $machine, private Ledger $ledger, private OrderNotifier $notifier, private EscrowService $escrow, private RefundService $refunds) {}
 
@@ -69,10 +73,13 @@ class DisputeService
      * Moderator qarori: full_refund (bekor), release (ustaga, buyurtma davom etadi), partial (xaridorga $buyerTiyin, qolgani ustaga)
      * yoki rejected (nizo asossiz: pul qimirlamaydi, buyurtma nizodan oldingi holatga qaytadi).
      * rejected dan boshqasida muzlatilgan escrow qoldig‘i to‘liq taqsimlanadi; asoslash ikki tomonga yuboriladi.
+     * Katta summada qaror faqat taklif bo‘lib saqlanadi va boshqa xodim aynan shu qarorni yuborganda bajariladi.
+     *
+     * @return bool qaror bajarildimi (false: ikkinchi xodim tasdig‘i kutiladi)
      */
-    public function resolve(Dispute $dispute, User $moderator, string $decision, ?int $buyerTiyin, string $justification): void
+    public function resolve(Dispute $dispute, User $moderator, string $decision, ?int $buyerTiyin, string $justification): bool
     {
-        DB::transaction(function () use ($dispute, $moderator, $decision, $buyerTiyin, $justification) {
+        return DB::transaction(function () use ($dispute, $moderator, $decision, $buyerTiyin, $justification) {
             $dispute = Dispute::whereKey($dispute->id)->lockForUpdate()->firstOrFail();
             $order = $dispute->order()->firstOrFail();
             $this->assertNotParty($order, $moderator);
@@ -90,6 +97,13 @@ class DisputeService
                 throw new OrderTransitionException('dispute.error.split', $order->status, 'dispute.resolve');
             }
             $release = $decision === 'rejected' ? 0 : $escrow - $refund;
+            $proposal = $dispute->proposal;
+            $second = $proposal && $proposal['by'] !== $moderator->id && $proposal['decision'] === $decision && $proposal['refund'] === $refund;
+            if ($decision !== 'rejected' && ! $second && $this->needsSecond($escrow)) {
+                $this->propose($dispute, $order, $moderator, ['by' => $moderator->id, 'decision' => $decision, 'refund' => $refund, 'justification' => $justification]);
+
+                return false;
+            }
 
             // Avval holat (escrow muzlatilishi shu yerda ochiladi), keyin pul
             $to = match ($decision) {
@@ -110,11 +124,28 @@ class DisputeService
                 'justification' => $justification, 'resolved_by' => $moderator->id, 'resolved_at' => now(),
             ]);
             $this->event($dispute, $moderator, 'resolved', $justification, []);
-            AuditLog::record('dispute.resolved', $dispute, ['actor_id' => $moderator->id, 'meta' => ['order_id' => $order->id, 'decision' => $decision, 'refund' => $refund, 'release' => $release]]);
+            AuditLog::record('dispute.resolved', $dispute, ['actor_id' => $moderator->id, 'meta' => ['order_id' => $order->id, 'decision' => $decision, 'refund' => $refund, 'release' => $release, 'proposed_by' => $second ? $proposal['by'] : null]]);
             foreach ([$order->buyer, $order->seller->user] as $party) {
                 $this->notifier->send($party, $order, 'dispute_resolved', ['dispute' => (string) $dispute->number], sms: true);
             }
+
+            return true;
         });
+    }
+
+    public function needsSecond(int $escrow): bool
+    {
+        return $escrow > (int) Setting::get('dispute_second_approval_tiyin', self::SECOND_APPROVAL_TIYIN);
+    }
+
+    /** @param array{by: int, decision: string, refund: int, justification: string} $proposal */
+    private function propose(Dispute $dispute, Order $order, User $moderator, array $proposal): void
+    {
+        $dispute->update(['proposal' => $proposal]);
+        AuditLog::record('dispute.proposed', $dispute, ['actor_id' => $moderator->id, 'meta' => ['order_id' => $order->id, ...$proposal]]);
+        foreach (User::role(['moderator', 'admin'])->whereKeyNot($moderator->id)->get() as $staff) {
+            $this->notifier->send($staff, $order, 'dispute_second', ['dispute' => (string) $dispute->number, 'url' => route('admin.disputes', ['nizo' => $dispute->id])]);
+        }
     }
 
     /** Qaror muddatini 24 soatga uzaytirish. */

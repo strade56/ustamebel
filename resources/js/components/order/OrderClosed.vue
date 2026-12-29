@@ -6,6 +6,7 @@ import { computed } from 'vue';
 import Avatar from '@/components/ui/Avatar.vue';
 import Icon from '@/components/ui/Icon.vue';
 import StageTimeline, { type TimelineStage } from '@/components/ui/StageTimeline.vue';
+import WarrantyPanel from '@/components/order/WarrantyPanel.vue';
 import { money, type Locale } from '@/lib/format';
 import type { OrderView } from '@/types/order';
 
@@ -36,12 +37,15 @@ const photos = computed(() => props.order.stages.flatMap((s) => s.photos));
         </div>
     </section>
 
-    <section v-if="order.warrantyMonths" class="card flex items-center gap-3 border-sand-line bg-sand-200 p-[18px]">
-        <span class="text-walnut"><Icon name="shield" /></span>
-        <div class="flex-1">
-            <b class="text-[15px]">{{ trans('closed.warranty', { n: String(order.warrantyMonths)}) }}</b>
-            <p class="muted mt-0.5 text-[13px]">{{ trans('closed.warranty_until', { date: order.warrantyUntil ?? '' }) }}</p>
+    <section v-if="order.warrantyMonths" class="card flex flex-col gap-3.5 border-sand-line bg-sand-200 p-[18px]">
+        <div class="flex items-center gap-3">
+            <span class="text-walnut"><Icon name="shield" /></span>
+            <div class="flex-1">
+                <b class="text-[15px]">{{ trans('closed.warranty', { n: String(order.warrantyMonths)}) }}</b>
+                <p class="muted mt-0.5 text-[13px]">{{ trans('closed.warranty_until', { date: order.warrantyUntil ?? '' }) }}</p>
+            </div>
         </div>
+        <WarrantyPanel v-if="order.warranty.canClaim || order.warranty.claims.length" :order-id="order.id" :warranty="order.warranty" />
     </section>
 
     <section v-if="order.role === 'buyer'" class="card flex flex-col gap-3.5 p-[18px]">

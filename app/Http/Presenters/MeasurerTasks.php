@@ -54,18 +54,24 @@ class MeasurerTasks
             ->values()->all();
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return array<string, mixed> */
     public function reports(User $user): array
     {
-        return MeasurementReport::withoutGlobalScope('current')->where('measurer_id', $user->id)->with('order.request.furnitureType', 'order.request.district')->latest('signed_at')->limit(50)->get()
-            ->map(fn (MeasurementReport $r) => [
+        $page = MeasurementReport::withoutGlobalScope('current')->where('measurer_id', $user->id)->with('order.request.furnitureType', 'order.request.district')
+            ->latest('signed_at')->orderByDesc('id')->simplePaginate(50);
+
+        return [
+            'reports' => collect($page->items())->map(fn (MeasurementReport $r) => [
                 'id' => $r->id,
                 'number' => $r->order->number,
                 'title' => $r->order->request->furnitureType->localizedName().' · '.$r->order->request->district->localizedName(),
                 'signed' => Dates::moment($r->signed_at),
                 'size' => "{$r->width_mm} × {$r->height_mm} × {$r->depth_mm}",
                 'skew' => $r->skewWarning(),
-            ])->all();
+            ]),
+            'prev' => $page->previousPageUrl(),
+            'next' => $page->nextPageUrl(),
+        ];
     }
 
     /**

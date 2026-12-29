@@ -31,7 +31,7 @@ class TaskController extends Controller
 
     public function reports(Request $request, MeasurerTasks $tasks): Response
     {
-        return Inertia::render('Measurer/Reports', ['reports' => $tasks->reports($request->user())]);
+        return Inertia::render('Measurer/Reports', $tasks->reports($request->user()));
     }
 
     public function profile(Request $request): Response

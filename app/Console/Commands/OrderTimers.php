@@ -5,11 +5,13 @@ namespace App\Console\Commands;
 use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\MeasurerAssigner;
 use App\Domain\Orders\OrderNotifier;
+use App\Domain\Orders\WarrantyService;
 use App\Models\AuditLog;
 use App\Models\Dispute;
 use App\Models\Order;
 use App\Models\OrderStage;
 use App\Models\User;
+use App\Models\WarrantyClaim;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -108,6 +110,10 @@ class OrderTimers extends Command
                     $notifier->send($o->buyer, $o, 'review_reminder', ['url' => route('reviews.create', $o)]);
                 }
             }));
+
+        // Usta kafolat murojaatiga muddatida javob bermadi: moderatorga (FUNC-14)
+        WarrantyClaim::where('status', 'open')->whereNull('escalated_at')->where('due_at', '<=', $now)
+            ->lazyById()->each(fn (WarrantyClaim $c) => $this->safely(fn () => app(WarrantyService::class)->escalate($c)));
 
         $moderators = User::role(['moderator', 'admin'])->get();
         Dispute::with('order')->where('status', '!=', 'resolved')->whereNull('escalated_at')->where('deadline_at', '<=', $now)

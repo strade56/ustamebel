@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\SupportTicket;
 use App\Support\Phone;
+use App\Support\StaffSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,11 +20,16 @@ class SupportController extends Controller
 {
     public function index(Request $request): Response
     {
-        $rows = fn (string $status, string $dir) => SupportTicket::with('user', 'order')->where('status', $status)->orderBy('id', $dir)->limit(100)->get();
+        $s = new StaffSearch($request);
+        $page = SupportTicket::with('user', 'order')
+            ->when($s->q !== '', fn ($b) => $b->where(fn ($w) => $w->whereHas('user', $s->user(...))
+                ->orWhereHas('order', fn ($o) => $o->whereLike('number', $s->like))->tap($s->phone(...))))
+            ->orderByRaw("case when status = 'open' then 0 else 1 end")->orderByRaw("case when status = 'open' then id end")->orderByDesc('id')
+            ->simplePaginate(30)->withQueryString();
 
         return Inertia::render('Admin/Support', [
             'canAnonymize' => $request->user()->hasRole('admin'),
-            'rows' => $rows('open', 'asc')->concat($rows('answered', 'desc'))->map(fn (SupportTicket $t) => [
+            'rows' => collect($page->items())->map(fn (SupportTicket $t) => [
                 'id' => $t->id,
                 'topic' => $t->topic,
                 'body' => $t->body,
@@ -34,6 +40,9 @@ class SupportController extends Controller
                 'date' => $t->created_at?->format('d.m.Y H:i'),
                 'open' => $t->status === 'open',
             ]),
+            'q' => $s->q,
+            'prev' => $page->previousPageUrl(),
+            'next' => $page->nextPageUrl(),
         ]);
     }
 

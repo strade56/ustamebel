@@ -6,6 +6,7 @@ use App\Domain\Refunds\RefundService;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Refund;
+use App\Support\StaffSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,9 +18,13 @@ class RefundController extends Controller
 {
     public function index(Request $request): Response
     {
+        $s = new StaffSearch($request);
+        $page = Refund::with('order.buyer', 'payment')
+            ->when($s->q !== '', fn ($b) => $b->whereHas('order', fn ($o) => $o->whereLike('number', $s->like)->orWhereHas('buyer', $s->user(...))))
+            ->orderByRaw("case status when 'failed' then 0 when 'pending' then 1 else 2 end")->orderByDesc('id')->simplePaginate(30)->withQueryString();
+
         return Inertia::render('Admin/Refunds', [
-            'rows' => Refund::with('order.buyer', 'payment')
-                ->orderByRaw("case status when 'failed' then 0 when 'pending' then 1 else 2 end")->orderByDesc('id')->limit(100)->get()
+            'rows' => collect($page->items())
                 ->map(fn (Refund $r) => [
                     'id' => $r->id,
                     'order' => $r->order->number ?? '#'.$r->order_id,
@@ -34,6 +39,9 @@ class RefundController extends Controller
                     'unknown' => $this->unknown($r),
                     'manual' => $r->staffNeeded() && $request->user()->hasRole('admin'),
                 ]),
+            'q' => $s->q,
+            'prev' => $page->previousPageUrl(),
+            'next' => $page->nextPageUrl(),
         ]);
     }
 

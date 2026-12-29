@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\Orders\OrderStateMachine;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -90,6 +91,18 @@ class Order extends Model
     public function disputes(): HasMany
     {
         return $this->hasMany(Dispute::class);
+    }
+
+    /** @return HasMany<WarrantyClaim, $this> */
+    public function warrantyClaims(): HasMany
+    {
+        return $this->hasMany(WarrantyClaim::class);
+    }
+
+    /** Kafolat tugaydigan sana; yopilmagan yoki kafolatsiz buyurtmada null. */
+    public function warrantyUntil(): ?CarbonInterface
+    {
+        return $this->closed_at && $this->offer->warranty_months ? $this->closed_at->copy()->addMonths($this->offer->warranty_months) : null;
     }
 
     /** @return BelongsTo<User, $this> */

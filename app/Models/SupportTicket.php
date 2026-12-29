@@ -13,6 +13,9 @@ class SupportTicket extends Model
     /** Hisobni o‘chirish so‘rovi: faqat hisob sahifasidan (SEC-23). */
     public const DELETION = 'deletion';
 
+    /** Kafolat murojaati moderatorga o‘tganda yaratiladi, formadan tanlanmaydi (FUNC-14). */
+    public const WARRANTY = 'warranty';
+
     /** Bitta raqamdan bir vaqtdagi javobsiz murojaatlar. */
     public const MAX_OPEN = 5;
 
