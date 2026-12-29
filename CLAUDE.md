@@ -18,3 +18,4 @@ Mebel marketpleysi MVP. Reja va bosqichlar: `PLAN.md`. Dizayn manbasi: `UstaMebe
 - Tashqi integratsiyalar: interfeys + adapter + fake. To‘lov protokollari rasmiy hujjatdan tekshiriladi.
 - `audit_log` faqat qo‘shiladi (update/delete taqiqlangan).
 - Har bosqich alohida commit.
+- Yangi migratsiya nomi doim eng oxirgisidan keyin (`ls database/migrations`): eski nomlar kelajak sana bilan, `make:migration` bergan bugungi sana ularning oldiga tushib qoladi.

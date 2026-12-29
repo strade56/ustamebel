@@ -37,11 +37,11 @@ function makeOrder(): Order
 /** Test uchun holatni to‘g‘ridan-to‘g‘ri qo‘yish (mashinadan tashqari). */
 function forceState(Order $order, string $status, ?string $before = null): Order
 {
-    OrderStateMachine::$applying = true;
+    $order->transitioning = true;
     try {
         $order->forceFill(['status' => $status, 'status_before_dispute' => $before])->save();
     } finally {
-        OrderStateMachine::$applying = false;
+        $order->transitioning = false;
     }
 
     return $order;

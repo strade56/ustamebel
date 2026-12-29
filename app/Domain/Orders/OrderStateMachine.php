@@ -18,9 +18,6 @@ use Illuminate\Support\Facades\DB;
  */
 class OrderStateMachine
 {
-    /** Order modeli shu bayroq bilan status yozishga ruxsat beradi. */
-    public static bool $applying = false;
-
     /** Asosiy oqim (nizodan keyin davom etish uchun "keyingi holat"). */
     public const FLOW = ['awaiting_advance', 'measuring', 'estimate_approval', 'production', 'installation', 'acceptance', 'closed'];
 
@@ -61,6 +58,8 @@ class OrderStateMachine
         'acceptance' => ['installation', 'acceptance', 'awaiting_confirmation'],
         'closed' => ['acceptance', 'closed', 'confirmed'],
     ];
+
+    public function __construct(private Ledger $ledger) {}
 
     public function can(Order $order, string $to, ?User $actor): bool
     {
@@ -128,6 +127,7 @@ class OrderStateMachine
         ]));
     }
 
+    /** Sessiya ataylab shu yerda o‘qiladi: chaqiruvchiga ko‘chirilsa, bitta unutilgan joy himoyani jim o‘chiradi (ARCH-25). */
     private function pending2fa(): bool
     {
         return config('auth.staff_2fa') && request()->hasSession() && ! request()->session()->get('2fa_ok');
@@ -243,12 +243,10 @@ class OrderStateMachine
         $now = now();
         $stages = $order->stages()->get()->keyBy('code');
 
-        $ledger = app(Ledger::class);
-
         if ($to === 'disputed') {
             $order->status_before_dispute = $from;
             $stages->first(fn ($s) => in_array($s->status, ['active', 'awaiting_confirmation', 'awaiting_funding'], true))?->update(['status' => 'disputed']);
-            $ledger->freeze(Ledger::escrow($order->id)); // nizo: escrowdan hech kim ololmaydi
+            $this->ledger->freeze(Ledger::escrow($order->id)); // nizo: escrowdan hech kim ololmaydi
         } elseif ($from === 'disputed' && $to === $order->status_before_dispute) {
             // Nizo yopildi ("kelishdik"): to‘xtagan bosqich o‘z holatiga qaytadi
             $stages->where('status', 'disputed')->each(fn ($s) => $s->update(['status' => match (true) {
@@ -278,18 +276,18 @@ class OrderStateMachine
 
         if ($from === 'disputed') {
             $order->status_before_dispute = null;
-            $ledger->unfreeze(Ledger::escrow($order->id));
+            $this->ledger->unfreeze(Ledger::escrow($order->id));
         }
         if ($to === 'closed') {
             $order->closed_at = $now;
         }
 
-        self::$applying = true;
+        $order->transitioning = true;
         try {
             $order->status = $to;
             $order->save();
         } finally {
-            self::$applying = false;
+            $order->transitioning = false;
         }
         if ($to === 'closed') {
             $order->seller()->update(['orders_done' => Order::where('seller_id', $order->seller_id)->where('status', 'closed')->count()]);

@@ -8,9 +8,11 @@ import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
+import Skeleton from '@/components/ui/Skeleton.vue';
 import { decimal, group, km, millions, money, moneyRange, type Locale, parseSom } from '@/lib/format';
 import { leftText, minutesLeft } from '@/lib/countdown';
 import { ask } from '@/lib/confirm';
+import { useSlow } from '@/lib/slow';
 
 export interface FeedItem {
     id: number;
@@ -71,9 +73,10 @@ const districtChips = computed(() => {
     return showAllDistricts.value ? sorted : sorted.slice(0, VISIBLE);
 });
 
+const { slow, track } = useSlow();
 function apply(patch: Partial<Filters>, count?: number) {
     const f = { ...props.filters, ...patch };
-    router.get('/usta/sorovlar', { tuman: f.districts, tur: f.types, byudjet: f.budget, saralash: f.sort, soni: count }, { preserveState: true, preserveScroll: true, replace: true });
+    router.get('/usta/sorovlar', { tuman: f.districts, tur: f.types, byudjet: f.budget, saralash: f.sort, soni: count }, { preserveState: true, preserveScroll: true, replace: true, ...(count ? {} : track) });
 }
 function toggle(key: 'districts' | 'types', id: number) {
     const cur = props.filters[key];
@@ -145,7 +148,8 @@ const urgent = (i: FeedItem) => i.open && !i.myOffer && left(i) < 60;
             </div>
         </div>
 
-        <div class="flex flex-col gap-5 max-lg:gap-3 max-lg:px-4">
+        <Skeleton v-if="slow" shape="offer" :count="3" class="max-lg:px-4" />
+        <div v-else class="flex flex-col gap-5 max-lg:gap-3 max-lg:px-4">
             <div v-if="!items.length" class="card">
                 <EmptyState :title="trans('feed.empty_title')" :text="trans('feed.empty_text')" />
             </div>

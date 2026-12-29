@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Domain\Orders\OrderStateMachine;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +12,9 @@ use LogicException;
 class Order extends Model
 {
     public const STATUSES = ['awaiting_advance', 'measuring', 'estimate_approval', 'production', 'installation', 'acceptance', 'closed', 'disputed', 'cancelled'];
+
+    /** Faqat OrderStateMachine yoqadi: shu nusxaning holatini yozishga ruxsat. */
+    public bool $transitioning = false;
 
     // Mass assignment butunlay yopiq (SEC-19): so‘rovdan hech narsa kelmaydi, servislar forceFill/forceCreate bilan yozadi.
 
@@ -30,7 +32,7 @@ class Order extends Model
         });
         // Holat faqat OrderStateMachine orqali o‘zgaradi (PLAN §2)
         static::updating(function (self $o) {
-            if ($o->isDirty('status') && ! OrderStateMachine::$applying) {
+            if ($o->isDirty('status') && ! $o->transitioning) {
                 throw new LogicException("Buyurtma holatini to‘g‘ridan-to‘g‘ri o‘zgartirib bo‘lmaydi ({$o->getOriginal('status')} → {$o->status})");
             }
         });
