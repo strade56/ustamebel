@@ -51,7 +51,7 @@ class OrderService
             $request->update(['preferred_date' => $request->measureDate()]); // qayta tanlangan eski so‘rovda sana o‘tib ketgan bo‘lishi mumkin
             $deadline = $request->preferred_date->copy()->addDays($offer->duration_days)->endOfDay();
 
-            $order = Order::create([
+            $order = Order::forceCreate([
                 'request_id' => $request->id,
                 'offer_id' => $offer->id,
                 'buyer_id' => $buyer->id,

@@ -133,7 +133,7 @@ class PaymeController extends Controller
             'provider_time' => (int) ($p['time'] ?? 0),
             'create_time' => $this->now(),
         ]);
-        $payment->update(['status' => 'pending']);
+        $payment->forceFill(['status' => 'pending'])->save();
 
         return ['create_time' => $tx->create_time, 'transaction' => (string) $tx->id, 'state' => 1];
     }

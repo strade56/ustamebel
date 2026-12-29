@@ -64,7 +64,6 @@ class OnboardingController extends Controller
                 'stir' => $data['stir'],
                 'district_id' => $data['district_id'],
                 'workshop_address' => trim($data['workshop_address']),
-                'status' => 'draft',
             ]);
             $seller->serviceAreas()->sync($data['areas']);
             $seller->furnitureTypes()->sync($data['types']);

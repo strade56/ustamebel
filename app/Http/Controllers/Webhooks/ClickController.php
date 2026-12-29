@@ -58,7 +58,7 @@ class ClickController extends Controller
                     ['provider' => 'click', 'external_id' => (string) $in['click_trans_id']],
                     ['payment_id' => $payment->id, 'method' => 'prepare', 'state' => 1],
                 );
-                $payment->update(['status' => 'pending']);
+                $payment->forceFill(['status' => 'pending'])->save();
 
                 return 0;
             });

@@ -102,7 +102,7 @@ it('shows a verified master profile and hides unverified ones', function () {
         ->where('master.name', $s->brand_name)
         ->has('portfolio')->has('reviews'));
 
-    $s->update(['status' => 'pending']);
+    $s->forceFill(['status' => 'pending'])->save();
     $this->get("/ustalar/{$s->id}")->assertNotFound();
     $this->get('/ustalar/999999')->assertNotFound();
 });
@@ -119,7 +119,7 @@ it('sorts masters by reviews and orders, falling back to rating', function () {
 it('suggests similar verified masters, never the master itself or unverified ones', function () {
     $s = Seller::where('status', 'verified')->first();
     $hidden = Seller::where('status', 'verified')->where('id', '!=', $s->id)->first();
-    $hidden->update(['status' => 'pending']);
+    $hidden->forceFill(['status' => 'pending'])->save();
 
     $this->get("/ustalar/{$s->id}")->assertInertia(fn ($p) => $p
         ->where('similar', fn ($m) => collect($m)->isNotEmpty() && collect($m)->count() <= 3
@@ -129,7 +129,7 @@ it('suggests similar verified masters, never the master itself or unverified one
 it('prefills the request form for an invited verified master and ignores others', function () {
     $s = Seller::where('status', 'verified')->first();
     $this->get("/sorov/yangi?usta={$s->id}")->assertInertia(fn ($p) => $p->where('invite.id', $s->id)->where('invite.name', $s->brand_name));
-    $s->update(['status' => 'pending']);
+    $s->forceFill(['status' => 'pending'])->save();
     $this->get("/sorov/yangi?usta={$s->id}")->assertInertia(fn ($p) => $p->where('invite', null));
 });
 
@@ -170,7 +170,7 @@ describe('so‘rov yuborish', function () {
         $this->actingAs($user)->post('/sorov', requestPayload(['invited_seller_id' => $seller->id]))->assertSessionDoesntHaveErrors();
         expect(ServiceRequest::latest('id')->first()->invited_seller_id)->toBe($seller->id);
 
-        $seller->update(['status' => 'pending']);
+        $seller->forceFill(['status' => 'pending'])->save();
         $this->actingAs($user)->post('/sorov', requestPayload(['invited_seller_id' => $seller->id]))->assertSessionHasErrors('invited_seller_id');
     });
 
@@ -311,9 +311,9 @@ it('filters masters by furniture type and minimum rating', function () {
         $this->get('/ustalar?yonalish='.$other->id)->assertInertia(fn ($p) => $p->where('masters', fn ($m) => ! collect($m)->contains('id', $s->id)));
     }
 
-    $s->update(['rating_avg' => 4.6, 'rating_count' => 12]);
+    $s->forceFill(['rating_avg' => 4.6, 'rating_count' => 12])->save();
     $this->get('/ustalar?reyting=4.5')->assertInertia(fn ($p) => $p->where('masters', fn ($m) => collect($m)->contains('id', $s->id) && collect($m)->every(fn ($x) => $x['rating'] >= 4.5)));
-    $s->update(['rating_avg' => 4.2]);
+    $s->forceFill(['rating_avg' => 4.2])->save();
     $this->get('/ustalar?reyting=4.5')->assertInertia(fn ($p) => $p->where('masters', fn ($m) => ! collect($m)->contains('id', $s->id)));
     $this->get('/ustalar?reyting=abc')->assertOk();
 });

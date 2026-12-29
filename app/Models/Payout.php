@@ -11,7 +11,7 @@ class Payout extends Model
     /** Provayder javobi shu vaqtdan uzoq kelmasa natija noma‘lum: xodim qo‘lda hal qiladi. */
     public const STUCK_MINUTES = 10;
 
-    protected $guarded = [];
+    // Mass assignment butunlay yopiq (SEC-19): so‘rovdan hech narsa kelmaydi, servislar forceFill/forceCreate bilan yozadi.
 
     /** @param Builder<self> $q */
     public function scopeStuck(Builder $q): void

@@ -280,7 +280,7 @@ describe('Click refund adapter', function () {
         Http::assertSentCount(1);
 
         config(['payments.click.refund_enabled' => false]);
-        $refund->update(['status' => 'pending']);
+        $refund->forceFill(['status' => 'pending'])->save();
         expect(fn () => (new ClickRefundProvider)->refund($refund))->toThrow(RefundFailed::class)
             ->and(fn () => (new ClickRefundProvider)->refund($refund))->not->toThrow(RefundNeedsManual::class);
     });
@@ -361,7 +361,7 @@ describe('payments:reconcile', function () {
     it('flags a paid payment that never reached the ledger', function () {
         $p = startPayment('payme');
         $this->artisan('payments:reconcile')->assertSuccessful();
-        $p->update(['status' => 'paid']);
+        $p->forceFill(['status' => 'paid'])->save();
         $this->artisan('payments:reconcile')->assertFailed();
     });
 
@@ -376,7 +376,7 @@ describe('payments:reconcile', function () {
     it('flags money received on a cancelled payment, and cancels stale untouched ones', function () {
         $paid = startPayment('payme');
         $paid->transactions()->create(['provider' => 'payme', 'external_id' => 'tx-bad', 'method' => 'PerformTransaction', 'state' => 2]);
-        $paid->update(['status' => 'cancelled']);
+        $paid->forceFill(['status' => 'cancelled'])->save();
         $this->artisan('payments:reconcile')->assertFailed();
 
         $paid->transactions()->delete();

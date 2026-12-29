@@ -73,7 +73,7 @@ class PaymentController extends Controller
             $url = $gateways->for($payment->provider)->checkoutUrl($payment, route('payments.return', [$order, $payment]));
         } catch (RuntimeException $e) {
             // Provayder sozlanmagan (masalan prodda muddatli to‘lov): 500 o‘rniga xabar, to‘lov bekor
-            $payment->update(['status' => 'cancelled']);
+            $payment->forceFill(['status' => 'cancelled'])->save();
             report($e);
 
             return back()->withErrors(['payment' => __('payment.unavailable')]);

@@ -259,7 +259,7 @@ class ProfileController extends Controller
 
         $complete = $seller->documents()->whereIn('status', ['pending', 'approved'])->count() === count(SellerDocument::TYPES);
         if ($complete && in_array($seller->status, ['draft', 'needs_info', 'rejected'], true)) {
-            $seller->update(['status' => 'pending', 'submitted_at' => now()]);
+            $seller->forceFill(['status' => 'pending', 'submitted_at' => now()])->save();
         }
         AuditLog::record('seller.document_uploaded', $doc, ['meta' => ['type' => $type]]);
 

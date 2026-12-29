@@ -151,13 +151,14 @@ it('shows the finance overview with released, pending and lead data', function (
     $this->actingAs(User::find($this->akmal->user_id))->get('/usta/moliya')->assertOk()
         ->assertInertia(fn ($p) => $p->component('Seller/Finance')
             ->where('paid.amount', Money::fromSom(2_451_000 + 4_085_000))->where('escrow.amount', Money::fromSom(1_720_000))
-            ->where('escrow.orders', 1)->has('transfers', 2)->where('transfers.0.status', 'paid')->has('plans', 3)->where('plans.2.current', true)
+            ->where('escrow.orders', 1)->has('transfers', 2)->where('transfers.0.status', 'paid')->where('transfers.0.number', $o->number)->where('transfers.0.stage', 'production')
+            ->where('transfers.0.amount', Money::fromSom(4_300_000))->where('transfers.0.fee', Money::fromSom(215_000))->has('plans', 3)->where('plans.2.current', true)
             ->where('balance', $this->ledger->balance(Ledger::sellerBalance($this->akmal->id))));
 });
 
 it('withdraws the balance to the card and keeps the ledger balanced', function () {
     swAdvance($this->order, 'production');
-    $this->akmal->update(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417']);
+    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417'])->save();
     $before = $this->ledger->balance(Ledger::sellerBalance($this->akmal->id));
 
     $this->actingAs(User::find($this->akmal->user_id))->post('/usta/moliya/yechish')->assertRedirect()->assertSessionHas('status');
@@ -176,14 +177,14 @@ it('refuses a withdrawal without a card or below the minimum', function () {
 
     $this->actingAs($seller)->post('/usta/moliya/yechish')->assertSessionHasErrors('amount');
 
-    $this->akmal->update(['payout_card_last4' => '4417']);
+    $this->akmal->forceFill(['payout_card_last4' => '4417'])->save();
     expect(fn () => app(PayoutService::class)->request($this->akmal->refresh(), Money::fromSom(10_000)))->toThrow(ValidationException::class)
         ->and(Payout::count())->toBe(0);
 });
 
 it('returns the money to the balance when the payout provider fails', function () {
     swAdvance($this->order, 'production');
-    $this->akmal->update(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417']);
+    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417'])->save();
     $before = $this->ledger->balance(Ledger::sellerBalance($this->akmal->id));
     app()->bind(PayoutProvider::class, fn () => new class implements PayoutProvider
     {
@@ -201,7 +202,7 @@ it('returns the money to the balance when the payout provider fails', function (
 
 it('keeps an unknown payout pending until an admin settles or reverts it', function () {
     swAdvance($this->order, 'production');
-    $this->akmal->update(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417']);
+    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417'])->save();
     $balance = fn () => $this->ledger->balance(Ledger::sellerBalance($this->akmal->id));
     $before = $balance();
     app()->bind(PayoutProvider::class, fn () => new class implements PayoutProvider
@@ -241,9 +242,9 @@ it('keeps an unknown payout pending until an admin settles or reverts it', funct
 
 it('pays out automatically at 18:00 only to sellers with a card and enough balance', function () {
     swAdvance($this->order, 'production');
-    $this->akmal->update(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417']);
+    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417'])->save();
     $dream = Seller::firstWhere('brand_name', 'DreamHouse Mebel');
-    $dream->update(['payout_card_last4' => '1111']); // balansi 0
+    $dream->forceFill(['payout_card_last4' => '1111'])->save(); // balansi 0
 
     $this->artisan('payouts:daily')->assertSuccessful();
 
@@ -253,7 +254,7 @@ it('pays out automatically at 18:00 only to sellers with a card and enough balan
 it('goes on with the daily payouts when one seller breaks', function () {
     [$broken, $fine] = Seller::where('status', 'verified')->orderBy('id')->take(2)->get()->all();
     foreach ([$broken, $fine] as $s) {
-        $s->update(['payout_card_last4' => '4417']);
+        $s->forceFill(['payout_card_last4' => '4417'])->save();
         $this->ledger->transfer("test:{$s->id}", 'test', 'clearing:payme', Ledger::sellerBalance($s->id), Money::fromSom(100_000));
     }
     $this->ledger->freeze(Ledger::sellerBalance($broken->id));

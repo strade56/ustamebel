@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Refund extends Model
 {
-    protected $fillable = ['order_id', 'payment_id', 'amount_tiyin', 'status', 'attempts', 'external_ref', 'error', 'refunded_at'];
+    // Mass assignment butunlay yopiq (SEC-19): so‘rovdan hech narsa kelmaydi, servislar forceFill/forceCreate bilan yozadi.
 
     protected $casts = ['refunded_at' => 'datetime'];
 

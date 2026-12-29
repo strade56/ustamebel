@@ -14,7 +14,7 @@ class Order extends Model
 {
     public const STATUSES = ['awaiting_advance', 'measuring', 'estimate_approval', 'production', 'installation', 'acceptance', 'closed', 'disputed', 'cancelled'];
 
-    protected $guarded = [];
+    // Mass assignment butunlay yopiq (SEC-19): so‘rovdan hech narsa kelmaydi, servislar forceFill/forceCreate bilan yozadi.
 
     protected $casts = [
         'split_bps' => 'array',

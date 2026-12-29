@@ -133,7 +133,7 @@ it('rejects a report without all four photos, consent or signature', function (a
 
 it('refuses a report when the order is not being measured', function () {
     $o = mtPayAdvance($this->order);
-    $o->update(['measurer_id' => $this->jasur->id]);
+    $o->forceFill(['measurer_id' => $this->jasur->id])->save();
     app(OrderStateMachine::class)->transition($o->refresh(), 'estimate_approval', $this->jasur);
 
     $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm())->assertStatus(409);

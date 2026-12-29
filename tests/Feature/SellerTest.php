@@ -163,7 +163,7 @@ describe('offer service', function () {
         }
         expect(Offer::where('request_id', $req->id)->where('seller_id', $seller->id)->count())->toBeLessThanOrEqual(1);
     })->with([
-        'not verified' => [fn (Seller $s) => tap($s)->update(['status' => 'pending']), 'offer.error.not_verified'],
+        'not verified' => [fn (Seller $s) => tap($s, fn () => $s->forceFill(['status' => 'pending'])->save()), 'offer.error.not_verified'],
         'closed' => [fn (Seller $s, ServiceRequest $r) => tap($s, fn () => $r->update(['status' => 'closed'])), 'offer.error.closed'],
         'expired' => [fn (Seller $s, ServiceRequest $r) => tap($s, fn () => $r->update(['closes_at' => now()->subMinute()])), 'offer.error.closed'],
         'other district' => [fn (Seller $s, ServiceRequest $r) => tap($s, fn () => $r->update(['district_id' => District::firstWhere('slug', 'yunusobod')->id])), 'offer.error.not_matching'],
@@ -288,7 +288,7 @@ describe('seller pages', function () {
         Storage::fake('local');
         $user = User::factory()->create(['phone' => '998901119988']);
         $user->assignRole('seller');
-        $seller = Seller::create(['user_id' => $user->id, 'brand_name' => 'Yangi Usta', 'legal_type' => 'yatt', 'status' => 'draft', 'warranty_months' => 12]);
+        $seller = Seller::forceCreate(['user_id' => $user->id, 'brand_name' => 'Yangi Usta', 'legal_type' => 'yatt', 'status' => 'draft', 'warranty_months' => 12]);
         $this->actingAs($user);
 
         foreach (SellerDocument::TYPES as $i => $type) {
@@ -302,7 +302,7 @@ describe('seller pages', function () {
         Storage::fake('local');
         $user = User::factory()->create(['phone' => '998901119988']);
         $user->assignRole('seller');
-        $seller = Seller::create(['user_id' => $user->id, 'brand_name' => 'Yangi Usta', 'legal_type' => 'yatt', 'status' => $status, 'review_note' => 'Pasport xira', 'submitted_at' => now()->subDays(3), 'warranty_months' => 12]);
+        $seller = Seller::forceCreate(['user_id' => $user->id, 'brand_name' => 'Yangi Usta', 'legal_type' => 'yatt', 'status' => $status, 'review_note' => 'Pasport xira', 'submitted_at' => now()->subDays(3), 'warranty_months' => 12]);
         foreach (SellerDocument::TYPES as $type) {
             $seller->documents()->create(['type' => $type, 'status' => 'pending']);
         }
@@ -751,7 +751,7 @@ it('blocks a seller from offering on their own request (self-dealing)', function
 });
 
 it('stores STIR, bank details and request addresses encrypted at rest', function () {
-    $this->akmal->update(['stir' => '312345678']);
+    $this->akmal->forceFill(['stir' => '312345678'])->save();
     $doc = SellerDocument::firstOrCreate(['seller_id' => $this->akmal->id, 'type' => 'bank_details']);
     $doc->update(['data' => ['bank' => 'Kapitalbank', 'card_mask' => 'Humo ···· 4417']]);
     $req = ServiceRequest::first();
@@ -772,7 +772,7 @@ it('anonymizes a user on request but refuses while an order is open', function (
     expect($user->refresh()->phone)->toBe(str_pad((string) $user->id, 12, '0', STR_PAD_LEFT))->and($user->telegram_chat_id)->toBeNull()
         ->and($req->refresh()->address)->toBe('—')->and($req->apartment)->toBeNull();
 
-    Payout::create(['seller_id' => $this->akmal->id, 'amount_tiyin' => 100, 'card_last4' => '4417', 'source' => 'manual', 'status' => 'requested']);
+    Payout::forceCreate(['seller_id' => $this->akmal->id, 'amount_tiyin' => 100, 'card_last4' => '4417', 'source' => 'manual', 'status' => 'pending']);
     $this->artisan('user:anonymize', ['phone' => $this->akmal->user->phone])->assertFailed(); // ochiq yechish bor
     $this->artisan('user:anonymize', ['phone' => '998901112233'])->assertFailed(); // xodim
 });

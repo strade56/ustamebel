@@ -99,7 +99,7 @@ class OrderTimers extends Command
         Order::with('buyer', 'seller.user')->where('is_late', false)->whereNotIn('status', ['closed', 'cancelled'])
             ->whereHas('stages', fn ($q) => $q->where('status', 'active')->where('due_at', '<=', $now))
             ->lazyById()->each(fn (Order $o) => $this->safely(function () use ($o, $notifier) {
-                $o->update(['is_late' => true]);
+                $o->forceFill(['is_late' => true])->save();
                 $notifier->send($o->buyer, $o, 'late');
                 $notifier->send($o->seller->user, $o, 'late');
                 AuditLog::record('order.late', $o);

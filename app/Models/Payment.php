@@ -10,7 +10,7 @@ class Payment extends Model
 {
     public const PROVIDERS = ['payme', 'click', 'installment'];
 
-    protected $guarded = [];
+    // Mass assignment butunlay yopiq (SEC-19): so‘rovdan hech narsa kelmaydi, servislar forceFill/forceCreate bilan yozadi.
 
     protected $casts = ['stage_codes' => 'array', 'paid_at' => 'datetime', 'failed_at' => 'datetime'];
 

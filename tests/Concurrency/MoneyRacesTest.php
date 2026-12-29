@@ -140,7 +140,7 @@ it('accepts at most five offers and charges only their senders', function () {
     $request->save();
     expect($sellers)->toHaveCount(ServiceRequest::MAX_OFFERS + 1);
     foreach ($sellers as $s) {
-        $s->update(['status' => 'verified', 'verified_at' => now()]);
+        $s->forceFill(['status' => 'verified', 'verified_at' => now()])->save();
         $s->serviceAreas()->syncWithoutDetaching([$request->district_id]);
         $s->furnitureTypes()->syncWithoutDetaching([$request->furniture_type_id]);
         $this->ledger->transfer("race:topup:{$s->id}", 'lead.topup', Ledger::clearing('payme'), Ledger::leadWallet($s->id), 100_000_000);
@@ -155,7 +155,7 @@ it('accepts at most five offers and charges only their senders', function () {
 });
 
 it('withdraws the balance once when two requests arrive together', function () {
-    $this->akmal->update(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417']);
+    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417'])->save();
     LedgerAccount::firstOrCreate(['code' => Ledger::PAYOUTS], ['normal_side' => 'credit']); // yangi hisob ochilishi poygani yashirib qo‘ymasin
     $this->ledger->transfer('race:balance', 'lead.topup', Ledger::clearing('payme'), Ledger::sellerBalance($this->akmal->id), 10_000_000);
     $balance = $this->ledger->balance(Ledger::sellerBalance($this->akmal->id));
@@ -174,7 +174,7 @@ it('closes an unknown payout either as paid or as returned, never both', functio
     $wallet = Ledger::sellerBalance($this->akmal->id);
     $before = $this->ledger->balance($wallet);
     $this->ledger->transfer('race:balance', 'lead.topup', Ledger::clearing('payme'), $wallet, 10_000_000);
-    $payout = Payout::create(['seller_id' => $this->akmal->id, 'amount_tiyin' => 10_000_000, 'card_last4' => '4417', 'source' => 'manual', 'status' => 'pending']);
+    $payout = Payout::forceCreate(['seller_id' => $this->akmal->id, 'amount_tiyin' => 10_000_000, 'card_last4' => '4417', 'source' => 'manual', 'status' => 'pending']);
     $this->ledger->transfer("payout:{$payout->id}:request", 'payout.request', $wallet, Ledger::PAYOUTS, 10_000_000, $payout);
 
     $results = race([['closePayout', ['payout' => $payout->id, 'paid' => true]], ['closePayout', ['payout' => $payout->id, 'paid' => false]]], Payout::whereKey($payout->id));

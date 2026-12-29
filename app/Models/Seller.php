@@ -10,7 +10,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Seller extends Model
 {
-    protected $guarded = [];
+    // Faqat usta o‘zi tahrirlaydigan maydonlar (SEC-19): holat, tekshiruv, reyting va karta forceFill bilan yoziladi
+    protected $fillable = [
+        'user_id', 'brand_name', 'legal_type', 'stir', 'district_id', 'workshop_address', 'experience_since', 'warranty_months', 'warranty_terms',
+        'monthly_capacity', 'work_days', 'work_from', 'work_to', 'lead_days_min', 'lead_days_max', 'telegram_username', 'instagram_username', 'notify_off',
+    ];
 
     protected $casts = [
         'stir' => 'encrypted',

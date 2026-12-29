@@ -54,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Lokalda xato; prodda sahifani buzmaymiz, faqat logga yozamiz (N+1 ko‘rinsin, ARCH-17)
         Model::preventLazyLoading();
+        Model::preventSilentlyDiscardingAttributes(); // yopiq maydonga yozish jimgina yo‘qolmasin (SEC-19)
         if ($this->app->isProduction()) {
             Model::handleLazyLoadingViolationUsing(fn (Model $model, string $relation) => logger()->warning('Lazy loading', ['model' => $model::class, 'relation' => $relation]));
         }

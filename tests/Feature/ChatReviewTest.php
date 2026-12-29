@@ -211,7 +211,7 @@ it('shows review photos publicly only on the verified owner master profile', fun
 
     $other = Seller::where('status', 'verified')->where('id', '!=', $this->seller->id)->first();
     $this->get("/ustalar/{$other->id}/sharh-rasm/{$media->id}")->assertNotFound();
-    $this->seller->update(['status' => 'pending']);
+    $this->seller->forceFill(['status' => 'pending'])->save();
     $this->get($url)->assertNotFound();
 });
 
@@ -472,13 +472,13 @@ it('derives master statistics from real orders and hides the smooth-rate under f
 
 it('awards master badges automatically from real thresholds', function () {
     $awards = fn () => $this->get("/ustalar/{$this->seller->id}")->viewData('page')['props']['awards'];
-    $this->seller->update(['rating_count' => 3, 'rating_avg' => 4.9, 'experience_since' => now()->year - 1]);
+    $this->seller->forceFill(['rating_count' => 3, 'rating_avg' => 4.9, 'experience_since' => now()->year - 1])->save();
     expect($awards())->not->toContain('top_rated')->not->toContain('veteran');
 
-    $this->seller->update(['rating_count' => 10, 'rating_avg' => 4.7]);
+    $this->seller->forceFill(['rating_count' => 10, 'rating_avg' => 4.7])->save();
     expect($awards())->not->toContain('top_rated');
 
-    $this->seller->update(['rating_count' => 10, 'rating_avg' => 4.8, 'experience_since' => now()->year - 5]);
+    $this->seller->forceFill(['rating_count' => 10, 'rating_avg' => 4.8, 'experience_since' => now()->year - 5])->save();
     expect($awards())->toContain('top_rated')->toContain('veteran')->not->toContain('certified');
 });
 

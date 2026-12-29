@@ -26,7 +26,7 @@ class LeadTopupService
         if ($som < self::MIN_SOM || $som > self::MAX_SOM || ! in_array($provider, self::PROVIDERS, true)) {
             throw ValidationException::withMessages(['amount' => __('finance.topup.range', ['min' => Money::format(Money::fromSom(self::MIN_SOM)), 'max' => Money::format(Money::fromSom(self::MAX_SOM))])]);
         }
-        $payment = Payment::create([
+        $payment = Payment::forceCreate([
             'purpose' => 'lead_topup', 'seller_id' => $seller->id, 'provider' => $provider,
             'amount_tiyin' => Money::fromSom($som), 'stage_codes' => [],
         ]);
@@ -44,7 +44,7 @@ class LeadTopupService
                 return;
             }
             $this->ledger->transfer("payment:{$payment->id}:funded", 'topup.funded', Ledger::clearing($payment->provider), Ledger::leadWallet((int) $payment->seller_id), $payment->amount_tiyin, $payment, ['seller_id' => $payment->seller_id]);
-            $payment->update(['status' => 'paid', 'paid_at' => now(), 'error_code' => null, 'error_note' => null]);
+            $payment->forceFill(['status' => 'paid', 'paid_at' => now(), 'error_code' => null, 'error_note' => null])->save();
             AuditLog::record('topup.funded', $payment, ['meta' => ['seller_id' => $payment->seller_id, 'amount' => $payment->amount_tiyin, 'provider' => $payment->provider]]);
         });
     }

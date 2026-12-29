@@ -42,7 +42,7 @@ class FinanceController extends Controller
         try {
             $url = $gateways->for($payment->provider)->checkoutUrl($payment, route('seller.finance'));
         } catch (RuntimeException $e) {
-            $payment->update(['status' => 'cancelled']);
+            $payment->forceFill(['status' => 'cancelled'])->save();
             report($e);
 
             return back()->withErrors(['amount' => __('payment.unavailable')]);

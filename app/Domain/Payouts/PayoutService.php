@@ -73,14 +73,14 @@ class PayoutService
             }
             $this->ledger->transfer("payout:{$row->id}:$step", "payout.$step", Ledger::PAYOUTS, $to, (int) $row->amount_tiyin, $row);
 
-            return $row->update($changes);
+            return $row->forceFill($changes)->save();
         });
     }
 
     private function reserve(Seller $seller, int $amount, string $source): Payout
     {
         return DB::transaction(function () use ($seller, $amount, $source) {
-            $payout = Payout::create(['seller_id' => $seller->id, 'amount_tiyin' => $amount, 'card_last4' => $seller->payout_card_last4, 'source' => $source, 'status' => 'pending']);
+            $payout = Payout::forceCreate(['seller_id' => $seller->id, 'amount_tiyin' => $amount, 'card_last4' => $seller->payout_card_last4, 'source' => $source, 'status' => 'pending']);
             $this->ledger->transfer("payout:{$payout->id}:request", 'payout.request', Ledger::sellerBalance($seller->id), Ledger::PAYOUTS, $amount, $payout);
             AuditLog::record('payout.requested', $payout, ['meta' => ['seller_id' => $seller->id, 'amount' => $amount, 'source' => $source]]);
 

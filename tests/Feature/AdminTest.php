@@ -176,7 +176,7 @@ it('closes an unfounded dispute without moving money (FUNC-105)', function () {
 
 it('resolves a dispute without moving into an unfunded stage (FUNC-08, NEW-008)', function () {
     $d = adDispute($this);
-    $d->order->update(['status_before_dispute' => 'estimate_approval']); // keyingi bosqich: production, avansi to‘lanmagan
+    $d->order->forceFill(['status_before_dispute' => 'estimate_approval'])->save(); // keyingi bosqich: production, avansi to‘lanmagan
 
     // Moderator to‘lanmagan bosqichga o‘tkaza olmaydi, lekin qaror chiqadi: buyurtma nizo bo‘lgan bosqichda qoladi
     app(DisputeService::class)->resolve($d, $this->mod, 'release', null, 'Usta haq');
@@ -213,12 +213,12 @@ it('counts the request funnel and KPIs for the chosen period and the one before 
         }
         $offers = $sellers->map(fn ($id, $i) => Offer::create(['request_id' => $req->id, 'seller_id' => $id, 'price_tiyin' => 1, 'duration_days' => 1, 'warranty_months' => 1, 'created_at' => $from->copy()->addHours($hours + $i)]));
         if ($status) {
-            $order = Order::create(['request_id' => $req->id, 'offer_id' => $offers[0]->id, 'buyer_id' => $req->buyer_id, 'seller_id' => $sellers[0], 'total_tiyin' => $sum, 'commission_bps' => 1000,
+            $order = Order::forceCreate(['request_id' => $req->id, 'offer_id' => $offers[0]->id, 'buyer_id' => $req->buyer_id, 'seller_id' => $sellers[0], 'total_tiyin' => $sum, 'commission_bps' => 1000,
                 'split_bps' => [3000, 5000, 2000], 'status' => $status, 'created_at' => $from->copy()->addDay(), 'closed_at' => $status === 'closed' ? $from->copy()->addDays(20) : null]);
             $order->stages()->create(['code' => 'advance', 'position' => 1, 'funded_at' => $paid ? now() : null]);
         }
     }
-    Dispute::create(['order_id' => $order->id, 'opened_by' => $order->buyer_id, 'reasons' => ['quality'], 'description' => 'x', 'status' => 'open', 'deadline_at' => now()]);
+    Dispute::create(['order_id' => $order->id, 'opened_by' => $order->buyer_id, 'reasons' => ['quality'], 'description' => 'x', 'status' => 'new', 'deadline_at' => now()]);
 
     $to = $from->copy()->addMonth();
     expect($page->funnel($from, $to))->toBe(['requests' => 6, 'offered' => 5, 'selected' => 4, 'paid' => 3, 'closed' => 2])
@@ -308,7 +308,7 @@ it('lists refunds for moderators and lets them retry a failed one', function () 
     $d = adDispute($this);
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'full_refund', 'justification' => 'Xaridor haq, to‘liq qaytariladi']);
     $refund = Refund::where('order_id', $d->order_id)->sole();
-    $refund->update(['status' => 'failed', 'attempts' => 5, 'error' => 'x']);
+    $refund->forceFill(['status' => 'failed', 'attempts' => 5, 'error' => 'x'])->save();
     foreach ([$d->order->number => 1, '4562108' => 1, 'topilmaydi' => 0] as $q => $n) {
         $this->actingAs($this->mod)->get('/admin/qaytarishlar?q='.$q)->assertInertia(fn ($p) => $p->has('rows', $n));
     }
@@ -319,7 +319,7 @@ it('lists refunds for moderators and lets them retry a failed one', function () 
     expect($refund->refresh()->status)->toBe('pending')->and($refund->attempts)->toBe(0);
 
     // NEW-010: natijasi noma‘lum qaytarish tasdiqsiz qayta yuborilmaydi
-    $refund->update(['status' => 'failed', 'error' => 'Natija noma‘lum: provayder kabinetida tekshiring']);
+    $refund->forceFill(['status' => 'failed', 'error' => 'Natija noma‘lum: provayder kabinetida tekshiring'])->save();
     $this->actingAs($this->mod)->get('/admin/qaytarishlar')->assertInertia(fn ($p) => $p->where('rows.0.unknown', true));
     $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qayta")->assertSessionHasErrors('confirm');
     expect($refund->refresh()->status)->toBe('failed');
@@ -338,7 +338,7 @@ it('settles a failed refund manually with a note and keeps the ledger balanced',
     $this->actingAs($admin)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi'])->assertRedirect(); // pending — tegilmaydi
     expect($refund->refresh()->status)->toBe('pending');
 
-    $refund->update(['status' => 'failed']);
+    $refund->forceFill(['status' => 'failed'])->save();
     $this->actingAs($this->mod)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi 18.12'])->assertForbidden(); // moderator yakka o‘zi yopa olmaydi
     $this->actingAs($admin)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'x'])->assertSessionHasErrors('note');
     $this->actingAs($admin)->post("/admin/qaytarishlar/{$refund->id}/qolda", ['note' => 'Bank o‘tkazmasi 18.12'])->assertRedirect();

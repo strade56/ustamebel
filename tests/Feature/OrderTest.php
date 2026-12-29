@@ -39,7 +39,7 @@ function forceState(Order $order, string $status, ?string $before = null): Order
 {
     OrderStateMachine::$applying = true;
     try {
-        $order->update(['status' => $status, 'status_before_dispute' => $before]);
+        $order->forceFill(['status' => $status, 'status_before_dispute' => $before])->save();
     } finally {
         OrderStateMachine::$applying = false;
     }
@@ -53,7 +53,7 @@ function satisfyGuards(Order $order, string $to): void
     $now = now();
     match ($to) {
         'measuring' => [$order->stage('advance')->update(['funded_at' => $now]), $order->status === 'estimate_approval' && $order->stage('estimate')->update(['status' => 'awaiting_confirmation'])],
-        'cancelled' => $order->update(['cancel_requested_by' => User::firstWhere('phone', '998901112200')->id]), // ikkinchi taraf roziligi
+        'cancelled' => $order->forceFill(['cancel_requested_by' => User::firstWhere('phone', '998901112200')->id])->save(), // ikkinchi taraf roziligi
         'production' => [$order->stage('production')->update(['funded_at' => $now]), $order->stage('estimate')->update(['confirmed_at' => $now])],
         'installation' => [$order->stage('production')->update(['confirmed_at' => $now]), $order->stage('installation')->update(['funded_at' => $now])],
         'acceptance' => collect(['photo', 'act_pdf'])->each(fn ($k) => $order->stage('installation')->evidence()->create(['uploaded_by' => $order->seller->user_id, 'kind' => $k])),
@@ -68,7 +68,7 @@ function actorFor(Order $order, string $role): ?User
         'system' => null,
         'buyer' => $order->buyer,
         'seller' => $order->seller->user,
-        'measurer' => tap(User::factory()->create(['phone' => '998900000777'])->assignRole('measurer'), fn ($u) => $order->update(['measurer_id' => $u->id])),
+        'measurer' => tap(User::factory()->create(['phone' => '998900000777'])->assignRole('measurer'), fn ($u) => $order->forceFill(['measurer_id' => $u->id])->save()),
         'moderator' => User::factory()->create(['phone' => '998900000555'])->assignRole('moderator'),
     };
 }
@@ -167,7 +167,7 @@ describe('selecting an offer', function () {
 describe('state machine', function () {
     it('forbids writing the status directly', function () {
         $order = makeOrder();
-        expect(fn () => $order->update(['status' => 'closed']))->toThrow(LogicException::class);
+        expect(fn () => $order->forceFill(['status' => 'closed'])->save())->toThrow(LogicException::class);
         expect($order->fresh()->status)->toBe('awaiting_advance');
     });
 

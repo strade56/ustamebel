@@ -31,12 +31,12 @@ class RefundService
             $room = $payment->amount_tiyin - (int) Refund::where('payment_id', $payment->id)->sum('amount_tiyin');
             $part = min($left, $room);
             if ($part > 0) {
-                Refund::create(['order_id' => $order->id, 'payment_id' => $payment->id, 'amount_tiyin' => $part]);
+                Refund::forceCreate(['order_id' => $order->id, 'payment_id' => $payment->id, 'amount_tiyin' => $part]);
                 $left -= $part;
             }
         }
         if ($left > 0) {
-            Refund::create(['order_id' => $order->id, 'amount_tiyin' => $left, 'status' => 'failed', 'error' => 'To‘lov topilmadi']);
+            Refund::forceCreate(['order_id' => $order->id, 'amount_tiyin' => $left, 'status' => 'failed', 'error' => 'To‘lov topilmadi']);
         }
     }
 
@@ -64,7 +64,7 @@ class RefundService
             if (! $refund || $refund->status !== 'pending') {
                 return null;
             }
-            $refund->update(['status' => 'sending']);
+            $refund->forceFill(['status' => 'sending'])->save();
 
             return $refund;
         });
@@ -75,19 +75,19 @@ class RefundService
         try {
             $ref = $this->provider->refund($refund);
         } catch (RefundAwaiting $e) {
-            $refund->update(['status' => 'pending', 'error' => $e->getMessage()]);
+            $refund->forceFill(['status' => 'pending', 'error' => $e->getMessage()])->save();
 
             return false;
         } catch (RefundFailed $e) {
             $attempts = $refund->attempts + 1;
             $final = $e instanceof RefundNeedsManual || $attempts >= self::MAX_ATTEMPTS;
-            $refund->update(['attempts' => $attempts, 'error' => $e->getMessage(), 'status' => $final ? 'failed' : 'pending']);
+            $refund->forceFill(['attempts' => $attempts, 'error' => $e->getMessage(), 'status' => $final ? 'failed' : 'pending'])->save();
 
             return false;
         } catch (Throwable $e) {
             // Natija noma‘lum: provayder pulni qaytargan bo‘lishi mumkin — qayta urinmaymiz, qo‘lda tekshiriladi
             report($e);
-            $refund->update(['status' => 'failed', 'error' => 'Natija noma‘lum: provayder kabinetida tekshiring']);
+            $refund->forceFill(['status' => 'failed', 'error' => 'Natija noma‘lum: provayder kabinetida tekshiring'])->save();
 
             return false;
         }
@@ -109,7 +109,7 @@ class RefundService
     public function settle(Refund $refund, string $ref): void
     {
         $this->ledger->transfer("refund:{$refund->id}:paid", 'refund.paid', Ledger::REFUNDS, Ledger::clearing($refund->payment_id ? $refund->payment->provider : 'manual'), $refund->amount_tiyin, $refund);
-        $refund->update(['status' => 'refunded', 'external_ref' => $ref, 'error' => null, 'refunded_at' => now()]);
+        $refund->forceFill(['status' => 'refunded', 'external_ref' => $ref, 'error' => null, 'refunded_at' => now()])->save();
         AuditLog::record('refund.paid', $refund, ['meta' => ['order_id' => $refund->order_id, 'amount' => $refund->amount_tiyin]]);
         DB::afterCommit(function () use ($refund) {
             $buyer = $refund->order->buyer;

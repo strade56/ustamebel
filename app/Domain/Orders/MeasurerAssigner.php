@@ -27,7 +27,7 @@ class MeasurerAssigner
             $load = $this->load($order->request->preferred_date);
             $measurer = User::role('measurer')->orderBy('id')->get()->sortBy(fn (User $u) => $load[$u->id] ?? 0)->first();
             if ($measurer) {
-                $order->update(['measurer_id' => $measurer->id]);
+                $order->forceFill(['measurer_id' => $measurer->id])->save();
                 AuditLog::record('order.measurer_assigned', $order, ['meta' => ['measurer_id' => $measurer->id]]);
             }
 
@@ -47,7 +47,7 @@ class MeasurerAssigner
                 return;
             }
             $from = $order->measurer_id;
-            $order->update(['measurer_id' => $measurer->id]);
+            $order->forceFill(['measurer_id' => $measurer->id])->save();
             AuditLog::record('order.measurer_assigned', $order, ['actor_id' => $actor->id, 'meta' => ['measurer_id' => $measurer->id, 'from' => $from]]);
             $this->notifier->send($measurer, $order, 'measurer_assigned', ['date' => $order->request->preferred_date->format('d.m.Y'), 'url' => route('measurer.today')]);
         });

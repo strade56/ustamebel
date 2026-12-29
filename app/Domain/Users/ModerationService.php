@@ -31,7 +31,7 @@ class ModerationService
             if ($seller->status !== 'verified') {
                 $this->fail('moderation.error.not_verified');
             }
-            $seller->update(['status' => 'suspended', 'review_note' => $reason]);
+            $seller->forceFill(['status' => 'suspended', 'review_note' => $reason])->save();
             AuditLog::record('seller.suspended', $seller, ['actor_id' => $actor->id, 'reason' => $reason]);
             $this->sms($seller->user, 'seller_suspended', ['note' => $reason]);
         });
@@ -47,7 +47,7 @@ class ModerationService
             if ($seller->user->blocked_at) {
                 $this->fail('moderation.error.user_blocked');
             }
-            $seller->update(['status' => 'verified', 'review_note' => null]);
+            $seller->forceFill(['status' => 'verified', 'review_note' => null])->save();
             AuditLog::record('seller.restored', $seller, ['actor_id' => $actor->id]);
             $this->sms($seller->user, 'seller_restored');
         });
@@ -71,12 +71,12 @@ class ModerationService
                 $this->fail('moderation.error.open_orders');
             }
             if ($seller?->status === 'verified') {
-                $seller->update(['status' => 'suspended', 'review_note' => $reason]);
+                $seller->forceFill(['status' => 'suspended', 'review_note' => $reason])->save();
                 AuditLog::record('seller.suspended', $seller, ['actor_id' => $actor->id, 'reason' => $reason]);
             }
             // Navbatdagi ariza qoralamaga qaytadi: bloklangan odam tasodifan tasdiqlanib qolmasin
             if (in_array($seller?->status, ['pending', 'needs_info'], true)) {
-                $seller->update(['status' => 'draft']);
+                $seller->forceFill(['status' => 'draft'])->save();
             }
             $user->forceFill(['blocked_at' => now(), 'blocked_reason' => $reason, 'remember_token' => null])->save();
             AuditLog::record('user.blocked', $user, ['actor_id' => $actor->id, 'reason' => $reason]);
@@ -121,8 +121,8 @@ class ModerationService
                     $doc->clearMediaCollection('file');
                     $doc->update(['data' => null, 'note' => null]);
                 }
-                $seller->update(['stir' => null, 'workshop_address' => null, 'payout_card_brand' => null, 'payout_card_last4' => null,
-                    'status' => 'rejected', 'verified_at' => null, 'payout_enabled_at' => null]);
+                $seller->forceFill(['stir' => null, 'workshop_address' => null, 'payout_card_brand' => null, 'payout_card_last4' => null,
+                    'status' => 'rejected', 'verified_at' => null, 'payout_enabled_at' => null])->save();
             }
             ServiceRequest::where('buyer_id', $user->id)->where('status', 'open')->update(['status' => 'closed']);
             ServiceRequest::where('buyer_id', $user->id)->each(function (ServiceRequest $r) {

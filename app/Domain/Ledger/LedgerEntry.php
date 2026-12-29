@@ -13,6 +13,12 @@ class LedgerEntry extends Model
 
     protected $casts = ['amount_tiyin' => 'integer'];
 
+    /** @return BelongsTo<LedgerTransaction, $this> */
+    public function transaction(): BelongsTo
+    {
+        return $this->belongsTo(LedgerTransaction::class, 'ledger_transaction_id');
+    }
+
     /** @return BelongsTo<LedgerAccount, $this> */
     public function account(): BelongsTo
     {

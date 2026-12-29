@@ -34,7 +34,7 @@ class PaymentService
             // Buyurtmada bitta faol to‘lov: eskisi bekor (Payme’ning "bir martalik hisob" qoidasiga mos)
             $order->payments()->whereIn('status', ['created', 'pending'])->update(['status' => 'cancelled']);
 
-            $payment = $order->payments()->create([
+            $payment = $order->payments()->forceCreate([
                 'order_stage_id' => $stage->id,
                 'provider' => $provider,
                 'amount_tiyin' => (int) $stages->sum('amount_tiyin'),
@@ -54,7 +54,7 @@ class PaymentService
         if ($payment->status === 'paid') {
             return;
         }
-        $payment->update(['status' => 'failed', 'failed_at' => now(), 'error_code' => $code, 'error_note' => $note]);
+        $payment->forceFill(['status' => 'failed', 'failed_at' => now(), 'error_code' => $code, 'error_note' => $note])->save();
         AuditLog::record('payment.failed', $payment->order_id ? $payment->order : $payment, ['meta' => ['payment_id' => $payment->id, 'code' => $code]]);
     }
 

@@ -14,18 +14,22 @@ const locale = computed(() => usePage().props.locale as Locale);
 
 const form = useForm({ w: props.initial.w, h: props.initial.h, d: 600, doors: 3, material: 'LDSP', color: 0 });
 const materials = computed(() => Object.keys(props.formula.materials));
-const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Number(v) || min));
-// Mobilda o‘lcham qo‘lda kiritiladi — chegaradan chiqsa narx chegaraviy qiymat bilan ko‘rsatiladi, server baribir tekshiradi
+// Butun mm: narx BigInt bilan hisoblanadi, kasr son uni yiqitadi
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v)) || min));
+// O‘lcham qo‘lda kiritiladi — chegaradan chiqsa narx chegaraviy qiymat bilan ko‘rsatiladi, server baribir tekshiradi
 const safe = computed(() => ({ ...form.data(), w: clamp(form.w, 1000, 4000), h: clamp(form.h, 1800, 3000), d: clamp(form.d, 350, 900) }));
 // Chegaradan chiqqan o‘lcham blur da to‘g‘rilanadi va foydalanuvchiga aytiladi (UX-09)
 const LIMITS = { w: [1000, 4000], h: [1800, 3000], d: [350, 900] } as const;
+const NAMES = { w: 'width', h: 'height', d: 'depth' } as const;
+const SLIDERS = ['w', 'h'] as const;
+const mm = (n: number | string) => trans('measurement.mm', { n: String(n) });
 const fixedNote = ref('');
 const fix = () => {
     const notes: string[] = [];
     for (const k of ['w', 'h', 'd'] as const) {
         const [min, max] = LIMITS[k];
         const v = clamp(form[k], min, max);
-        if (v !== form[k]) notes.push(trans('calc.fixed', { name: trans(`calc.${{ w: 'width', h: 'height', d: 'depth' }[k]}`), min: String(min), max: String(max) }));
+        if (v !== Math.round(form[k])) notes.push(trans('calc.fixed', { name: trans(`calc.${NAMES[k]}`), min: String(min), max: String(max) }));
         form[k] = v;
     }
     fixedNote.value = notes.join(' ');
@@ -144,16 +148,18 @@ const err = computed(() => Object.values(form.errors)[0]);
             </div>
             <form class="flex flex-wrap items-start gap-6" @submit.prevent="submit">
                 <div class="card flex min-w-0 flex-[999_1_520px] flex-col gap-[26px] p-7">
-                    <div class="flex flex-col gap-2.5">
-                        <div class="flex justify-between"><label class="lbl" for="kw">{{ trans('calc.width') }}</label><b class="text-[15px]">{{ trans('measurement.mm', { n: String(form.w) }) }}</b></div>
-                        <input id="kw" v-model.number="form.w" type="range" min="1000" max="4000" step="50" class="w-full accent-accent" />
-                        <div class="muted flex justify-between text-xs"><span>1000</span><span>4000</span></div>
+                    <div v-for="k in SLIDERS" :key="k" class="flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <label class="lbl" :for="`k${k}`">{{ trans(`calc.${NAMES[k]}`) }}</label>
+                            <span class="flex items-center gap-2 text-[15px] font-bold">
+                                <input v-model.number="form[k]" class="inp h-11 w-24 px-2.5 text-right" inputmode="numeric" :aria-label="`${trans(`calc.${NAMES[k]}`)}, ${mm('').trim()}`" :aria-invalid="!!form.errors[k] || undefined" @blur="fix" />
+                                {{ mm('').trim() }}
+                            </span>
+                        </div>
+                        <input :id="`k${k}`" v-model.number="form[k]" type="range" :min="LIMITS[k][0]" :max="LIMITS[k][1]" step="50" :aria-valuetext="mm(safe[k])" class="w-full accent-accent" />
+                        <div class="muted flex justify-between text-xs"><span>{{ LIMITS[k][0] }}</span><span>{{ LIMITS[k][1] }}</span></div>
                     </div>
-                    <div class="flex flex-col gap-2.5">
-                        <div class="flex justify-between"><label class="lbl" for="kh">{{ trans('calc.height') }}</label><b class="text-[15px]">{{ trans('measurement.mm', { n: String(form.h) }) }}</b></div>
-                        <input id="kh" v-model.number="form.h" type="range" min="1800" max="3000" step="50" class="w-full accent-accent" />
-                        <div class="muted flex justify-between text-xs"><span>1800</span><span>3000</span></div>
-                    </div>
+                    <p v-if="fixedNote" class="-mt-2.5 text-xs text-danger" role="status">{{ fixedNote }}</p>
                     <fieldset class="flex flex-col gap-2.5">
                         <legend class="lbl mb-2.5">{{ trans('calc.depth') }}</legend>
                         <div class="flex flex-wrap gap-2">
@@ -205,11 +211,11 @@ const err = computed(() => Object.values(form.errors)[0]);
                 <aside class="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
                     <div class="card flex flex-col gap-4 p-6">
                         <div class="flex items-center justify-between">
-                            <b class="text-[15px]">{{ trans('calc.sketch') }}</b><span class="muted text-[13px]">{{ form.w }} × {{ form.h }} × {{ form.d }}</span>
+                            <b class="text-[15px]">{{ trans('calc.sketch') }}</b><span class="muted text-[13px]">{{ safe.w }} × {{ safe.h }} × {{ safe.d }}</span>
                         </div>
                         <div class="relative box-border flex h-[340px] items-end justify-center rounded-btn bg-sand-100 p-5">
-                            <div class="absolute inset-x-0 top-3 text-center text-xs font-semibold text-ink-muted">{{ trans('measurement.mm', { n: String(form.w) }) }}</div>
-                            <WardrobeSketch :w="form.w" :h="form.h" :doors="form.doors" :color="facade.hex" />
+                            <div class="absolute inset-x-0 top-3 text-center text-xs font-semibold text-ink-muted">{{ mm(safe.w) }}</div>
+                            <WardrobeSketch :w="safe.w" :h="safe.h" :doors="form.doors" :color="facade.hex" />
                         </div>
                     </div>
                     <div class="on-dark card flex flex-col gap-3.5 border-accent bg-accent p-6 text-white">

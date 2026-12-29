@@ -69,7 +69,7 @@ class RefundController extends Controller
             if ($this->unknown($refund)) {
                 $request->validate(['confirm' => ['accepted']]);
             }
-            $refund->update(['status' => 'pending', 'attempts' => 0, 'error' => null]);
+            $refund->forceFill(['status' => 'pending', 'attempts' => 0, 'error' => null])->save();
             AuditLog::record('refund.retried', $refund, ['actor_id' => $request->user()->id]);
         }
 

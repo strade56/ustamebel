@@ -43,7 +43,7 @@ class EscrowService
                 Ledger::clearing($payment->provider), Ledger::escrow($order->id),
                 $payment->amount_tiyin, $payment, ['order_id' => $order->id, 'stages' => $payment->stage_codes],
             );
-            $payment->update(['status' => 'paid', 'paid_at' => now(), 'error_code' => null, 'error_note' => null]);
+            $payment->forceFill(['status' => 'paid', 'paid_at' => now(), 'error_code' => null, 'error_note' => null])->save();
             $order->stages()->whereIn('code', $payment->stage_codes)->whereNull('funded_at')->update(['funded_at' => now()]);
 
             AuditLog::record('order.stage_funded', $order, ['meta' => [
@@ -73,7 +73,7 @@ class EscrowService
 
             $estimate->update(['status' => 'confirmed', 'confirmed_at' => now()]);
             if ($order->proposed_total_tiyin !== null) { // eski narxda tasdiqlandi: taklif o‘chadi, usta bilsin (NEW-009)
-                $order->update(['proposed_total_tiyin' => null]);
+                $order->forceFill(['proposed_total_tiyin' => null])->save();
                 $this->notifier->send($order->seller->user, $order, 'revision_declined');
             }
             $this->release($order, $order->stage('advance'));
@@ -98,7 +98,7 @@ class EscrowService
                 throw new OrderTransitionException('order.error.transition', $order->status, 'estimate.send');
             }
             $estimate->update(['status' => 'awaiting_confirmation', 'submitted_at' => now(), 'reminder_sent_at' => null]);
-            $order->update(['estimate_note' => $note]);
+            $order->forceFill(['estimate_note' => $note])->save();
             AuditLog::record('order.estimate_sent', $order, ['actor_id' => $seller->id, 'meta' => ['total' => $totalTiyin]]);
             $totalTiyin === $order->total_tiyin
                 ? $this->notifier->sendAwaiting($order->buyer, $order, 'measured')
@@ -120,7 +120,7 @@ class EscrowService
             if ($totalTiyin === $order->total_tiyin || $totalTiyin <= (int) $order->stage('advance')->amount_tiyin) {
                 throw new OrderTransitionException('order.error.revision_total', $order->status, 'estimate.revise');
             }
-            $order->update(['proposed_total_tiyin' => $totalTiyin]);
+            $order->forceFill(['proposed_total_tiyin' => $totalTiyin])->save();
             AuditLog::record('order.revision_proposed', $order, ['actor_id' => $seller->id, 'meta' => ['from' => $order->total_tiyin, 'to' => $totalTiyin]]);
             $this->notifier->sendAwaiting($order->buyer, $order, 'revision_proposed', ['amount' => Money::format($totalTiyin, $order->buyer->locale)]);
         });
@@ -144,7 +144,7 @@ class EscrowService
             $order->stage('production')->update(['amount_tiyin' => $production]);
             $order->stage('installation')->update(['amount_tiyin' => $rest - $production]);
             $old = $order->total_tiyin;
-            $order->update(['total_tiyin' => $new, 'proposed_total_tiyin' => null]);
+            $order->forceFill(['total_tiyin' => $new, 'proposed_total_tiyin' => null])->save();
             AuditLog::record('order.revised', $order, ['actor_id' => $buyer->id, 'meta' => ['from' => $old, 'to' => $new]]);
             $this->notifier->send($order->seller->user, $order, 'revision_accepted');
         });
@@ -155,7 +155,7 @@ class EscrowService
         DB::transaction(function () use ($order, $buyer) {
             $order = $this->lock($order);
             $this->ensure($order, $buyer, 'estimate_approval', $order->proposed_total_tiyin !== null, 'estimate.revision_decline');
-            $order->update(['proposed_total_tiyin' => null]);
+            $order->forceFill(['proposed_total_tiyin' => null])->save();
             AuditLog::record('order.revision_declined', $order, ['actor_id' => $buyer->id]);
             $this->notifier->send($order->seller->user, $order, 'revision_declined');
         });
@@ -262,7 +262,7 @@ class EscrowService
                 throw new OrderTransitionException('order.error.transition', $order->status, 'cancel.propose');
             }
             $refund = $this->ledger->balance(Ledger::escrow($order->id));
-            $order->update(['cancel_requested_by' => $actor->id, 'cancel_reason' => $reason, 'cancel_refund_tiyin' => $refund]);
+            $order->forceFill(['cancel_requested_by' => $actor->id, 'cancel_reason' => $reason, 'cancel_refund_tiyin' => $refund])->save();
             AuditLog::record('order.cancel_proposed', $order, ['actor_id' => $actor->id, 'reason' => $reason, 'meta' => ['refund' => $refund]]);
             $other = $this->otherParty($order, $actor);
             $this->notifier->send($other, $order, 'cancel_proposed', ['amount' => Money::format($refund, $other->locale), 'url' => $this->pageFor($order, $other)], sms: true);
@@ -278,7 +278,7 @@ class EscrowService
             if (! $order->cancel_requested_by) {
                 throw new OrderTransitionException('order.error.transition', $order->status, 'cancel.decline');
             }
-            $order->update(['cancel_requested_by' => null, 'cancel_reason' => null, 'cancel_refund_tiyin' => null]);
+            $order->forceFill(['cancel_requested_by' => null, 'cancel_reason' => null, 'cancel_refund_tiyin' => null])->save();
             AuditLog::record('order.cancel_declined', $order, ['actor_id' => $actor->id]);
             $other = $this->otherParty($order, $actor);
             $this->notifier->send($other, $order, 'cancel_declined', ['url' => $this->pageFor($order, $other)]);

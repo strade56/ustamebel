@@ -33,6 +33,8 @@ use App\Services\Telegram\LogTelegramNotifier;
 use App\Services\Telegram\TelegramNotifier;
 use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Database\Eloquent\MassAssignmentException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -190,7 +192,7 @@ describe('escrow flow', function () {
         $this->escrow->cancelUnpaid($stale);
         expect($this->order->refresh()->status)->toBe('measuring');
 
-        $late = $this->order->payments()->create(['order_stage_id' => $this->order->stage('production')->id, 'provider' => 'payme', 'amount_tiyin' => 5_000_000, 'stage_codes' => ['production'], 'status' => 'pending']);
+        $late = $this->order->payments()->forceCreate(['order_stage_id' => $this->order->stage('production')->id, 'provider' => 'payme', 'amount_tiyin' => 5_000_000, 'stage_codes' => ['production'], 'status' => 'pending']);
         $d = app(DisputeService::class)->open($this->order, $this->buyer, ['quality'], 'Kelishmovchilik');
         app(DisputeService::class)->resolve($d, User::factory()->create()->assignRole('moderator'), 'full_refund', null, 'Xaridor haq');
         $this->escrow->fund($late);
@@ -570,7 +572,7 @@ describe('pages', function () {
 
 it('marks a refund failed (never retried) when the provider fails unexpectedly, and releases stuck sending refunds', function () {
     $o = $this->order;
-    $refund = Refund::create(['order_id' => $o->id, 'amount_tiyin' => 1000]);
+    $refund = Refund::forceCreate(['order_id' => $o->id, 'amount_tiyin' => 1000]);
     $boom = new class implements RefundProvider
     {
         public function refund(Refund $refund): string
@@ -584,7 +586,26 @@ it('marks a refund failed (never retried) when the provider fails unexpectedly, 
         ->and($refund->refresh()->status)->toBe('failed')
         ->and($refund->attempts)->toBe(0);
 
-    $stuck = Refund::create(['order_id' => $o->id, 'amount_tiyin' => 500, 'status' => 'sending']);
+    $stuck = Refund::forceCreate(['order_id' => $o->id, 'amount_tiyin' => 500, 'status' => 'sending']);
     $stuck->forceFill(['updated_at' => now()->subHours(2)])->saveQuietly();
     expect($svc->releaseStuck())->toBe(1)->and($stuck->refresh()->status)->toBe('failed');
+});
+
+it('allows only one active payment per order, in the database too (ARCH-13)', function () {
+    $pay = fn (string $status) => DB::transaction(fn () => $this->order->payments()->forceCreate(['order_stage_id' => $this->order->stage('advance')->id, 'provider' => 'payme', 'amount_tiyin' => 100, 'stage_codes' => ['advance'], 'status' => $status]));
+    $pay('cancelled');
+    $pay('created');
+
+    expect(fn () => $pay('pending'))->toThrow(UniqueConstraintViolationException::class);
+    $pay('failed');
+    expect($this->order->payments()->count())->toBe(3);
+});
+
+it('keeps money models and seller status closed to mass assignment (SEC-19)', function () {
+    foreach ([new Order, new Payment, new Payout, new Refund] as $m) {
+        expect(fn () => $m->fill(['status' => 'paid']))->toThrow(MassAssignmentException::class);
+    }
+    expect(fn () => $this->akmal->fill(['status' => 'verified']))->toThrow(MassAssignmentException::class)
+        ->and(fn () => $this->akmal->fill(['payout_card_last4' => '0000']))->toThrow(MassAssignmentException::class)
+        ->and($this->akmal->fill(['brand_name' => 'Yangi nom'])->brand_name)->toBe('Yangi nom');
 });

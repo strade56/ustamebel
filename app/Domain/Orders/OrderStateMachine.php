@@ -274,7 +274,7 @@ class OrderStateMachine
             $order->is_late = false;
         }
         // Bekor taklifi faqat o‘zi berilgan holatda amal qiladi
-        $order->fill(['cancel_requested_by' => null, 'cancel_reason' => null, 'cancel_refund_tiyin' => null]);
+        $order->forceFill(['cancel_requested_by' => null, 'cancel_reason' => null, 'cancel_refund_tiyin' => null]);
 
         if ($from === 'disputed') {
             $order->status_before_dispute = null;
