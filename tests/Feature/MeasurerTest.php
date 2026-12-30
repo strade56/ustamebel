@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Orders\EscrowService;
+use App\Domain\Orders\MeasurementService;
 use App\Domain\Orders\MeasurerAssigner;
 use App\Domain\Orders\OrderService;
 use App\Domain\Orders\OrderStateMachine;
@@ -11,6 +12,7 @@ use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Seller;
 use App\Models\ServiceRequest;
+use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
@@ -141,6 +143,7 @@ it('refuses a report when the order is not being measured', function () {
 });
 
 it('sums the measurer earnings over several reports without lazy loading (QA2-002)', function () {
+    Setting::put('measurer_fee_tiyin', 80_000_00);
     $o = mtPayAdvance($this->order);
     $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm())->assertCreated();
     // Ikkinchi buyurtma va dalolatnoma — to‘plamda >1 model bo‘lganda lazy-load tekshiruvi ishga tushadi
@@ -159,7 +162,32 @@ it('sums the measurer earnings over several reports without lazy loading (QA2-00
     $two->saveQuietly();
     MeasurementReport::first()->replicate()->fill(['order_id' => $two->id])->save();
 
-    $this->actingAs($this->jasur)->get('/olchovchi')->assertOk()->assertInertia(fn ($p) => $p->where('done', 2)->where('earned', 2 * $o->offer->measurement_fee_tiyin));
+    $this->actingAs($this->jasur)->get('/olchovchi')->assertOk()->assertInertia(fn ($p) => $p->where('done', 2)->where('earned', 160_000_00));
+});
+
+it('keeps the fee of the day of the visit and totals it per month, repeat visits included (FUNC-10)', function () {
+    $this->travelTo('2027-05-20 10:00:00');
+    $o = mtPayAdvance($this->order);
+    $admin = User::firstWhere('phone', '998901112200');
+    $fee = function (int $som) use ($admin) {
+        $p = $this->actingAs($admin)->get('/admin/sozlamalar')->viewData('page')['props'];
+        $this->post('/admin/sozlamalar', ['split' => $p['split'], 'plans' => $p['plans'], 'leads' => $p['leads'], 'second_approval' => $p['secondApproval'], 'measurer_fee' => $som])
+            ->assertSessionHas($som < 0 ? 'errors' : 'status');
+    };
+    $fee(80_000);
+    $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm())->assertCreated();
+    app(MeasurementService::class)->remeasure($o->refresh(), User::firstWhere('phone', '998901112233'), today()->addDay(), 'qayta');
+
+    $this->travelTo('2027-06-01 00:00:00');
+    $fee(100_000);
+    $fee(-1);
+    // may oyida imzolangan, iyunda yetib kelgan (offline) — iyun hisobida
+    $this->actingAs($this->jasur)->postJson("/olchovchi/buyurtma/{$o->id}/dalolatnoma", mtForm(['signed_at' => now()->subHour()->utc()->toIso8601String()]))->assertCreated();
+
+    $row = ['name' => $this->jasur->name, 'now' => ['count' => 1, 'amount' => 100_000_00], 'prev' => ['count' => 1, 'amount' => 80_000_00]];
+    $this->actingAs($admin)->get('/admin/moliya')->assertInertia(fn ($p) => $p->where('measurers', [$row]));
+    $this->travelTo('2027-08-01 00:00:00');
+    $this->get('/admin/moliya')->assertInertia(fn ($p) => $p->where('measurers', []));
 });
 
 it('lists finished reports for the day and the schedule', function () {

@@ -21,7 +21,7 @@ class MeasurerTasks
     public function today(User $user): array
     {
         $open = $this->orders($user)->filter(fn (Order $o) => $o->request->preferred_date->lte(today()));
-        $done = MeasurementReport::withoutGlobalScope('current')->where('measurer_id', $user->id)->whereDate('signed_at', today())->with('order.request.furnitureType', 'order.request.district', 'order.buyer', 'order.seller', 'order.offer')->get();
+        $done = MeasurementReport::withoutGlobalScope('current')->where('measurer_id', $user->id)->whereDate('signed_at', today())->with('order.request.furnitureType', 'order.request.district', 'order.buyer', 'order.seller')->get();
 
         $tasks = $open->map(fn (Order $o) => $this->task($o, 'next'))->sortBy(fn (array $t) => $t['sort'])->values()
             ->map(fn (array $t, int $i) => [...$t, 'state' => $i === 0 ? 'current' : 'next']);
@@ -40,8 +40,7 @@ class MeasurerTasks
             'total' => $finished->count() + $tasks->count(),
             // shortcut: to‘g‘ri chiziq masofasi (yo‘l emas), koordinatasi bor vazifalar orasida; marshrut API keyin
             'km' => $points->count() > 1 ? round($km) : null,
-            // shortcut: o‘lchovchi daromadi = taklifdagi o‘lchash haqi (ochiq savol 12: kim to‘laydi hal bo‘lmagan)
-            'earned' => (int) $done->sum(fn (MeasurementReport $r) => $r->order->offer->measurement_fee_tiyin),
+            'earned' => (int) $done->sum('fee_tiyin'),
         ];
     }
 
@@ -81,7 +80,7 @@ class MeasurerTasks
      */
     private function orders(User $user): Collection
     {
-        return Order::where('measurer_id', $user->id)->where('status', 'measuring')->with('request.furnitureType', 'request.district', 'buyer', 'seller', 'offer')->get();
+        return Order::where('measurer_id', $user->id)->where('status', 'measuring')->with('request.furnitureType', 'request.district', 'buyer', 'seller')->get();
     }
 
     /** @return array<string, mixed> */

@@ -8,6 +8,7 @@ import Chip from '@/components/ui/Chip.vue';
 import { decimal, group, money, type Locale } from '@/lib/format';
 
 type Source = 'commission' | 'subscriptions' | 'leads';
+type Fee = { count: number; amount: number };
 type Kpi = { closed: number; turnover: number; avgOrder: number | null; firstOfferHours: number | null; cancelledPct: number | null; disputedPct: number | null };
 const props = defineProps<{
     period: string;
@@ -23,6 +24,7 @@ const props = defineProps<{
     months: { label: string; amount: number }[];
     funnel: Record<'requests' | 'offered' | 'selected' | 'paid' | 'closed', number>;
     kpi: { now: Kpi; prev: Kpi };
+    measurers: { name: string; now: Fee; prev: Fee }[];
 }>();
 const locale = computed(() => usePage().props.locale as Locale);
 const isAdmin = computed(() => usePage().props.auth.user?.roles.includes('admin'));
@@ -185,6 +187,31 @@ const kpiText = (key: keyof Kpi, v: number | null) => (v === null ? '—' : key 
                 </table>
             </section>
         </div>
+
+        <section v-if="measurers.length" class="card overflow-x-auto p-0">
+            <div class="px-4 pt-4 pb-2">
+                <h2 class="text-lg">{{ trans('admin.fin.measurers.title') }}</h2>
+                <p class="muted text-[13px]">{{ trans('admin.fin.measurers.sub') }}</p>
+            </div>
+            <table class="t min-w-[560px]">
+                <thead><tr>
+                    <th scope="col">{{ trans('admin.fin.measurers.name') }}</th>
+                    <th scope="col" class="text-right">{{ trans('admin.fin.measurers.prev_count') }}</th>
+                    <th scope="col" class="text-right">{{ trans('admin.fin.measurers.prev') }}</th>
+                    <th scope="col" class="text-right">{{ trans('admin.fin.measurers.now_count') }}</th>
+                    <th scope="col" class="text-right">{{ trans('admin.fin.measurers.now') }}</th>
+                </tr></thead>
+                <tbody>
+                    <tr v-for="(m, i) in measurers" :key="i">
+                        <td>{{ m.name }}</td>
+                        <td class="text-right">{{ m.prev.count }}</td>
+                        <td class="text-right"><b>{{ group(m.prev.amount) }}</b></td>
+                        <td class="text-right">{{ m.now.count }}</td>
+                        <td class="text-right">{{ group(m.now.amount) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
 
         <section v-if="isAdmin" class="card flex flex-col gap-4 p-[22px]">
             <div>

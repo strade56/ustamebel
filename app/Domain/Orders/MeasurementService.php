@@ -5,6 +5,7 @@ namespace App\Domain\Orders;
 use App\Models\AuditLog;
 use App\Models\MeasurementReport;
 use App\Models\Order;
+use App\Models\Setting;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
@@ -36,7 +37,7 @@ class MeasurementService
                 throw new OrderTransitionException('order.error.transition', $locked->status, 'measurement.submit');
             }
 
-            $report = MeasurementReport::create([...$data, 'order_id' => $locked->id, 'measurer_id' => $measurer->id]);
+            $report = MeasurementReport::create([...$data, 'order_id' => $locked->id, 'measurer_id' => $measurer->id, 'fee_tiyin' => (int) Setting::get('measurer_fee_tiyin', 0)]);
             foreach ($photos as $label => $file) {
                 $report->addMedia($file)->withCustomProperties(['label' => $label])->toMediaCollection('photos');
             }

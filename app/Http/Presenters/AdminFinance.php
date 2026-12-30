@@ -6,6 +6,7 @@ use App\Domain\Ledger\Ledger;
 use App\Domain\Ledger\LedgerAccount;
 use App\Domain\Ledger\LedgerEntry;
 use App\Models\Lead;
+use App\Models\MeasurementReport;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\ServiceRequest;
@@ -69,7 +70,31 @@ class AdminFinance
             'months' => $this->months(),
             'funnel' => $this->funnel($from, $to),
             'kpi' => ['now' => $this->kpi($from, $to), 'prev' => $this->kpi($prevFrom, $from)],
+            'measurers' => $this->measurers(),
         ];
+    }
+
+    /**
+     * O‘lchovchilarga to‘lanadigan haq: shu oy va o‘tgan oy (pul tizimdan tashqarida to‘lanadi, FUNC-10).
+     * Oy — serverga kelgan vaqt bo‘yicha: kechikkan offline dalolatnoma yopilgan oyni o‘zgartirmaydi. Qayta o‘lchash alohida sanaladi.
+     *
+     * @return list<array{name: string, now: array{count: int, amount: int}, prev: array{count: int, amount: int}}>
+     */
+    private function measurers(): array
+    {
+        $month = now()->startOfMonth();
+
+        return MeasurementReport::withoutGlobalScope('current')->toBase()->join('users', 'users.id', '=', 'measurement_reports.measurer_id')
+            ->where('measurement_reports.created_at', '>=', $month->copy()->subMonth())
+            ->groupBy('users.id', 'users.name', 'users.phone')->orderBy('users.id')->select('users.name', 'users.phone')
+            ->selectRaw('sum(case when measurement_reports.created_at >= ? then 1 else 0 end) as now_count', [$month])
+            ->selectRaw('sum(case when measurement_reports.created_at >= ? then fee_tiyin else 0 end) as now_amount', [$month])
+            ->selectRaw('count(*) as all_count, sum(fee_tiyin) as all_amount')->get()
+            ->map(fn ($r) => [
+                'name' => $r->name ?: (string) $r->phone,
+                'now' => ['count' => (int) $r->now_count, 'amount' => (int) $r->now_amount],
+                'prev' => ['count' => $r->all_count - $r->now_count, 'amount' => $r->all_amount - $r->now_amount],
+            ])->all();
     }
 
     /**

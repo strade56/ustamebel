@@ -25,6 +25,7 @@ class SettingsController extends Controller
             'leads' => Setting::get('lead_price_matrix', []),
             'holidays' => array_map(fn (string $d) => Carbon::parse($d)->format('d.m.Y'), Setting::get('holidays', [])),
             'secondApproval' => intdiv((int) Setting::get('dispute_second_approval_tiyin', DisputeService::SECOND_APPROVAL_TIYIN), 100),
+            'measurerFee' => intdiv((int) Setting::get('measurer_fee_tiyin', 0), 100),
         ]);
     }
 
@@ -37,6 +38,7 @@ class SettingsController extends Controller
             'plans.*.id' => ['required', 'integer', 'exists:plans,id'],
             'plans.*.commission' => ['required', 'numeric', 'min:0', 'max:30'],
             'second_approval' => ['required', 'integer', 'min:0', 'max:1000000000'],
+            'measurer_fee' => ['sometimes', 'required', 'integer', 'min:0', 'max:10000000'],
             'holidays' => ['sometimes', 'array', 'max:60'],
             'holidays.*' => ['date_format:d.m.Y'],
             'leads' => ['required', 'array', 'min:1'],
@@ -50,6 +52,9 @@ class SettingsController extends Controller
         DB::transaction(function () use ($data, $bps) {
             Setting::put('escrow_split_bps', $bps);
             Setting::put('dispute_second_approval_tiyin', (int) $data['second_approval'] * 100);
+            if (isset($data['measurer_fee'])) {
+                Setting::put('measurer_fee_tiyin', (int) $data['measurer_fee'] * 100);
+            }
             if (isset($data['holidays'])) {
                 Setting::put('holidays', array_map(fn (string $d) => Carbon::createFromFormat('d.m.Y', $d)->toDateString(), $data['holidays']));
             }

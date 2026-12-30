@@ -4,15 +4,17 @@ import { Head, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
+import Input from '@/components/ui/Input.vue';
 
 const props = defineProps<{
     split: number[];
     plans: { id: number; code: string; commission: number }[];
     leads: { max_budget: number | null; price: number }[];
     secondApproval: number;
+    measurerFee: number;
     holidays: string[];
 }>();
-const form = useForm({ holidays: props.holidays.join(', '), second_approval: props.secondApproval, split: [...props.split], plans: props.plans.map((p) => ({ id: p.id, commission: p.commission })), leads: props.leads.map((l) => ({ ...l })) });
+const form = useForm({ holidays: props.holidays.join(', '), second_approval: props.secondApproval, measurer_fee: props.measurerFee, split: [...props.split], plans: props.plans.map((p) => ({ id: p.id, commission: p.commission })), leads: props.leads.map((l) => ({ ...l })) });
 const save = () => form.transform((d) => ({ ...d, holidays: d.holidays.split(/[\s,;]+/).filter(Boolean) })).post('/admin/sozlamalar', { preserveScroll: true });
 const sum = computed(() => Math.round(form.split.reduce((a, b) => a + Number(b || 0), 0) * 100) / 100);
 const errors = computed(() => Object.values(form.errors));
@@ -55,6 +57,11 @@ const STAGES = ['advance', 'production', 'installation'] as const;
                 <h2 class="text-lg">{{ trans('admin.nav.disputes') }}</h2>
                 <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('admin.settings.second_approval') }}</span><input v-model.number="form.second_approval" type="number" min="0" class="inp" /></label>
                 <p class="muted text-[13px]">{{ trans('admin.settings.second_approval_hint') }}</p>
+            </section>
+
+            <section class="card flex flex-col gap-3 p-[22px]">
+                <h2 class="text-lg">{{ trans('admin.settings.measurer') }}</h2>
+                <Input v-model.number="form.measurer_fee" :label="trans('admin.settings.measurer_fee')" type="number" min="0" :hint="trans('admin.settings.measurer_fee_hint')" />
             </section>
 
             <section class="card flex flex-col gap-3 p-[22px]">
