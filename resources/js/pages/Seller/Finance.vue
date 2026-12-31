@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // Moliya: balans + yechish, escrowda, o‘tkazmalar tarixi, tarif, lid to‘lovlari.
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 import SellerLayout from '@/components/SellerLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
+import Input from '@/components/ui/Input.vue';
 import { ask } from '@/lib/confirm';
 import { decimal, group, money, type Locale } from '@/lib/format';
 
@@ -32,6 +33,8 @@ const props = defineProps<{
     balance: number;
     leadBalance: number;
     card: { brand: string; last4: string } | null;
+    account: { bank: string | null; mfo: string | null; enabled: boolean };
+    inTransit: number;
     minPayout: number;
     escrow: { amount: number; orders: number; disputes: number };
     paid: { amount: number; change: number | null };
@@ -45,7 +48,7 @@ const locale = computed(() => usePage().props.locale as Locale);
 const pct = (bps: number) => decimal(bps / 100);
 const busy = ref(false);
 const withdraw = async () =>
-    (await ask(trans('finance.withdraw_ask', { sum: money(props.balance, locale.value), card: `${trans(`finance.card.${props.card!.brand}`)} ···· ${props.card!.last4}` }))) &&
+    (await ask(trans('finance.withdraw_ask', { sum: money(props.balance - (props.balance % 100), locale.value), card: `${trans(`finance.card.${props.card!.brand}`)} ···· ${props.card!.last4}` }))) &&
     router.post('/usta/moliya/yechish', {}, { preserveScroll: true, onStart: () => (busy.value = true), onFinish: () => (busy.value = false) });
 const AMOUNTS = [100_000, 300_000, 500_000, 1_000_000];
 const topAmount = ref(AMOUNTS[1]);
@@ -53,7 +56,10 @@ const topup = (provider: 'payme' | 'click') => router.post('/usta/moliya/toldiri
 const choose = async (p: Plan) =>
     (await ask(trans(p.price ? 'finance.plan_ask' : 'finance.plan_ask_free', { plan: trans(`plan.${p.code}`), sum: money(p.price, locale.value) }))) &&
     router.put('/usta/moliya/tarif', { plan: p.code }, { preserveScroll: true });
-const canWithdraw = computed(() => !!props.card && props.balance >= props.minPayout * 100);
+const editing = ref(!props.account.bank);
+const form = useForm({ account: '', mfo: props.account.mfo ?? '', bank: props.account.bank ?? '' });
+const saveAccount = () => form.put('/usta/moliya/rekvizit', { preserveScroll: true, onSuccess: () => { form.reset('account'); editing.value = false; } });
+const canWithdraw = computed(() => !!props.card && props.account.enabled && props.balance >= props.minPayout * 100);
 const planText = (p: Plan) =>
     [
         p.quota ? trans('finance.plan_quota', { n: String(p.quota) }) : trans('finance.plan_unlimited'),
@@ -98,6 +104,27 @@ const errors = computed(() => usePage().props.errors as Record<string, string>);
                 <span class="muted text-[12.5px]">{{ trans('finance.leads_sub', { n: String(leads.count), w: String(leads.wins) }) }}</span>
             </div>
         </div>
+
+        <section class="card flex flex-col gap-3 p-5 max-lg:mx-4 max-lg:mb-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-[19px]">{{ trans('finance.account.title') }}</h2>
+                <Badge v-if="account.bank" :kind="account.enabled ? 'success' : 'warning'">{{ trans(account.enabled ? 'finance.account.enabled' : 'finance.account.waiting') }}</Badge>
+            </div>
+            <p v-if="inTransit" class="text-sm">{{ trans('finance.account.in_transit', { sum: money(inTransit, locale) }) }}</p>
+            <div v-if="!editing" class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-sm break-words">{{ trans('finance.account.line', { account: `···· ${card?.last4}`, mfo: account.mfo!, bank: account.bank! }) }}</p>
+                <Button variant="secondary" @click="editing = true">{{ trans('finance.account.change') }}</Button>
+            </div>
+            <form v-else class="flex flex-col gap-3" @submit.prevent="saveAccount">
+                <div class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] items-start gap-3">
+                    <Input v-model="form.account" :label="trans('validation.attributes.account')" inputmode="numeric" maxlength="24" autocomplete="off" required :error="form.errors.account" />
+                    <Input v-model="form.mfo" :label="trans('validation.attributes.mfo')" inputmode="numeric" maxlength="5" autocomplete="off" required :error="form.errors.mfo" />
+                    <Input v-model="form.bank" :label="trans('validation.attributes.bank')" maxlength="80" required :error="form.errors.bank" />
+                </div>
+                <p class="muted text-[13px]">{{ trans('finance.account.hint') }}</p>
+                <Button type="submit" class="self-start" :loading="form.processing">{{ trans('finance.account.save') }}</Button>
+            </form>
+        </section>
 
         <section class="card flex flex-col gap-3 p-5 max-lg:mx-4">
             <div class="flex flex-wrap items-baseline justify-between gap-2">

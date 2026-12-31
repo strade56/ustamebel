@@ -143,6 +143,7 @@ Route::middleware(['auth', 'role:seller'])->prefix('usta')->name('seller.')->gro
     Route::get('/hisobotlar', [SellerReportController::class, 'show'])->name('reports');
     Route::get('/hisobotlar/eksport.csv', [SellerReportController::class, 'csv'])->middleware('throttle:10,1')->name('reports.csv');
     Route::get('/moliya', [FinanceController::class, 'show'])->name('finance');
+    Route::put('/moliya/rekvizit', [FinanceController::class, 'account'])->middleware('throttle:10,1')->name('finance.account');
     Route::post('/moliya/yechish', [FinanceController::class, 'withdraw'])->middleware('throttle:10,1')->name('finance.withdraw');
     Route::post('/moliya/toldirish', [FinanceController::class, 'topup'])->middleware('throttle:10,1')->name('finance.topup');
     Route::put('/moliya/tarif', [FinanceController::class, 'plan'])->middleware('throttle:10,1')->name('finance.plan');
@@ -238,6 +239,7 @@ Route::middleware(['auth', 'role:moderator|admin', 'staff2fa'])->prefix('admin')
     Route::post('/qaytarishlar/{refund}/qolda', [AdminRefundController::class, 'manual'])->middleware(['role:admin', 'throttle:30,1'])->name('refunds.manual');
     Route::post('/qaytarishlar/{refund}/qayta', [AdminRefundController::class, 'retry'])->middleware('throttle:30,1')->name('refunds.retry');
     Route::get('/yechishlar', [AdminPayoutController::class, 'index'])->name('payouts');
+    Route::post('/yechishlar/rekvizit/{seller}', [AdminPayoutController::class, 'account'])->middleware(['role:admin', 'throttle:30,1'])->name('payouts.account');
     Route::post('/yechishlar/{payout}', [AdminPayoutController::class, 'decide'])->middleware(['role:admin', 'throttle:30,1'])->name('payouts.decide');
     Route::get('/moliya', [AdminFinanceController::class, 'index'])->middleware('role:admin')->name('finance');
     Route::get('/moliya/eksport.xlsx', [AdminFinanceController::class, 'export'])->middleware(['role:admin', 'throttle:10,1'])->name('finance.export');

@@ -121,7 +121,7 @@ class ModerationService
                     $doc->clearMediaCollection('file');
                     $doc->update(['data' => null, 'note' => null]);
                 }
-                $seller->forceFill(['stir' => null, 'workshop_address' => null, 'payout_card_brand' => null, 'payout_card_last4' => null,
+                $seller->forceFill(['stir' => null, 'workshop_address' => null, 'payout_account' => null, 'payout_card_brand' => null, 'payout_card_last4' => null,
                     'status' => 'rejected', 'verified_at' => null, 'payout_enabled_at' => null])->save();
             }
             ServiceRequest::where('buyer_id', $user->id)->where('status', 'open')->update(['status' => 'closed']);

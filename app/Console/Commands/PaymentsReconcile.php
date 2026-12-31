@@ -22,7 +22,7 @@ use Throwable;
  *  2) pul olingan, lekin to‘lov bekor/xato → Log::critical (qo‘lda hal qilinadi);
  *  3) to‘lov "paid", lekin ledgerda yozuv yo‘q → Log::critical;
  *  4) yopiq yoki bekor buyurtma escrowida pul qolgan → Log::critical (ARCH-26);
- *  5) natijasi noma‘lum qolgan yechish → Log::critical (Admin → Yechishlar);
+ *  5) natijasi noma‘lum yoki qo‘lda o‘tkazilishi kechikkan yechish → Log::critical (Admin → Yechishlar);
  *  6) xodim bajarishi kerak bo‘lgan qaytarish 24 soatdan oshgan → Log::critical (Admin → Qaytarishlar, FUNC-04);
  *  7) 48 soatdan eski, pul tushmagan ochiq to‘lovlar → cancelled.
  */
@@ -73,7 +73,7 @@ class PaymentsReconcile extends Command
         });
 
         Payout::stuck()->lazyById()->each(function (Payout $p) use (&$problems) {
-            Log::critical("[payments:reconcile] yechish #{$p->id} natijasi noma‘lum");
+            Log::critical("[payments:reconcile] yechish #{$p->id} ".($p->manual_at ? 'o‘tkazilmagan' : 'natijasi noma‘lum'));
             $problems++;
         });
 

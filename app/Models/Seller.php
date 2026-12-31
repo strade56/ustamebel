@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -18,6 +19,7 @@ class Seller extends Model
 
     protected $casts = [
         'stir' => 'encrypted',
+        'payout_account' => 'encrypted:array',
         'verified_at' => 'datetime',
         'submitted_at' => 'datetime',
         'payout_enabled_at' => 'datetime',
@@ -129,6 +131,16 @@ class Seller extends Model
     public function isVerified(): bool
     {
         return $this->status === 'verified';
+    }
+
+    /**
+     * Hisob raqami kiritilgan, admin tasdig‘i kutilmoqda.
+     *
+     * @param  Builder<self>  $q
+     */
+    public function scopeAwaitingPayoutReview(Builder $q): void
+    {
+        $q->whereNotNull('payout_account')->whereNull('payout_enabled_at');
     }
 
     /** Pul yechish faqat bank rekvizitlari tasdiqlangach. */

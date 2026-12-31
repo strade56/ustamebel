@@ -6,6 +6,7 @@ use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\OrderService;
 use App\Domain\Orders\OrderStateMachine;
 use App\Domain\Payments\PaymentService;
+use App\Domain\Payouts\ManualPayoutProvider;
 use App\Domain\Payouts\PayoutFailed;
 use App\Domain\Payouts\PayoutProvider;
 use App\Domain\Payouts\PayoutService;
@@ -158,7 +159,7 @@ it('shows the finance overview with released, pending and lead data', function (
 
 it('withdraws the balance to the card and keeps the ledger balanced', function () {
     swAdvance($this->order, 'production');
-    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417'])->save();
+    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417', 'payout_enabled_at' => now()])->save();
     $before = $this->ledger->balance(Ledger::sellerBalance($this->akmal->id));
 
     $this->actingAs(User::find($this->akmal->user_id))->post('/usta/moliya/yechish')->assertRedirect()->assertSessionHas('status');
@@ -177,14 +178,14 @@ it('refuses a withdrawal without a card or below the minimum', function () {
 
     $this->actingAs($seller)->post('/usta/moliya/yechish')->assertSessionHasErrors('amount');
 
-    $this->akmal->forceFill(['payout_card_last4' => '4417'])->save();
+    $this->akmal->forceFill(['payout_card_last4' => '4417', 'payout_enabled_at' => now()])->save();
     expect(fn () => app(PayoutService::class)->request($this->akmal->refresh(), Money::fromSom(10_000)))->toThrow(ValidationException::class)
         ->and(Payout::count())->toBe(0);
 });
 
 it('returns the money to the balance when the payout provider fails', function () {
     swAdvance($this->order, 'production');
-    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417'])->save();
+    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417', 'payout_enabled_at' => now()])->save();
     $before = $this->ledger->balance(Ledger::sellerBalance($this->akmal->id));
     app()->bind(PayoutProvider::class, fn () => new class implements PayoutProvider
     {
@@ -202,7 +203,7 @@ it('returns the money to the balance when the payout provider fails', function (
 
 it('keeps an unknown payout pending until an admin settles or reverts it', function () {
     swAdvance($this->order, 'production');
-    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417'])->save();
+    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417', 'payout_enabled_at' => now()])->save();
     $balance = fn () => $this->ledger->balance(Ledger::sellerBalance($this->akmal->id));
     $before = $balance();
     app()->bind(PayoutProvider::class, fn () => new class implements PayoutProvider
@@ -242,9 +243,9 @@ it('keeps an unknown payout pending until an admin settles or reverts it', funct
 
 it('pays out automatically at 18:00 only to sellers with a card and enough balance', function () {
     swAdvance($this->order, 'production');
-    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417'])->save();
+    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417', 'payout_enabled_at' => now()])->save();
     $dream = Seller::firstWhere('brand_name', 'DreamHouse Mebel');
-    $dream->forceFill(['payout_card_last4' => '1111'])->save(); // balansi 0
+    $dream->forceFill(['payout_card_last4' => '1111', 'payout_enabled_at' => now()])->save(); // balansi 0
 
     $this->artisan('payouts:daily')->assertSuccessful();
 
@@ -254,7 +255,7 @@ it('pays out automatically at 18:00 only to sellers with a card and enough balan
 it('goes on with the daily payouts when one seller breaks', function () {
     [$broken, $fine] = Seller::where('status', 'verified')->orderBy('id')->take(2)->get()->all();
     foreach ([$broken, $fine] as $s) {
-        $s->forceFill(['payout_card_last4' => '4417'])->save();
+        $s->forceFill(['payout_card_last4' => '4417', 'payout_enabled_at' => now()])->save();
         $this->ledger->transfer("test:{$s->id}", 'test', 'clearing:payme', Ledger::sellerBalance($s->id), Money::fromSom(100_000));
     }
     $this->ledger->freeze(Ledger::sellerBalance($broken->id));
@@ -288,4 +289,49 @@ it('does not change the plan when the lead wallet is too small', function () {
 it('keeps buyers out of the seller cabinet', function () {
     $this->actingAs($this->buyer)->get('/usta/buyurtmalar')->assertForbidden();
     $this->actingAs($this->buyer)->get('/usta/moliya')->assertForbidden();
+});
+
+it('pays by bank transfer only to an account the admin has approved (FUNC-03, SEC-09)', function () {
+    swAdvance($this->order, 'production');
+    $this->ledger->transfer('test:tiyin', 'test', 'clearing:payme', Ledger::sellerBalance($this->akmal->id), 56);
+    app()->bind(PayoutProvider::class, ManualPayoutProvider::class);
+    $seller = fn () => User::find($this->akmal->user_id); // har so‘rovda yangi model
+    $admin = User::firstWhere('phone', '998901112200');
+    $form = ['account' => '2020 8000 1234 5678 9012', 'mfo' => '00974', 'bank' => 'QA Bank'];
+    $review = "/admin/yechishlar/rekvizit/{$this->akmal->id}";
+    $before = $this->ledger->balance(Ledger::sellerBalance($this->akmal->id)) - 56; // tiyin qoldig‘i balansda qoladi
+
+    $this->actingAs($seller())->put('/usta/moliya/rekvizit', ['account' => '123', 'mfo' => '1', 'bank' => ''])->assertSessionHasErrors(['account', 'mfo', 'bank']);
+    $this->put('/usta/moliya/rekvizit', $form)->assertSessionHasNoErrors();
+    expect(DB::table('sellers')->where('id', $this->akmal->id)->value('payout_account'))->not->toContain('20208000');
+    $this->post('/usta/moliya/yechish')->assertSessionHasErrors('amount');
+    $this->post($review, ['result' => 'approved', 'account' => '20208000123456789012'])->assertForbidden();
+    $this->artisan('payouts:daily')->assertSuccessful();
+    expect(Payout::count())->toBe(0);
+
+    $this->actingAs(User::firstWhere('phone', '998901112233'))->get('/admin/yechishlar')->assertInertia(fn ($p) => $p->has('accounts', 0));
+    $this->actingAs($admin)->get('/admin/yechishlar')->assertInertia(fn ($p) => $p->where('accounts.0.account', '20208000123456789012')->where('admin.counts.payouts', 1));
+    // Admin ko‘rgan raqam shu orada almashtirilgan bo‘lsa, tasdiqlanmaydi
+    $this->post($review, ['result' => 'approved', 'account' => '20208000000000000000'])->assertSessionHas('error');
+    $this->post($review, ['result' => 'approved', 'account' => '20208000123456789012'])->assertSessionHas('status');
+
+    $this->actingAs($seller())->post('/usta/moliya/yechish')->assertSessionHas('status');
+    $payout = Payout::sole();
+    expect($payout->status)->toBe('pending')->and($payout->destination['account'])->toBe('20208000123456789012')->and($this->ledger->balance(Ledger::PAYOUTS))->toBe($before);
+    $this->get('/usta/moliya')->assertInertia(fn ($p) => $p->where('inTransit', $before)->where('account.enabled', true));
+    $this->artisan('payments:reconcile')->assertSuccessful(); // kutish — xato emas
+    $this->travel(73)->hours();
+    $this->artisan('payments:reconcile')->assertFailed();
+
+    // Rekvizit almashsa yechish yopiladi, ketayotgan o‘tkazma eski hisobda qoladi
+    $this->actingAs($seller())->put('/usta/moliya/rekvizit', [...$form, 'account' => '20208000999999999999']);
+    expect($this->akmal->refresh()->canWithdraw())->toBeFalse()->and($payout->refresh()->destination['account'])->toBe('20208000123456789012');
+    $this->actingAs($admin)->post($review, ['result' => 'rejected', 'account' => '20208000999999999999'])->assertSessionHasErrors('note');
+    $this->post($review, ['result' => 'rejected', 'account' => '20208000999999999999', 'note' => 'Boshqa nomda'])->assertSessionHas('status');
+    $this->post("/admin/yechishlar/{$payout->id}", ['result' => 'paid', 'note' => 'PT-00125'])->assertSessionHas('status');
+
+    expect($this->akmal->refresh()->payout_account)->toBeNull()->and($payout->refresh()->status)->toBe('paid')
+        ->and($this->ledger->balance(Ledger::PAYOUTS_PAID))->toBe($before)
+        ->and(AuditLog::where('event', 'like', 'payout.account%')->orderBy('id')->pluck('event')->all())->toBe(['payout.account_changed', 'payout.account_approved', 'payout.account_changed', 'payout.account_rejected'])
+        ->and(AuditLog::where('event', 'like', 'payout.%')->get()->toJson())->not->toContain('20208000');
 });

@@ -47,7 +47,7 @@ class HandleInertiaRequests extends Middleware
                     'reports' => SellerReport::where('status', 'open')->count(),
                     'refunds' => Refund::needsStaff()->count(),
                     'support' => SupportTicket::where('status', 'open')->count(),
-                    'payouts' => Payout::stuck()->count(),
+                    'payouts' => Payout::needsStaff()->count() + Seller::awaitingPayoutReview()->count(),
                     'certificates' => SellerCertificate::where('status', 'pending')->count(),
                 ],
             ] : null,

@@ -10,9 +10,8 @@ use App\Domain\Orders\OrderService;
 use App\Domain\Orders\OrderStateMachine;
 use App\Domain\Orders\OrderTransitionException;
 use App\Domain\Payments\PaymentService;
-use App\Domain\Payouts\PayoutFailed;
+use App\Domain\Payouts\ManualPayoutProvider;
 use App\Domain\Payouts\PayoutProvider;
-use App\Domain\Payouts\UnconfiguredPayoutProvider;
 use App\Domain\Refunds\RefundProvider;
 use App\Domain\Refunds\RefundService;
 use App\Domain\Refunds\UnconfiguredRefundProvider;
@@ -213,13 +212,7 @@ describe('escrow flow', function () {
         $provider = app(PayoutProvider::class);
         app()->detectEnvironment(fn () => 'testing');
 
-        expect($provider)->toBeInstanceOf(UnconfiguredPayoutProvider::class)
-            ->and(fn () => $provider->send(new Payout))->toThrow(PayoutFailed::class);
-
-        // Provayder yo‘q: kunlik yechish hech narsa yozmaydi (NEW-007)
-        app()->instance(PayoutProvider::class, $provider);
-        $this->artisan('payouts:daily')->assertSuccessful();
-        expect(Payout::count())->toBe(0);
+        expect($provider)->toBeInstanceOf(ManualPayoutProvider::class);
     });
 
     it('answers a friendly error instead of 500 when the payment provider is not configured', function () {

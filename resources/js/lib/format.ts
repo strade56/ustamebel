@@ -76,3 +76,6 @@ export function decimal(n: number | string, digits?: number): string {
 export function km(n: number): string {
     return Number.isInteger(n) ? String(n) : decimal(n, 1);
 }
+
+/** Hisob raqami to‘rttadan ajratiladi: 2020 8000 … */
+export const group4 = (s: string): string => s.replace(/(.{4})(?=.)/g, '$1 ');

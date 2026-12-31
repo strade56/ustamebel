@@ -155,7 +155,7 @@ it('accepts at most five offers and charges only their senders', function () {
 });
 
 it('withdraws the balance once when two requests arrive together', function () {
-    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417'])->save();
+    $this->akmal->forceFill(['payout_card_brand' => 'humo', 'payout_card_last4' => '4417', 'payout_enabled_at' => now()])->save();
     LedgerAccount::firstOrCreate(['code' => Ledger::PAYOUTS], ['normal_side' => 'credit']); // yangi hisob ochilishi poygani yashirib qo‘ymasin
     $this->ledger->transfer('race:balance', 'lead.topup', Ledger::clearing('payme'), Ledger::sellerBalance($this->akmal->id), 10_000_000);
     $balance = $this->ledger->balance(Ledger::sellerBalance($this->akmal->id));

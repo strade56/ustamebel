@@ -283,7 +283,7 @@ Har bosqich oxirida: `php artisan test` yashil, Pint/Larastan/ESLint/`vue-tsc` x
 8. **Qisman qaytarishda** ustaga tushgan qismdan komissiya olinadimi? Taxmin: ha.
 9. **Lid qaytarish** — xaridor so‘rovni bekor qilsa yoki hech kimni tanlamasa, lid puli qaytadimi? Taxmin: yo‘q.
 10. **Lid narx matritsasi** — aniq qiymatlar? Taxmin: byudjet < 7 mln → 20 000; 7–12 → 25 000; 12–18 → 35 000; ≥ 18 → 45 000 so‘m.
-11. **Ustaga pul yechish** — qaysi kanal (Payme/Click payout, bank o‘tkazmasi)? Avtomatik kunlik 18:00 mi, qo‘lda mi, ikkalasimi? Hozircha `PayoutProvider` stub.
+11. **Ustaga pul yechish** — qaysi kanal (Payme/Click payout, bank o‘tkazmasi)? Avtomatik kunlik 18:00 mi, qo‘lda mi, ikkalasimi? Hozircha qo‘lda: usta hisob raqamini kiritadi, admin tasdiqlaydi va pulni bank orqali o‘tkazib yopadi (`ManualPayoutProvider`).
 12. **O‘lchovchi kim?** Preview’da bitta o‘lchovchi (Jasur Toshmatov) turli ustalar buyurtmalariga boradi va “Daromad 320 000” ko‘rsatiladi → platforma o‘lchovchilari. Kim tayinlaydi (admin, avtomatik)? Kim to‘laydi?
 13. **O‘rnatuvchi** — alohida rol va ilova kerakmi yoki o‘rnatish dalillarini sotuvchi yuklaydimi? Qaror (2026-12-29): dalillarni sotuvchi yuklaydi, `installer` roli olib tashlandi.
 14. **Fiskal cheklar** (yopilgan buyurtmada “Fiskal cheklar (3 ta)”) — OFD integratsiyasi kerakmi yoki provayder chekining havolasi yetarlimi?

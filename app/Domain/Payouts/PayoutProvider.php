@@ -12,7 +12,8 @@ interface PayoutProvider
      *
      * @return string provayderdagi havola
      *
-     * @throws PayoutFailed
+     * @throws PayoutFailed pul ketmagani aniq
+     * @throws PayoutAwaiting pulni xodim qo‘lda o‘tkazadi
      */
     public function send(Payout $payout): string;
 }

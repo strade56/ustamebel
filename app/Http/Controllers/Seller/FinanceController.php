@@ -25,7 +25,18 @@ class FinanceController extends Controller
         return Inertia::render('Seller/Finance', $page->build(FeedController::seller($request)));
     }
 
-    /** Butun balansni kartaga yechish (kartasi bo‘lmasa yoki summa kam bo‘lsa — xato). */
+    /** Hisob raqami: admin tasdiqlagach yechish ochiladi. */
+    public function account(Request $request, PayoutService $payouts): RedirectResponse
+    {
+        $request->merge(['account' => preg_replace('/\s+/', '', (string) $request->input('account'))]);
+        /** @var array{account: string, mfo: string, bank: string} $data */
+        $data = $request->validate(['account' => ['required', 'digits:20'], 'mfo' => ['required', 'digits:5'], 'bank' => ['required', 'string', 'min:2', 'max:80']]);
+        $payouts->setAccount(FeedController::seller($request), $data);
+
+        return back()->with('status', __('finance.account.saved'));
+    }
+
+    /** Butun balansni hisob raqamiga yechish (rekvizit tasdiqlanmagan yoki summa kam bo‘lsa — xato). */
     public function withdraw(Request $request, PayoutService $payouts): RedirectResponse
     {
         $payout = $payouts->request(FeedController::seller($request));

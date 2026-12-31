@@ -9,7 +9,7 @@ class PayoutsDaily extends Command
 {
     protected $signature = 'payouts:daily';
 
-    protected $description = 'Kartasi bor ustalarga balansni avtomatik yechish (har kuni 18:00)';
+    protected $description = 'Rekviziti tasdiqlangan ustalarga balansni avtomatik yechish (har kuni 18:00)';
 
     public function handle(PayoutService $payouts): void
     {

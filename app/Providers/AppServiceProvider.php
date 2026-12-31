@@ -6,8 +6,8 @@ use App\Console\Commands\SystemCheck;
 use App\Domain\Orders\CuttingMapExporter;
 use App\Domain\Orders\StubCuttingMapExporter;
 use App\Domain\Payouts\FakePayoutProvider;
+use App\Domain\Payouts\ManualPayoutProvider;
 use App\Domain\Payouts\PayoutProvider;
-use App\Domain\Payouts\UnconfiguredPayoutProvider;
 use App\Domain\Refunds\FakeRefundProvider;
 use App\Domain\Refunds\RefundProvider;
 use App\Domain\Refunds\RoutingRefundProvider;
@@ -44,8 +44,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(TelegramNotifier::class, fn () => config('services.telegram.driver') === 'bot'
             ? new BotApiTelegramNotifier((string) config('services.telegram.token'))
             : new LogTelegramNotifier);
-        // Prodda soxta provayder ishlatilmaydi: haqiqiysi ulanmaguncha yechish xato bilan tugaydi va balans qaytadi
-        $this->app->bind(PayoutProvider::class, fn () => $this->app->isProduction() ? new UnconfiguredPayoutProvider : new FakePayoutProvider);
+        // Prodda soxta provayder ishlatilmaydi: onlayn kanal ulanmaguncha pulni xodim bank orqali o‘tkazadi
+        $this->app->bind(PayoutProvider::class, fn () => $this->app->isProduction() || ! config('payments.sandbox') ? new ManualPayoutProvider : new FakePayoutProvider);
         $this->app->bind(RefundProvider::class, fn () => config('payments.sandbox') ? new FakeRefundProvider : new RoutingRefundProvider);
         $this->app->bind(CuttingMapExporter::class, StubCuttingMapExporter::class);
     }

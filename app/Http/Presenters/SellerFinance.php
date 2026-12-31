@@ -9,6 +9,7 @@ use App\Domain\Payouts\PayoutService;
 use App\Models\Lead;
 use App\Models\Order;
 use App\Models\OrderStage;
+use App\Models\Payout;
 use App\Models\Plan;
 use App\Models\Seller;
 use App\Support\Dates;
@@ -43,6 +44,8 @@ class SellerFinance
             'balance' => $this->ledger->balance(Ledger::sellerBalance($seller->id)),
             'leadBalance' => $this->ledger->balance(Ledger::leadWallet($seller->id)),
             'card' => $seller->payout_card_last4 ? ['brand' => $seller->payout_card_brand, 'last4' => $seller->payout_card_last4] : null,
+            'account' => ['bank' => $seller->payout_account['bank'] ?? null, 'mfo' => $seller->payout_account['mfo'] ?? null, 'enabled' => $seller->canWithdraw()],
+            'inTransit' => (int) Payout::where('seller_id', $seller->id)->where('status', 'pending')->sum('amount_tiyin'),
             'minPayout' => PayoutService::MIN_SOM,
             'escrow' => ['amount' => (int) $escrow, 'orders' => $escrowBalances->count(), 'disputes' => $open->where('status', 'disputed')->count()], // escrowda puli bor buyurtmalar (QA2-011)
             'paid' => ['amount' => $paid, 'change' => $prev > 0 ? (int) round(($paid - $prev) * 100 / $prev) : null],
