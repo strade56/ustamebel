@@ -284,6 +284,23 @@ describe('seller pages', function () {
         $this->get('/usta/profil')->assertInertia(fn ($p) => $p->component('Seller/Profile')->where('profile.name', 'Akmal Mebel Pro')->has('documents', 4));
     });
 
+    it('keeps seller documents encrypted on disk and opens them only for moderators (SEC-23)', function () {
+        Storage::fake('local');
+        $pdf = "%PDF-1.4\nQA maxfiy hisob\n%%EOF";
+        $this->post('/usta/profil/hujjatlar/bank_details', ['file' => UploadedFile::fake()->createWithContent('bank.pdf', $pdf)])->assertSessionHasNoErrors();
+        $media = SellerDocument::where('seller_id', $this->akmal->id)->where('type', 'bank_details')->sole()->getFirstMedia('file');
+        $url = "/admin/hujjat/{$media->id}";
+
+        expect(Storage::disk('local')->get($media->getPathRelativeToRoot()))->not->toContain('maxfiy')->and($media->file_name)->not->toContain('bank');
+        $this->get($url)->assertForbidden();
+        $this->actingAs(User::firstWhere('phone', '998901112233'))->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertContent($pdf);
+
+        // Shifrlashdan oldin yuklangan fayl ham ochiladi
+        $media->forgetCustomProperty('mime')->save();
+        Storage::disk('local')->put($media->getPathRelativeToRoot(), $pdf);
+        expect($this->get($url)->assertOk()->streamedContent())->toBe($pdf);
+    });
+
     it('moves a draft seller to moderation once all four documents are in', function () {
         Storage::fake('local');
         $user = User::factory()->create(['phone' => '998901119988']);

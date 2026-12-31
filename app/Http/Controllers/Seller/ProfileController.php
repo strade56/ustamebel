@@ -163,7 +163,7 @@ class ProfileController extends Controller
             throw ValidationException::withMessages(['file' => __('profile.doc_locked')]);
         }
         $doc->fill(['status' => 'pending', 'note' => null, 'reviewer_id' => null, 'reviewed_at' => null])->save();
-        $doc->addMediaFromRequest('file')->toMediaCollection('file');
+        $doc->storeFile($request->file('file'));
 
         $complete = $seller->documents()->whereIn('status', ['pending', 'approved'])->count() === count(SellerDocument::TYPES);
         if ($complete && in_array($seller->status, ['draft', 'needs_info', 'rejected'], true)) {

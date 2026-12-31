@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class VerificationController extends Controller
 {
@@ -44,12 +44,15 @@ class VerificationController extends Controller
     }
 
     /** Shaxsiy hujjat fayli — faqat moderator/admin (route middleware), maxfiy diskdan. */
-    public function file(Request $request, Media $media): StreamedResponse
+    public function file(Request $request, Media $media): HttpResponse
     {
         abort_unless($media->model instanceof SellerDocument, 404);
         AuditLog::record('kyc.file_viewed', $media->model, ['meta' => ['media_id' => $media->id]]);
 
-        return $media->toInlineResponse($request);
+        $body = SellerDocument::decrypted($media);
+
+        return $body === null ? $media->toInlineResponse($request)
+            : response($body, 200, ['Content-Type' => $media->getCustomProperty('mime'), 'Content-Disposition' => 'inline', 'Cache-Control' => 'private, no-store']);
     }
 
     private function done(string $key): RedirectResponse
