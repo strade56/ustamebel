@@ -27,6 +27,7 @@ const settled = computed(() => props.focus.kind === 'confirm' && props.focus.evi
 const evidence = computed(() => (props.focus.kind === 'confirm' ? props.focus.evidence : null));
 const photos = computed(() => evidence.value?.photos ?? []);
 const shown = computed(() => photos.value.slice(0, props.desktop ? 4 : 3));
+const auto = computed(() => (props.order.autoConfirm ? trans('track.auto_confirm', { date: props.order.autoConfirm }) : null));
 const more = computed(() => photos.value.length - shown.value.length);
 </script>
 
@@ -111,8 +112,8 @@ const more = computed(() => photos.value.length - shown.value.length);
                 <Icon name="alert" :size="18" />
                 {{ trans('track.problem') }}
             </Link>
-            <span v-if="desktop" class="muted min-w-[200px] flex-1 text-[13px]">{{ trans(focus.kind === 'pay' ? 'track.pay_hint' : 'track.hold_hint') }}</span>
+            <span v-if="desktop" class="muted min-w-[200px] flex-1 text-[13px]">{{ focus.kind === 'pay' ? trans('track.pay_hint') : (auto ?? trans('track.hold_hint')) }}</span>
         </div>
-        <p v-if="!desktop && focus.kind !== 'pay'" class="muted text-xs leading-[1.4]">{{ trans('track.no_auto') }}</p>
+        <p v-if="!desktop && focus.kind !== 'pay'" class="muted text-xs leading-[1.4]">{{ auto ?? trans('track.no_auto') }}</p>
     </div>
 </template>

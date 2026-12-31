@@ -127,7 +127,7 @@ Qoidalar:
 - `disputed` → `status_before_dispute` saqlanadi; “qisman” yoki “chiqarish” qarorida buyurtma shu holatdan keyingi bosqichga o‘tadi (diagrammadagi `production` — misol).
 - Guard’lar: rol (masalan, faqat xaridor tasdiqlaydi), bosqich `awaiting_confirmation` da, kerakli dalil bor (ishlab chiqarish va o‘rnatishda foto + dalolatnoma), keyingi bosqich puli escrowda (`awaiting_funding` emas), nizo yo‘q.
 - Taymerlar (scheduler):
-  - `awaiting_confirmation` 72 soat → xaridorga eslatma (SMS + Telegram + in-app), pul joyida. **Avtomatik tasdiq yo‘q.**
+  - `awaiting_confirmation` 72 soat → xaridorga eslatma (SMS + Telegram + in-app), pul joyida. Topshirilgan ish (ishlab chiqarish, qabul): 6-kuni oxirgi ogohlantirish, 7 kun jimlikdan keyin avtomatik tasdiq (egasi qarori, 2026-12-31). **Smeta avtomatik tasdiqlanmaydi.**
   - `due_at` o‘tdi → `is_late = true`, ikki tomonga xabar.
   - nizo `deadline_at` o‘tdi → moderatorlarga eskalatsiya (avtomatik qaror yo‘q).
   - so‘rov `closes_at` yoki `offers_count = 5` → `closed`.

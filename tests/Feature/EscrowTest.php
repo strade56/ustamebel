@@ -20,6 +20,7 @@ use App\Domain\Users\UserNotifier;
 use App\Jobs\SendOrderNotification;
 use App\Models\AuditLog;
 use App\Models\Dispute;
+use App\Models\Message;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Payment;
@@ -426,7 +427,96 @@ describe('timers', function () {
         expect($tg->sent)->toHaveCount(1)->and($tg->sent[0]['text'])->toContain("/buyurtma/{$this->order->id}/sharh");
     });
 
-    it('reminds the buyer once after 72 hours and never confirms by itself', function () {
+    /** Usta ishni topshirdi; xaridor yangi shartlarga rozi. */
+    function submitted(string $code): Order
+    {
+        test()->buyer->forceFill(['consent_version' => User::CONSENT_VERSION])->save();
+        $o = test()->order;
+        toEstimate($o);
+        test()->escrow->approveEstimate($o->refresh(), test()->buyer);
+        payStage($o->refresh(), 'production');
+        test()->escrow->submit($o->refresh(), test()->akmal->user);
+        if ($code === 'acceptance') {
+            test()->escrow->confirm($o->refresh(), $o->stage('production'), test()->buyer);
+            payStage($o->refresh(), 'installation');
+            evidence($o);
+            test()->escrow->submit($o->refresh(), test()->akmal->user);
+        }
+
+        return $o->refresh();
+    }
+
+    function tickAt(Order $o, string $code, int $hours): Order
+    {
+        test()->travelTo($o->stage($code)->submitted_at->copy()->addHours($hours));
+        test()->artisan(OrderTimers::class);
+        test()->artisan(OrderTimers::class);
+
+        return $o->refresh();
+    }
+
+    it('does not remind the buyer about a cancelled order', function () {
+        toEstimate($this->order);
+        $this->escrow->cancel($this->order->refresh(), $this->buyer);
+        Queue::fake();
+        tickAt($this->order->refresh(), 'estimate', 80);
+        Queue::assertNothingPushed();
+    });
+
+    it('confirms delivered work after 7 silent days, with two warnings (COMP-14)', function (string $code, string $paid, string $status) {
+        $o = submitted($code);
+        Queue::fake();
+        $keys = fn () => Queue::pushed(SendOrderNotification::class, fn ($j) => $j->userId === $this->buyer->id)->map(fn ($j) => $j->key)->values()->all();
+        $before = $this->ledger->balance(Ledger::sellerBalance($this->akmal->id));
+        foreach ([71 => [], 73 => ['reminder_auto'], 143 => ['reminder_auto'], 145 => ['reminder_auto', 'auto_confirm_soon'], 168 => ['reminder_auto', 'auto_confirm_soon']] as $hours => $expected) {
+            tickAt($o, $code, $hours);
+            expect($keys())->toBe($expected)->and($o->stage($code)->status)->toBe('awaiting_confirmation');
+        }
+        $this->actingAs($this->buyer)->get("/buyurtma/{$o->id}")->assertInertia(fn ($p) => $p->whereNot('order.autoConfirm', null));
+        auth()->logout(); // rejalashtirgichda foydalanuvchi yo‘q
+
+        $amount = (int) $o->stage($paid)->amount_tiyin;
+        tickAt($o, $code, 170);
+        expect($keys())->toContain('auto_confirmed')->and($o->status)->toBe($status)->and($o->stage($code)->status)->toBe('confirmed')
+            ->and($this->ledger->balance(Ledger::sellerBalance($this->akmal->id)) - $before)->toBe($amount - intdiv($amount * $o->commission_bps + 5000, 10_000))
+            ->and(AuditLog::where('event', 'order.auto_confirmed')->sole()->actor_id)->toBeNull()
+            ->and(ledgerBalanced())->toBeTrue();
+    })->with([['production', 'production', 'production'], ['acceptance', 'installation', 'closed']]);
+
+    it('does not confirm while the buyer is not silent, not warned or has not accepted the rule (COMP-14)', function (string $case) {
+        $o = submitted('production');
+        $status = fn () => $o->refresh()->stage('production')->status;
+        if ($case === 'no consent') {
+            $this->buyer->forceFill(['consent_version' => '1'])->save();
+        }
+        if ($case !== 'scheduler was down') {
+            tickAt($o, 'production', 145);
+        }
+        match ($case) {
+            'chat' => Message::create(['order_id' => $o->id, 'user_id' => $this->buyer->id, 'body' => 'Eshik qiyshiq']),
+            'cancel talk' => $this->escrow->proposeCancel($o, $this->buyer, 'Kelishmadik'),
+            'dispute' => app(DisputeService::class)->open($o, $this->buyer, ['quality'], 'Eshik qiyshiq, tuzatish kerak'),
+            default => null,
+        };
+        tickAt($o, 'production', 200);
+        expect($status())->toBe($case === 'dispute' ? 'disputed' : 'awaiting_confirmation');
+
+        // To‘siq yo‘qolgach muddat qaytadan sanaladi, darhol tasdiqlanmaydi
+        match ($case) {
+            'cancel talk' => $this->escrow->declineCancel($o, $this->akmal->user),
+            'dispute' => app(DisputeService::class)->withdraw($o->disputes()->sole(), $this->buyer),
+            default => null,
+        };
+        tickAt($o, 'production', 201);
+        expect($status())->toBe('awaiting_confirmation');
+        foreach ([350, 380] as $h) {
+            tickAt($o, 'production', $h);
+        }
+        expect($status())->toBe($case === 'no consent' ? 'awaiting_confirmation' : 'confirmed');
+    })->with(['chat', 'cancel talk', 'dispute', 'scheduler was down', 'no consent']);
+
+    it('reminds the buyer once after 72 hours and never confirms an estimate by itself', function () {
+        $this->buyer->forceFill(['consent_version' => User::CONSENT_VERSION])->save();
         $sms = Mockery::spy(SmsSender::class);
         app()->instance(SmsSender::class, $sms);
         toEstimate($this->order);
@@ -437,6 +527,8 @@ describe('timers', function () {
 
         $this->travel(2)->hours();
         $this->artisan(OrderTimers::class);
+        $this->artisan(OrderTimers::class);
+        $this->travel(400)->hours();
         $this->artisan(OrderTimers::class);
         $sms->shouldHaveReceived('send')->once();
         expect($this->order->stage('estimate')->status)->toBe('awaiting_confirmation')

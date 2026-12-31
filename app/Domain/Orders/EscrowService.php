@@ -6,12 +6,14 @@ use App\Domain\Ledger\Ledger;
 use App\Domain\Payments\LeadTopupService;
 use App\Domain\Refunds\RefundService;
 use App\Models\AuditLog;
+use App\Models\Message;
 use App\Models\Order;
 use App\Models\OrderStage;
 use App\Models\Payment;
 use App\Models\User;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -21,6 +23,11 @@ use Throwable;
  */
 class EscrowService
 {
+    /** Xaridor shuncha kun jim qolsa, topshirilgan ish avtomatik tasdiqlanadi; oxirgi ogohlantirish kamida shuncha soat oldin (COMP-14). */
+    public const AUTO_CONFIRM_DAYS = 7;
+
+    public const AUTO_CONFIRM_NOTICE_HOURS = 24;
+
     public function __construct(private Ledger $ledger, private OrderStateMachine $machine, private OrderNotifier $notifier, private MeasurerAssigner $measurers, private RefundService $refunds, private LeadTopupService $topups, private OrderService $orders) {}
 
     /** To‘lov tushdi (provayder callback’i yoki sandbox). Idempotent. */
@@ -211,25 +218,80 @@ class EscrowService
     {
         DB::transaction(function () use ($order, $stage, $buyer) {
             $order = $this->lock($order);
+            if ($stage->code !== 'acceptance') {
+                $stage = $order->stage($stage->code);
+                $this->ensure($order, $buyer, 'production', $stage->code === 'production' && $stage->status === 'awaiting_confirmation', 'stage.confirm');
+            }
+            $this->complete($order, $stage->code, $buyer);
+        });
+    }
 
-            if ($stage->code === 'acceptance') {
-                $this->machine->transition($order, 'closed', $buyer, 'accepted');
-                $this->release($order, $order->stage('installation'));
-
+    /** Xaridor 7 kun jim qoldi va ogohlantirildi: tizim tasdiqlaydi. Shu orada javob, nizo yoki bekor taklifi kelgan bo‘lsa — hech narsa qilmaydi. */
+    public function autoConfirm(Order $order, OrderStage $stage): void
+    {
+        DB::transaction(function () use ($order, $stage) {
+            $order = $this->lock($order);
+            $stage = $order->stage($stage->code);
+            $at = $this->autoConfirmAt($order, $stage);
+            if (! $at || ! $this->warned($order, $stage) || $at->isFuture()) {
                 return;
             }
-
-            $stage = $order->stage($stage->code);
-            $this->ensure($order, $buyer, 'production', $stage->code === 'production' && $stage->status === 'awaiting_confirmation', 'stage.confirm');
-            $stage->update(['status' => 'confirmed', 'confirmed_at' => now()]);
-            $this->release($order, $stage);
-            $installation = $order->stage('installation');
-            if (! $installation->funded_at) {
-                $installation->update(['status' => 'awaiting_funding']);
-            }
-
-            $this->progress($order);
+            $this->complete($order, $stage->code, null);
+            AuditLog::record('order.auto_confirmed', $order, ['meta' => ['stage' => $stage->code]]);
+            $this->notifier->send($order->buyer, $order, 'auto_confirmed', ['stage' => __("order.stage.{$stage->code}", [], $order->buyer->locale)], sms: true);
         });
+    }
+
+    /** Avtomatik tasdiq vaqti; qo‘llanmasa null (smeta, bekor muhokamasi, xaridor yangi shartga rozilik bermagan). */
+    public function autoConfirmAt(Order $order, OrderStage $stage): ?Carbon
+    {
+        $active = $stage->status === 'awaiting_confirmation'
+            && in_array([$order->status, $stage->code], [['production', 'production'], ['acceptance', 'acceptance']], true);
+        if (! $active || $order->cancel_requested_by || (int) $order->buyer->consent_version < User::AUTO_CONFIRM_CONSENT) {
+            return null;
+        }
+        $due = $this->silentSince($order, $stage)->addDays(self::AUTO_CONFIRM_DAYS);
+        $noticed = $this->warned($order, $stage) ? $stage->reminder_sent_at : now(); // ogohlantirish kechiksa, muddat ham suriladi
+
+        return $due->max($noticed->copy()->addHours(self::AUTO_CONFIRM_NOTICE_HOURS));
+    }
+
+    /** Oxirgi ogohlantirish shu kutish davri uchun yuborilganmi. */
+    public function warned(Order $order, OrderStage $stage): bool
+    {
+        return $stage->reminder_sent_at !== null
+            && $stage->reminder_sent_at->gte($this->silentSince($order, $stage)->addDays(self::AUTO_CONFIRM_DAYS)->subHours(self::AUTO_CONFIRM_NOTICE_HOURS));
+    }
+
+    /** Xaridor qachondan beri jim: ish topshirilgani, uning chatdagi oxirgi xabari, nizo yoki bekor muhokamasi tugagani — eng kechi. */
+    public function silentSince(Order $order, OrderStage $stage): Carbon
+    {
+        return collect([
+            $stage->submitted_at,
+            Message::where('order_id', $order->id)->where('user_id', $order->buyer_id)->max('created_at'),
+            $order->disputes()->max('resolved_at'),
+            AuditLog::where('subject_type', $order->getMorphClass())->where('subject_id', $order->id)->where('event', 'order.cancel_declined')->max('created_at'),
+        ])->filter()->map(fn ($t) => Carbon::parse($t))->max();
+    }
+
+    /** Bosqich qabul qilindi (xaridor yoki tizim, null): puli ustaga, buyurtma keyingi qadamga. Buyurtma qulflangan bo‘lishi shart. */
+    private function complete(Order $order, string $code, ?User $actor): void
+    {
+        if ($code === 'acceptance') {
+            $this->machine->transition($order, 'closed', $actor, $actor ? 'accepted' : 'auto_accepted');
+            $this->release($order, $order->stage('installation'));
+
+            return;
+        }
+        $stage = $order->stage($code);
+        $stage->update(['status' => 'confirmed', 'confirmed_at' => now()]);
+        $this->release($order, $stage);
+        $installation = $order->stage('installation');
+        if (! $installation->funded_at) {
+            $installation->update(['status' => 'awaiting_funding']);
+        }
+
+        $this->progress($order);
     }
 
     /** Pul ustaga o‘tmasdan bir taraf voz kechdi: bekor, escrow to‘liq xaridorga, so‘rov va takliflar qaytadi (FUNC-11, FUNC-112). */

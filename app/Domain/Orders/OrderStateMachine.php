@@ -33,7 +33,8 @@ class OrderStateMachine
         'estimate_approval' => ['production' => ['system'], 'measuring' => ['moderator'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
         'production' => ['installation' => ['system'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
         'installation' => ['acceptance' => ['seller'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
-        'acceptance' => ['closed' => ['buyer'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
+        'acceptance' => ['closed' => ['buyer', 'system'], // system — xaridor jim qolganda (EscrowService::autoConfirm)
+            'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
         // Moderator qarori: to‘liq qaytarish → bekor; qisman/chiqarish → resumeStatus(); asossiz → nizodan oldingi holat.
         // Nizoni ochgan taraf yopsa ("kelishdik") — aynan nizodan oldingi holatga qaytadi (guard; kim ochganini DisputeService tekshiradi).
         'disputed' => [

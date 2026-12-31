@@ -17,7 +17,7 @@ use Throwable;
 
 /**
  * Buyurtma taymerlari (PLAN §2):
- * avans 24 soatda to‘lanmasa — bekor; tasdiq 72 soat kutsa — xaridorga eslatma (avtomatik tasdiq YO‘Q);
+ * avans 24 soatda to‘lanmasa — bekor; tasdiq 72 soat kutsa — xaridorga eslatma; topshirilgan ishda 6-kuni oxirgi ogohlantirish, 7-kuni avtomatik tasdiq (smeta — hech qachon);
  * usta smetani 24 soat yubormasa — ustaga eslatma;
  * bosqich to‘lovi 24/72 soat kutsa — xaridorga eslatma, 120 soatda — xodimlarga xabar;
  * bosqich muddati o‘tsa — is_late; nizo muddati o‘tsa — moderatorlarga eskalatsiya (avtomatik qaror YO‘Q).
@@ -75,13 +75,9 @@ class OrderTimers extends Command
             ->whereHas('stages', fn ($q) => $q->where('code', 'advance')->whereNull('funded_at')->where('due_at', '<=', $now))
             ->lazyById()->each(fn (Order $o) => $this->safely(fn () => $escrow->cancelUnpaid($o)));
 
-        OrderStage::with('order.buyer')->where('status', 'awaiting_confirmation')->whereNull('reminder_sent_at')
+        OrderStage::with('order.buyer')->where('status', 'awaiting_confirmation')->whereRelation('order', 'status', '!=', 'cancelled')
             ->where('submitted_at', '<=', $now->copy()->subHours(self::REMIND_AFTER_HOURS))
-            ->lazyById()->each(fn (OrderStage $s) => $this->safely(function () use ($s, $notifier) {
-                $s->update(['reminder_sent_at' => now()]);
-                $notifier->send($s->order->buyer, $s->order, 'reminder', ['stage' => __("order.stage.{$s->code}", [], $s->order->buyer->locale)], sms: true);
-                AuditLog::record('order.reminder', $s->order, ['meta' => ['stage' => $s->code]]);
-            }));
+            ->lazyById()->each(fn (OrderStage $s) => $this->safely(fn () => $this->awaitBuyer($s, $escrow, $notifier)));
 
         OrderStage::with('order.seller.user')->where('code', 'estimate')->where('status', 'active')->whereNull('reminder_sent_at')
             ->whereHas('order', fn ($q) => $q->where('status', 'estimate_approval')->whereHas('stages', fn ($m) => $m->where('code', 'measurement')
@@ -127,6 +123,32 @@ class OrderTimers extends Command
                 }
                 AuditLog::record('dispute.escalated', $d);
             }));
+    }
+
+    /** Xaridor javobini kutish: eslatma, oxirgi ogohlantirish, avtomatik tasdiq (COMP-14). */
+    private function awaitBuyer(OrderStage $stage, EscrowService $escrow, OrderNotifier $notifier): void
+    {
+        $order = $stage->order;
+        $at = $escrow->autoConfirmAt($order, $stage);
+        if ($at && $escrow->warned($order, $stage)) {
+            if ($at->isPast()) {
+                $escrow->autoConfirm($order, $stage);
+            }
+
+            return;
+        }
+        $since = $at ? $escrow->silentSince($order, $stage) : $stage->submitted_at;
+        $final = $at && $since->copy()->addDays(EscrowService::AUTO_CONFIRM_DAYS)->subHours(EscrowService::AUTO_CONFIRM_NOTICE_HOURS)->isPast();
+        $reminded = $stage->reminder_sent_at?->gte($since);
+        if (! $final && ($reminded || $since->copy()->addHours(self::REMIND_AFTER_HOURS)->isFuture())) {
+            return;
+        }
+        $stage->update(['reminder_sent_at' => now()]);
+        $notifier->send($order->buyer, $order, $final ? 'auto_confirm_soon' : ($at ? 'reminder_auto' : 'reminder'), [
+            'stage' => __("order.stage.{$stage->code}", [], $order->buyer->locale),
+            ...($at ? ['date' => $at->format('d.m.Y H:i')] : []),
+        ], sms: true);
+        AuditLog::record('order.reminder', $order, ['meta' => ['stage' => $stage->code, 'final' => $final]]);
     }
 
     /** Muddati kelgan eng yuqori qadam bir marta; to‘lov kutish oldingi bosqich tasdig‘idan (yoki nizo yopilganidan) sanaladi. */

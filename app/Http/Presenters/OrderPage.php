@@ -113,6 +113,8 @@ class OrderPage
                     'name' => $e->getFirstMedia('file')?->file_name,
                 ])->filter(fn (array $a) => $a['url'] !== null)->values(),
             ])->values(),
+            // Xaridor jim qolsa, kutayotgan bosqich shu kuni avtomatik tasdiqlanadi (COMP-14)
+            'autoConfirm' => ($auto = $stages->map(fn (OrderStage $s) => $this->escrow->autoConfirmAt($order, $s))->filter()->first()) ? $this->moment($auto) : null,
             'actions' => [
                 'pay' => $isBuyer && $payable ? $payable->code : null,
                 'revision' => $isBuyer && $order->proposed_total_tiyin !== null && $order->status === 'estimate_approval' ? $order->proposed_total_tiyin : null,
@@ -157,6 +159,7 @@ class OrderPage
                 'order.estimate_sent' => [__('history.estimate_sent'), $m['total'], null],
                 'order.stage_released' => [__('history.released.'.$m['stage']), $m['amount'], 'success'],
                 'order.stage_submitted' => [__('history.submitted', ['n' => $m['photos'] ?? 0]), null, null],
+                'order.auto_confirmed' => [__('history.auto_confirmed'), null, null],
                 'order.refunded' => [__('history.refunded'), $m['amount'], null],
                 'order.cancel_proposed' => [__('history.cancel_proposed', ['reason' => $r->reason]), $m['refund'], null],
                 'order.warranty_opened', 'order.warranty_answered', 'order.warranty_escalated', 'order.warranty_resolved' => [__('history.'.substr($r->event, 6)), null, null],

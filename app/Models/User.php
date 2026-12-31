@@ -18,7 +18,10 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
     /** Rozilik matni o‘zgarsa, versiyani oshiring: hamma qayta rozilik beradi. */
-    public const CONSENT_VERSION = '1';
+    public const CONSENT_VERSION = '2';
+
+    /** Shu versiyadan boshlab rozilik matnida “7 kun javob bo‘lmasa, avtomatik tasdiq” qoidasi bor (COMP-14). */
+    public const AUTO_CONFIRM_CONSENT = 2;
 
     protected $fillable = ['name', 'phone', 'locale', 'phone_verified_at', 'telegram_chat_id'];
 

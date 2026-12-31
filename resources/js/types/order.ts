@@ -100,6 +100,7 @@ export interface OrderView {
     escrow: { released: number; escrow: number; upcoming: number; total: number };
     stages: OrderStage[];
     estimateNote: string | null;
+    autoConfirm: string | null;
     actions: { pay: StageCode | null; revision: number | null; approveEstimate: boolean; confirm: 'production' | 'acceptance' | null; dispute: boolean };
     history: { at: string; text: string; amount: number | null; tone: 'success' | 'danger' | null }[];
     dispute: OrderDispute | null;
