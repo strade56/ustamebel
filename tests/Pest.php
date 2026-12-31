@@ -1,5 +1,7 @@
 <?php
 
+use App\Domain\Orders\DisputeService;
+use App\Models\Dispute;
 use App\Services\Sms\LogSmsSender;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,9 +53,11 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/** E’lon qilingan nizo qarori: shikoyat muddati o‘tdi, qaror bajariladi (FUNC-33). */
+function enforceRuling(Dispute $d): void
 {
-    // ..
+    $d->refresh()->update(['appeal_until' => now()->subSecond()]);
+    app(DisputeService::class)->enforce($d);
 }
 
 /** Oxirgi yuborilgan SMS’dagi 6 xonali kod. */

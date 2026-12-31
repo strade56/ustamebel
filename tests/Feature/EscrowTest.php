@@ -195,6 +195,7 @@ describe('escrow flow', function () {
         $late = $this->order->payments()->forceCreate(['order_stage_id' => $this->order->stage('production')->id, 'provider' => 'payme', 'amount_tiyin' => 5_000_000, 'stage_codes' => ['production'], 'status' => 'pending']);
         $d = app(DisputeService::class)->open($this->order, $this->buyer, ['quality'], 'Kelishmovchilik');
         app(DisputeService::class)->resolve($d, User::factory()->create()->assignRole('moderator'), 'full_refund', null, 'Xaridor haq');
+        enforceRuling($d);
         $this->escrow->fund($late);
         expect($this->ledger->balance(Ledger::escrow($this->order->id)))->toBe(0)
             ->and(Refund::where('payment_id', $late->id)->value('amount_tiyin'))->toBe(5_000_000);
@@ -337,6 +338,7 @@ describe('disputes', function () {
         $seller = Ledger::sellerBalance($this->akmal->id);
 
         app(DisputeService::class)->resolve($d, User::firstWhere('phone', '998901112233'), 'release', null, 'Usta haq');
+        enforceRuling($d);
         $paid = $this->ledger->balance($seller);
         expect($this->ledger->balance(Ledger::escrow($o->id)))->toBe(0)->and($o->refresh()->status)->toBe('production');
 

@@ -35,16 +35,16 @@ class OrderStateMachine
         'installation' => ['acceptance' => ['seller'], 'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
         'acceptance' => ['closed' => ['buyer', 'system'], // system — xaridor jim qolganda (EscrowService::autoConfirm)
             'cancelled' => self::PARTIES, 'disputed' => self::DISPUTE],
-        // Moderator qarori: to‘liq qaytarish → bekor; qisman/chiqarish → resumeStatus(); asossiz → nizodan oldingi holat.
+        // Moderator qarori (system — shikoyat muddati o‘tgach e’lon qilingan qaror bajarilganda): to‘liq qaytarish → bekor; qisman/chiqarish → resumeStatus(); asossiz → nizodan oldingi holat.
         // Nizoni ochgan taraf yopsa ("kelishdik") — aynan nizodan oldingi holatga qaytadi (guard; kim ochganini DisputeService tekshiradi).
         'disputed' => [
-            'cancelled' => ['moderator'],
-            'measuring' => ['moderator', ...self::DISPUTE],
-            'estimate_approval' => ['moderator', ...self::DISPUTE],
-            'production' => ['moderator', ...self::DISPUTE],
-            'installation' => ['moderator', ...self::DISPUTE],
-            'acceptance' => ['moderator', ...self::DISPUTE],
-            'closed' => ['moderator'],
+            'cancelled' => ['moderator', 'system'],
+            'measuring' => ['moderator', 'system', ...self::DISPUTE],
+            'estimate_approval' => ['moderator', 'system', ...self::DISPUTE],
+            'production' => ['moderator', 'system', ...self::DISPUTE],
+            'installation' => ['moderator', 'system', ...self::DISPUTE],
+            'acceptance' => ['moderator', 'system', ...self::DISPUTE],
+            'closed' => ['moderator', 'system'],
         ],
         'closed' => [],
         'cancelled' => [],
@@ -139,11 +139,12 @@ class OrderStateMachine
     {
         if ($order->status === 'disputed') {
             $prev = (string) $order->status_before_dispute;
+            $ruling = (bool) array_intersect(['moderator', 'system'], $roles);
             $ok = $to === $prev
-                || (in_array('moderator', $roles, true) && ($to === 'cancelled' || $to === $this->next($prev)));
+                || ($ruling && ($to === 'cancelled' || $to === $this->next($prev)));
 
             // Moderator keyingi bosqichga o‘tkazganda ham o‘sha bosqich avansi to‘langan bo‘lishi shart (FUNC-08)
-            if ($ok && $to !== 'cancelled' && $to === $this->next($prev) && in_array('moderator', $roles, true) && in_array($to, ['production', 'installation'], true)
+            if ($ok && $to !== 'cancelled' && $to === $this->next($prev) && $ruling && in_array($to, ['production', 'installation'], true)
                 && ! $order->stage($to)->funded_at) {
                 return 'order.error.not_funded';
             }
@@ -249,6 +250,8 @@ class OrderStateMachine
             $stages->first(fn ($s) => in_array($s->status, ['active', 'awaiting_confirmation', 'awaiting_funding'], true))?->update(['status' => 'disputed']);
             $this->ledger->freeze(Ledger::escrow($order->id)); // nizo: escrowdan hech kim ololmaydi
         } elseif ($from === 'disputed' && $to === $order->status_before_dispute) {
+            // Usta ishlayotgan bosqich nizo tufayli to‘xtab turgan kunlar uning muddatidan olinmaydi; topshirilgan ishda tasdiq kutilgan vaqt keyin suriladi
+            $this->shiftDeadlines($order, $stages, $to, $stages->get($to)?->submitted_at ? null : $order->disputes()->latest('id')->first()?->created_at);
             // Nizo yopildi ("kelishdik"): to‘xtagan bosqich o‘z holatiga qaytadi
             $stages->where('status', 'disputed')->each(fn ($s) => $s->update(['status' => match (true) {
                 in_array($s->code, OrderStage::PAID, true) && ! $s->funded_at => 'awaiting_funding',

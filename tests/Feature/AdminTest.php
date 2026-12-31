@@ -83,6 +83,7 @@ it('resolves a dispute with a full refund', function () {
     expect($escrow)->toBeGreaterThan(0);
 
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'full_refund', 'justification' => 'Xaridor haq, to‘liq qaytariladi'])->assertRedirect('/admin/nizolar');
+    enforceRuling($d);
     $d->refresh();
     expect($d->status)->toBe('resolved')->and($d->refund_tiyin)->toBe($escrow)->and($d->release_tiyin)->toBe(0)
         ->and($d->order->fresh()->status)->toBe('cancelled')
@@ -97,6 +98,7 @@ it('splits escrow on a partial decision and pays the seller net of commission', 
     $refund = (int) ($refundSom * 100);
 
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'partial', 'buyer_som' => (int) $refundSom, 'justification' => 'Farq xaridorga qaytariladi'])->assertRedirect();
+    enforceRuling($d);
     $d->refresh();
     $fee = intdiv(($escrow - $refund) * $d->order->commission_bps + 5000, 10_000);
     expect($d->refund_tiyin)->toBe($refund)->and($d->release_tiyin)->toBe($escrow - $refund)
@@ -142,8 +144,101 @@ it('needs a second staff member for a money decision above the limit (SEC-24)', 
     $send($this->mod, 'partial', 1001); // summa boshqa: bu ham yangi taklif
     expect($d->fresh()->status)->not->toBe('resolved');
     $send($admin, 'partial', 1001);
+    enforceRuling($d);
     expect($d->fresh())->status->toBe('resolved')->refund_tiyin->toBe(100_100)->resolved_by->toBe($admin->id)
         ->and(AuditLog::firstWhere('event', 'dispute.resolved')->meta['proposed_by'])->toBe($this->mod->id);
+});
+
+it('holds an announced ruling for 48 hours, then the scheduler carries it out (FUNC-33)', function () {
+    $d = adDispute($this);
+    $ledger = app(Ledger::class);
+    $escrow = $ledger->balance(Ledger::escrow($d->order_id));
+    $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Usta haq, to‘lov chiqariladi'])->assertSessionHasNoErrors();
+
+    expect($d->refresh()->status)->not->toBe('resolved')->and($d->order->fresh()->status)->toBe('disputed')
+        ->and($ledger->balance(Ledger::escrow($d->order_id)))->toBe($escrow)
+        ->and($this->buyer->notices()->where('kind', 'notify.dispute_ruled')->exists())->toBeTrue();
+    // Kutish vaqtida: xodimda ish yo‘q, muddat uzaytirilmaydi, nizoni ochgan taraf yopib qochib keta olmaydi
+    $this->get("/admin/nizolar?nizo={$d->id}")->assertInertia(fn ($p) => $p->where('admin.counts.disputes', Dispute::where('status', '!=', 'resolved')->count() - 1)
+        ->where('selected.ruling.mine', true)->whereNot('selected.ruling.until', null));
+    $this->post("/admin/nizolar/{$d->id}/uzaytirish")->assertSessionHasErrors('decision');
+    $this->actingAs($this->buyer)->post("/nizo/{$d->id}/yopish")->assertSessionHasErrors('dispute');
+    $this->get("/buyurtma/{$d->order_id}")->assertInertia(fn ($p) => $p->where('order.dispute.ruling.decision', 'release')->whereNot('order.dispute.appealUntil', null));
+
+    $this->travel(47)->hours();
+    $this->artisan('orders:tick');
+    expect($d->refresh()->status)->not->toBe('resolved')->and($d->escalated_at)->toBeNull();
+    $this->travel(2)->hours();
+    $this->post("/nizo/{$d->id}/shikoyat", ['body' => 'Endi kech, muddat o‘tdi'])->assertSessionHasErrors('dispute');
+    auth()->logout();
+    $this->artisan('orders:tick');
+    $this->artisan('orders:tick');
+    expect($d->refresh())->status->toBe('resolved')->release_tiyin->toBe($escrow)->resolved_by->toBe($this->mod->id)
+        ->and($ledger->balance(Ledger::escrow($d->order_id)))->toBe(0)
+        ->and(AuditLog::where('event', 'dispute.resolved')->sole()->actor_id)->toBeNull();
+});
+
+it('sends an appealed ruling to another staff member, whose decision is final (FUNC-33)', function () {
+    $d = adDispute($this);
+    $ledger = app(Ledger::class);
+    $escrow = $ledger->balance(Ledger::escrow($d->order_id));
+    $admin = User::firstWhere('phone', '998901112200');
+    $rule = fn (User $u, string $decision) => $this->actingAs($u)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => $decision, 'justification' => 'Dalillar ko‘rib chiqildi']);
+    $appeal = fn (User $u, string $body = 'Usta kelmadi, dalillar ko‘rilmagan') => $this->actingAs($u)->post("/nizo/{$d->id}/shikoyat", ['body' => $body]);
+
+    $appeal($this->buyer)->assertSessionHasErrors('dispute'); // hali qaror yo‘q
+    $rule($this->mod, 'release')->assertSessionHasNoErrors();
+    $appeal(User::firstWhere('phone', '998932104418'))->assertNotFound(); // begona
+    $appeal($this->buyer, 'qisqa')->assertSessionHasErrors('body');
+    $appeal($this->buyer)->assertSessionHasNoErrors();
+    $appeal($this->seller->user)->assertSessionHasErrors('dispute'); // bir nizoda bir marta
+    expect($this->seller->user->notices()->where('kind', 'notify.dispute_appealed')->exists())->toBeTrue()
+        ->and($admin->notices()->where('kind', 'notify.dispute_review')->exists())->toBeTrue()
+        ->and($this->mod->notices()->where('kind', 'notify.dispute_review')->exists())->toBeFalse();
+
+    // E’lon qilingan qaror endi o‘zi bajarilmaydi va birinchi moderator qayta qaror chiqara olmaydi
+    $this->travel(47)->hours();
+    $this->artisan('orders:tick');
+    $rule($this->mod, 'release')->assertSessionHasErrors('decision');
+    $this->actingAs($this->buyer)->post("/nizo/{$d->id}/yopish")->assertSessionHasErrors('dispute');
+    expect($d->refresh()->status)->not->toBe('resolved')->and($ledger->balance(Ledger::escrow($d->order_id)))->toBe($escrow);
+    $this->actingAs($admin)->get("/admin/nizolar?nizo={$d->id}")->assertInertia(fn ($p) => $p->where('selected.appeal.seller', false)->where('selected.ruling.mine', false)->where('selected.ruling.until', null));
+
+    $rule($admin, 'full_refund')->assertSessionHasNoErrors();
+    expect($d->refresh())->status->toBe('resolved')->refund_tiyin->toBe($escrow)->resolved_by->toBe($admin->id)
+        ->and($d->order->fresh()->status)->toBe('cancelled')
+        ->and($ledger->balance(Ledger::escrow($d->order_id)))->toBe(0);
+});
+
+it('needs a new staff member plus a second approval for a large appealed sum (FUNC-33, SEC-24)', function () {
+    Setting::put('dispute_second_approval_tiyin', 100_00);
+    [$admin, $third] = [User::firstWhere('phone', '998901112200'), User::factory()->create()->assignRole('moderator')];
+    $d = adDispute($this);
+    $service = app(DisputeService::class);
+    $rule = fn (User $u, string $decision) => $service->resolve($d, $u, $decision, null, 'Dalillar ko‘rib chiqildi');
+
+    expect($rule($this->mod, 'release'))->toBe('proposed')->and($rule($admin, 'release'))->toBe('announced');
+    $service->appeal($d, $this->buyer, 'Qarorga rozi emasman');
+    foreach ([$this->mod, $admin] as $first) {
+        expect(fn () => $rule($first, 'full_refund'))->toThrow(OrderTransitionException::class);
+    }
+    expect($rule($third, 'full_refund'))->toBe('proposed') // yakka o‘zi katta pulni harakatlantira olmaydi
+        ->and($d->fresh()->status)->not->toBe('resolved')
+        ->and($rule($this->mod, 'full_refund'))->toBe('resolved')
+        ->and(AuditLog::firstWhere('event', 'dispute.resolved')->meta['proposed_by'])->toBe($third->id);
+});
+
+it('gives the seller back the days a dispute stopped the work (FUNC-33)', function () {
+    $d = adDispute($this);
+    $order = $d->order;
+    $order->forceFill(['status_before_dispute' => 'production'])->save();
+    $order->stage('production')->update(['due_at' => now()->addDay()]);
+    $due = $order->stage('production')->fresh()->due_at;
+    app(DisputeService::class)->resolve($d, $this->mod, 'rejected', null, 'Dalil topilmadi');
+    $this->travel(49)->hours();
+    $this->artisan('orders:tick');
+    expect($order->fresh()->status)->toBe('production')
+        ->and($order->stage('production')->fresh()->due_at->equalTo($due->addDays(2)))->toBeTrue();
 });
 
 it('searches and pages the admin queues (UX-18)', function () {
@@ -168,6 +263,7 @@ it('closes an unfounded dispute without moving money (FUNC-105)', function () {
     $escrow = app(Ledger::class)->balance(Ledger::escrow($d->order_id));
 
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'rejected', 'justification' => 'Dalil topilmadi, ish davom etadi'])->assertSessionHasNoErrors();
+    enforceRuling($d);
     expect($d->fresh())->status->toBe('resolved')->resolution->toBe('rejected')->refund_tiyin->toBe(0)->release_tiyin->toBe(0)
         ->and($d->order->fresh()->status)->toBe($prev)
         ->and(app(Ledger::class)->balance(Ledger::escrow($d->order_id)))->toBe($escrow);
@@ -180,6 +276,7 @@ it('resolves a dispute without moving into an unfunded stage (FUNC-08, NEW-008)'
 
     // Moderator to‘lanmagan bosqichga o‘tkaza olmaydi, lekin qaror chiqadi: buyurtma nizo bo‘lgan bosqichda qoladi
     app(DisputeService::class)->resolve($d, $this->mod, 'release', null, 'Usta haq');
+    enforceRuling($d);
     expect($d->fresh()->status)->toBe('resolved')->and($d->order->fresh()->status)->toBe('estimate_approval')
         ->and($d->order->fresh()->stage('production')->funded_at)->toBeNull();
 });
@@ -187,6 +284,7 @@ it('resolves a dispute without moving into an unfunded stage (FUNC-08, NEW-008)'
 it('reports platform revenue from the ledger and exports xlsx', function () {
     $d = adDispute($this);
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Usta haq, to‘lov chiqariladi']);
+    enforceRuling($d);
     $fee = app(Ledger::class)->balance(Ledger::COMMISSION);
     expect($fee)->toBeGreaterThan(0);
 
@@ -307,6 +405,7 @@ it('validates settings and keeps the escrow split at 100%; moderator cannot chan
 it('lists refunds for moderators and lets them retry a failed one', function () {
     $d = adDispute($this);
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'full_refund', 'justification' => 'Xaridor haq, to‘liq qaytariladi']);
+    enforceRuling($d);
     $refund = Refund::where('order_id', $d->order_id)->sole();
     $refund->forceFill(['status' => 'failed', 'attempts' => 5, 'error' => 'x'])->save();
     foreach ([$d->order->number => 1, '4562108' => 1, 'topilmaydi' => 0] as $q => $n) {
@@ -330,6 +429,7 @@ it('lists refunds for moderators and lets them retry a failed one', function () 
 it('settles a failed refund manually with a note and keeps the ledger balanced', function () {
     $d = adDispute($this);
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'full_refund', 'justification' => 'Xaridor haq, to‘liq qaytariladi']);
+    enforceRuling($d);
     $refund = Refund::where('order_id', $d->order_id)->sole();
     $ledger = app(Ledger::class);
     $before = $ledger->balance(Ledger::REFUNDS);
@@ -443,6 +543,7 @@ it('blocks a moderator who is a party to the dispute and a quick re-open after i
 it('shows the dispute result to the parties and the dispute payout in seller finance (QA2-004, QA2-010)', function () {
     $d = adDispute($this);
     $this->actingAs($this->mod)->post("/admin/nizolar/{$d->id}/qaror", ['decision' => 'release', 'justification' => 'Usta haq, to‘lov chiqariladi'])->assertRedirect();
+    enforceRuling($d);
     $order = $d->order->fresh();
 
     $history = $this->actingAs($this->buyer)->get("/buyurtma/{$order->id}")->viewData('page')['props']['order']['history'];

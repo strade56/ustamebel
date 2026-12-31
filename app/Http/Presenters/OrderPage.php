@@ -214,6 +214,8 @@ class OrderPage
             'deadline' => $this->moment($d->deadline_at),
             'frozen' => $d->frozen_tiyin,
             'mine' => $d->opened_by === auth()->id(),
+            'ruling' => $d->ruling ? ['decision' => $d->ruling['decision'], 'refund' => $d->ruling['refund'], 'justification' => $d->ruling['justification']] : null,
+            'appealUntil' => $d->appeal_until ? $this->moment($d->appeal_until) : null,
             'files' => $d->events->first()?->getMedia('files')->map(fn (Media $m) => ['url' => $this->fileUrl($order, $m), 'video' => str_starts_with($m->mime_type, 'video/')])->values() ?? [],
             'events' => $d->events->map(fn (DisputeEvent $e) => [
                 'type' => $e->type,

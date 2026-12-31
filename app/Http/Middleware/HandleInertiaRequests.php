@@ -43,7 +43,7 @@ class HandleInertiaRequests extends Middleware
             'admin' => fn () => $user?->hasAnyRole(['moderator', 'admin']) ? [
                 'counts' => [
                     'verification' => Seller::where('status', 'pending')->count(),
-                    'disputes' => Dispute::where('status', '!=', 'resolved')->count(),
+                    'disputes' => Dispute::needsStaff()->count(),
                     'reports' => SellerReport::where('status', 'open')->count(),
                     'refunds' => Refund::needsStaff()->count(),
                     'support' => SupportTicket::where('status', 'open')->count(),

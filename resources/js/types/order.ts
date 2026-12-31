@@ -30,6 +30,8 @@ export interface OrderDispute {
     deadline: string;
     frozen: number;
     mine: boolean;
+    ruling: { decision: string; refund: number; justification: string } | null;
+    appealUntil: string | null;
     files: { url: string; video: boolean }[];
     events: { type: string; body: string | null; at: string; mine: boolean; photos: number; videos: number }[];
 }

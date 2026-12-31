@@ -19,13 +19,15 @@ const stageName = computed(() => (props.dispute.stage ? trans(`order.stage.${pro
 const compact = computed<TimelineStage[]>(() =>
     props.order.stages.map((s) => ({ key: s.code, label: s.code, state: s.status === 'confirmed' ? 'done' : s.status === 'disputed' ? 'dispute' : 'pending' })),
 );
-const DOT: Record<string, string> = { opened: 'bg-danger', seller_reply: 'bg-walnut', evidence: 'bg-danger', withdrawn: 'bg-accent' };
+const DOT: Record<string, string> = { opened: 'bg-danger', seller_reply: 'bg-walnut', evidence: 'bg-danger', appealed: 'bg-danger', ruled: 'bg-walnut', withdrawn: 'bg-accent' };
 
 const adding = ref(false);
 const pickFiles = async (e: Event) => (form.files = await Promise.all(Array.from((e.target as HTMLInputElement).files ?? []).map(shrink)));
 const form = useForm<{ body: string; files: File[] }>({ body: '', files: [] });
+// Qaror e’lon qilingan va shikoyat muddati o‘tmagan: shu forma dalil emas, shikoyat yuboradi
+const appealing = computed(() => props.dispute.appealUntil !== null);
 function submit() {
-    form.post(`/nizo/${props.dispute.id}/dalil`, { forceFormData: true, preserveScroll: true, onSuccess: () => ((adding.value = false), form.reset()) });
+    form.post(`/nizo/${props.dispute.id}/${appealing.value ? 'shikoyat' : 'dalil'}`, { forceFormData: true, preserveScroll: true, onSuccess: () => ((adding.value = false), form.reset()) });
 }
 async function withdraw() {
     if (await ask(trans('dispute.withdraw_confirm'))) router.post(`/nizo/${props.dispute.id}/yopish`, {}, { preserveScroll: true });
@@ -43,7 +45,7 @@ const eventText = (e: OrderDispute['events'][number]) => {
             <span class="muted text-[13px]">{{ dispute.openedAt }}</span>
         </div>
         <h2 class="text-[21px] leading-tight text-danger-dark">{{ trans('dispute.stopped', { stage: stageName }) }}</h2>
-        <p class="text-sm leading-[1.45] text-danger-text">{{ trans('dispute.reviewing', { deadline: dispute.deadline }) }}</p>
+        <p class="text-sm leading-[1.45] text-danger-text">{{ appealing ? trans('dispute.ruled', { until: dispute.appealUntil! }) : trans(dispute.ruling ? 'dispute.rereviewing' : 'dispute.reviewing', { deadline: dispute.deadline }) }}</p>
         <div class="flex items-center gap-2.5 rounded-btn border border-danger-line-2 bg-white p-3">
             <span class="text-danger"><Icon name="shield" /></span>
             <div class="flex-1">
@@ -52,6 +54,13 @@ const eventText = (e: OrderDispute['events'][number]) => {
             </div>
             <span class="muted text-right text-xs leading-[1.3] whitespace-pre-line">{{ trans('dispute.nobody') }}</span>
         </div>
+    </section>
+
+    <section v-if="dispute.ruling" class="card flex flex-col gap-2 p-[18px]">
+        <h3 class="text-base">{{ trans(appealing ? 'dispute.ruling' : 'dispute.ruling_first') }}</h3>
+        <b class="text-[15px]">{{ trans(`dispute.admin.d.${dispute.ruling.decision}`) }}</b>
+        <p v-if="dispute.ruling.decision !== 'rejected'" class="text-sm">{{ trans('dispute.ruling_sums', { buyer: money(dispute.ruling.refund, locale), seller: money(dispute.frozen - dispute.ruling.refund, locale) }) }}</p>
+        <p class="text-sm leading-normal break-words whitespace-pre-line">{{ dispute.ruling.justification }}</p>
     </section>
 
     <section class="card flex flex-col gap-3.5 p-[18px]">
@@ -81,7 +90,7 @@ const eventText = (e: OrderDispute['events'][number]) => {
                     <p class="muted text-[13px] leading-[1.45]"><template v-if="e.body">“{{ e.body }}” · </template>{{ eventText(e) }}</p>
                 </div>
             </li>
-            <li v-if="dispute.status !== 'resolved'" class="flex gap-3">
+            <li v-if="dispute.status !== 'resolved' && !appealing" class="flex gap-3">
                 <div class="mt-[5px] size-2.5 flex-none rounded-full bg-accent" />
                 <div>
                     <b class="text-sm">{{ trans('dispute.event.moderator') }}</b>
@@ -101,19 +110,20 @@ const eventText = (e: OrderDispute['events'][number]) => {
     </section>
 
     <form v-if="adding" class="card flex flex-col gap-3 p-[18px]" @submit.prevent="submit">
-        <label class="lbl" for="ev-body">{{ trans('dispute.add_note') }}</label>
+        <label class="lbl" for="ev-body">{{ trans(appealing ? 'dispute.appeal_note' : 'dispute.add_note') }}</label>
         <textarea id="ev-body" v-model="form.body" rows="3" class="inp h-auto py-3" />
         <p v-if="form.errors.body" class="text-[13px] text-danger">{{ form.errors.body }}</p>
         <div class="flex flex-col gap-2">
             <input type="file" multiple accept="image/*,video/mp4,video/quicktime" class="text-sm" :aria-label="trans('dispute.files')" @change="pickFiles" />
+            <p v-if="appealing" class="muted text-[13px]">{{ trans('dispute.appeal_hint') }}</p>
             <p v-for="[k, msg] in Object.entries(form.errors).filter(([k]) => k !== 'body')" :key="k" class="text-[13px] text-danger">{{ msg }}</p>
         </div>
         <Button type="submit" block :loading="form.processing">{{ trans('dispute.send') }}</Button>
     </form>
 
     <div class="flex flex-col gap-2">
-        <Button v-if="!adding" block icon="camera" @click="adding = true">{{ trans('dispute.add_evidence') }}</Button>
+        <Button v-if="!adding" block :icon="appealing ? 'alert' : 'camera'" @click="adding = true">{{ trans(appealing ? 'dispute.appeal' : 'dispute.add_evidence') }}</Button>
         <Button variant="secondary" block icon="chat" :href="`/yordam?buyurtma=${order.id}`">{{ trans('dispute.write_moderator') }}</Button>
-        <Button v-if="dispute.mine" variant="ghost" block @click="withdraw">{{ trans('dispute.withdraw') }}</Button>
+        <Button v-if="dispute.mine && !dispute.ruling" variant="ghost" block @click="withdraw">{{ trans('dispute.withdraw') }}</Button>
     </div>
 </template>

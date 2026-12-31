@@ -73,6 +73,25 @@ class DisputeController extends Controller
         return to_route('orders.show', $dispute->order_id)->with('status', __('dispute.evidence_added'));
     }
 
+    public function appeal(Request $request, Dispute $dispute): RedirectResponse
+    {
+        $this->party($request, $dispute->order);
+        $data = $request->validate([
+            'body' => ['required', 'string', 'min:10', 'max:2000'],
+            'files' => ['array', 'max:6'],
+            'files.*' => self::FILE_RULES,
+        ]);
+        $this->photoLimit($request);
+
+        try {
+            $this->disputes->appeal($dispute, $request->user(), $data['body'], $request->file('files', []));
+        } catch (OrderTransitionException $e) {
+            return back()->withErrors(['dispute' => __($e->key)]);
+        }
+
+        return to_route('orders.show', $dispute->order_id)->with('status', __('dispute.appealed'));
+    }
+
     public function withdraw(Request $request, Dispute $dispute): RedirectResponse
     {
         $this->party($request, $dispute->order);

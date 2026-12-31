@@ -125,6 +125,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/kafolat/{claim}/hal', [WarrantyController::class, 'resolve'])->name('warranty.resolve');
         Route::post('/kafolat/{claim}/moderator', [WarrantyController::class, 'escalate'])->name('warranty.escalate');
         Route::post('/nizo/{dispute}/dalil', [DisputeController::class, 'evidence'])->name('disputes.evidence');
+        Route::post('/nizo/{dispute}/shikoyat', [DisputeController::class, 'appeal'])->name('disputes.appeal');
         Route::post('/nizo/{dispute}/yopish', [DisputeController::class, 'withdraw'])->name('disputes.withdraw');
         Route::post('/tolov/sinov/{payment}', [PaymentController::class, 'sandboxComplete'])->name('payments.sandbox.complete');
     });

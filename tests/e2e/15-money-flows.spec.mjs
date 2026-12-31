@@ -140,7 +140,7 @@ test('narx taklifi: 10 mln rad, 9 mln qabul — yakuniy hisob 9 mln bo‘yicha',
   expect(diff(m0, await money())).toEqual({ balance: 855_000_000, commission: 45_000_000, escrow: 0 });
 });
 
-test('nizo «release»: bosqich puli bir marta chiqadi, buyurtma oxirigacha boradi', async () => {
+test('nizo «release», shikoyat va yakuniy qaror: bosqich puli bir marta chiqadi, buyurtma oxirigacha boradi', async () => {
   const m0 = await money(), o = await order('E2E_C', 6_000_000), b = P.buyer, m = P.moderator;
   await pay(o.id, 'advance'); await measure(o.id); await estimate(o); await onOrder(o.id, 'Smetani tasdiqlash'); await pay(o.id, 'production');
   await go(b, `/buyurtma/${o.id}/nizo`);
@@ -151,7 +151,17 @@ test('nizo «release»: bosqich puli bir marta chiqadi, buyurtma oxirigacha bora
   await go(m, `/admin/nizolar?nizo=${row.id}`);
   expect(props(await (await m.request.get(`/admin/nizolar?nizo=${row.id}`)).text()).selected.order.number).toContain(o.number);
   await m.locator('input[name=decision]').nth(2).check({ force: true }); await m.locator('#just').fill('QA_Asos: dalillar ko‘rib chiqildi');
-  await act(m, vis(m, 'Qarorni chiqarish'), true);
+  expect(await act(m, vis(m, 'Qarorni chiqarish'), true)).toContain('48 soatdan keyin');
+  expect(diff(m0, await money()).escrow).toBe(300_000_000); // shikoyat muddati: pul hali joyida
+  await go(b, `/buyurtma/${o.id}`);
+  await vis(b, 'Qarordan shikoyat qilish').click(); await b.locator('#ev-body').filter({ visible: true }).fill('QA_Shikoyat: qarorga rozi emasman');
+  await act(b, vis(b, 'Yuborish'));
+  await go(m, `/admin/nizolar?nizo=${row.id}`);
+  await expect(vis(m, 'Qarorni chiqarish')).toHaveCount(0); // birinchi qarorni chiqargan xodim qayta ko‘rmaydi
+  const a = P.admin;
+  await go(a, `/admin/nizolar?nizo=${row.id}`);
+  await a.locator('input[name=decision]').nth(2).check({ force: true }); await a.locator('#just').fill('QA_Asos: qayta ko‘rildi, usta haq');
+  expect(await act(a, vis(a, 'Qarorni chiqarish'), true)).toContain('yakuniy qaror');
   expect(diff(m0, await money()).escrow).toBe(0);
   expect(await deliver(o)).toContain('yangi o‘tkazma bo‘lmaydi'); // puli nizo qarori bilan taqsimlangan
   await pay(o.id, 'installation'); expect(await deliver(o)).toContain('ustaga o‘tadi');

@@ -150,6 +150,7 @@ it('does not let a seller paid by a dispute decision walk away alone', function 
     cnPay('advance');
     $d = app(DisputeService::class)->open($this->order, $this->buyer, ['quality'], 'Kelishmovchilik chiqdi');
     app(DisputeService::class)->resolve($d, $this->mod, 'release', null, 'Usta haq, davom eting');
+    enforceRuling($d);
     expect($this->order->refresh()->status)->toBe('measuring')
         ->and(fn () => $this->escrow->cancel($this->order, $this->seller->user))->toThrow(OrderTransitionException::class)
         ->and(app(OrderStateMachine::class)->freeCancel($this->order, $this->buyer))->toBeTrue();

@@ -27,16 +27,12 @@ class DisputeController extends Controller
             'justification' => ['required', 'string', 'min:10', 'max:2000'],
         ]);
         try {
-            $done = $service->resolve($dispute, $request->user(), $data['decision'], isset($data['buyer_som']) ? (int) $data['buyer_som'] * 100 : null, $data['justification']);
+            $result = $service->resolve($dispute, $request->user(), $data['decision'], isset($data['buyer_som']) ? (int) $data['buyer_som'] * 100 : null, $data['justification']);
         } catch (OrderTransitionException $e) {
             return back()->withErrors(['decision' => __($e->key)]);
         }
 
-        if (! $done) {
-            return to_route('admin.disputes', ['nizo' => $dispute->id])->with('status', __('dispute.admin.proposed', ['number' => $dispute->number]));
-        }
-
-        return to_route('admin.disputes')->with('status', __('dispute.admin.resolved', ['number' => $dispute->number]));
+        return to_route('admin.disputes', $result === 'proposed' ? ['nizo' => $dispute->id] : [])->with('status', __("dispute.admin.$result", ['number' => $dispute->number]));
     }
 
     public function extend(Request $request, Dispute $dispute, DisputeService $service): RedirectResponse

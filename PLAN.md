@@ -87,7 +87,7 @@ erDiagram
 - `payouts` — seller_id, amount_tiyin, card_mask, status (`requested`/`sent`/`confirmed`/`failed`), provider_ref.
 
 **Nizo va muloqot**
-- `disputes` — № `N-1093`, order_id, order_stage_id, opened_by, reasons (jsonb: `quality`, `size_mismatch`, …), description, frozen_tiyin, status (`new`/`reviewing`/`resolved`), deadline_at (= ochilgan + 48 soat, uzaytirish mumkin), resolution (`full_refund`/`partial`/`release`), refund_tiyin, release_tiyin, justification, resolved_by, resolved_at.
+- `disputes` — № `N-1093`, order_id, order_stage_id, opened_by, reasons (jsonb: `quality`, `size_mismatch`, …), description, frozen_tiyin, status (`new`/`reviewing`/`resolved`), deadline_at (= ochilgan + 48 soat, uzaytirish mumkin), resolution (`full_refund`/`partial`/`release`), refund_tiyin, release_tiyin, justification, resolved_by, resolved_at; ruling (jsonb), appeal_until, appealed_at (shikoyat, pastda).
 - `dispute_events` — dispute_id, actor_id, type (`opened`/`seller_reply`/`evidence`/`moderator_note`/`extended`/`resolved`), body, media.
 - `chat_threads` — order_id (yoki request_id). `messages` — thread_id, sender_id, body, attachment (foto/PDF), kind (`text`/`estimate`), read_at.
 - `reviews` — order_id (unique), buyer_id, seller_id, rating, quality, punctuality, communication, cleanliness (1–5), tags jsonb, body, hide_name, media.
@@ -130,6 +130,7 @@ Qoidalar:
   - `awaiting_confirmation` 72 soat → xaridorga eslatma (SMS + Telegram + in-app), pul joyida. Topshirilgan ish (ishlab chiqarish, qabul): 6-kuni oxirgi ogohlantirish, 7 kun jimlikdan keyin avtomatik tasdiq (egasi qarori, 2026-12-31). **Smeta avtomatik tasdiqlanmaydi.**
   - `due_at` o‘tdi → `is_late = true`, ikki tomonga xabar.
   - nizo `deadline_at` o‘tdi → moderatorlarga eskalatsiya (avtomatik qaror yo‘q).
+  - nizo qarori e’lon qilingach 48 soat pul muzlatilgan turadi (`appeal_until`), keyin qaror o‘zi bajariladi. Shu vaqtda taraflardan biri bir marta shikoyat qilsa, ishni birinchi qarorni chiqarmagan xodim ko‘radi: uning qarori yakuniy va darhol bajariladi (egasi qarori, 2026-12-31).
   - so‘rov `closes_at` yoki `offers_count = 5` → `closed`.
 - Testlar: har bir ruxsat etilgan o‘tish (yashil) + har bir taqiqlangan juftlik (jadvaldan generatsiya, qizil) + guard’lar + audit yozuvi. 100% qamrov.
 
@@ -205,7 +206,7 @@ Qoidalar:
 | GET | `/buyurtma/{order}` | 5 Kuzatuv (barcha holatlar) |
 | POST | `/buyurtma/{order}/bosqich/{stage}/tasdiq` | bosqichni tasdiqlash |
 | POST | `/buyurtma/{order}/smeta/tasdiq`, `/smeta/rad` | smeta |
-| POST | `/buyurtma/{order}/nizo`; `/nizo/{dispute}/dalil`, `/nizo/{dispute}/yopish` | “Muammo bor” |
+| POST | `/buyurtma/{order}/nizo`; `/nizo/{dispute}/dalil`, `/nizo/{dispute}/shikoyat`, `/nizo/{dispute}/yopish` | “Muammo bor” |
 | GET | `/buyurtma/{order}/tolov/{stage}`; POST `/tolov/{payment}/boshlash` | 6 To‘lov |
 | GET/POST | `/buyurtma/{order}/chat`, `/chat/{thread}/xabar` | 7 Chat |
 | GET/POST | `/buyurtma/{order}/sharh` | 8 Baho va sharh |

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Orders\DisputeService;
 use App\Domain\Orders\EscrowService;
 use App\Domain\Orders\MeasurerAssigner;
 use App\Domain\Orders\OrderNotifier;
@@ -20,7 +21,7 @@ use Throwable;
  * avans 24 soatda to‘lanmasa — bekor; tasdiq 72 soat kutsa — xaridorga eslatma; topshirilgan ishda 6-kuni oxirgi ogohlantirish, 7-kuni avtomatik tasdiq (smeta — hech qachon);
  * usta smetani 24 soat yubormasa — ustaga eslatma;
  * bosqich to‘lovi 24/72 soat kutsa — xaridorga eslatma, 120 soatda — xodimlarga xabar;
- * bosqich muddati o‘tsa — is_late; nizo muddati o‘tsa — moderatorlarga eskalatsiya (avtomatik qaror YO‘Q).
+ * bosqich muddati o‘tsa — is_late; nizo muddati o‘tsa — moderatorlarga eskalatsiya (avtomatik qaror YO‘Q); e’lon qilingan qaror shikoyatsiz 48 soatdan keyin bajariladi.
  */
 class OrderTimers extends Command
 {
@@ -114,8 +115,12 @@ class OrderTimers extends Command
         WarrantyClaim::where('status', 'open')->whereNull('escalated_at')->where('due_at', '<=', $now)
             ->lazyById()->each(fn (WarrantyClaim $c) => $this->safely(fn () => app(WarrantyService::class)->escalate($c)));
 
+        // Shikoyat muddati o‘tgan nizo qarori bajariladi (FUNC-33)
+        Dispute::where('status', '!=', 'resolved')->where('appeal_until', '<=', $now)
+            ->lazyById()->each(fn (Dispute $d) => $this->safely(fn () => app(DisputeService::class)->enforce($d)));
+
         $moderators = User::role(['moderator', 'admin'])->get();
-        Dispute::with('order')->where('status', '!=', 'resolved')->whereNull('escalated_at')->where('deadline_at', '<=', $now)
+        Dispute::with('order')->needsStaff()->whereNull('escalated_at')->where('deadline_at', '<=', $now)
             ->lazyById()->each(fn (Dispute $d) => $this->safely(function () use ($d, $notifier, $moderators) {
                 $d->update(['escalated_at' => now()]);
                 foreach ($moderators as $m) {
