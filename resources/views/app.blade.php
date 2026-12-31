@@ -8,7 +8,11 @@
     @vite(['resources/css/app.css', 'resources/js/app.ts'])
     @if ($description ??= $og['description'] ?? null)
         <meta name="description" content="{{ $description }}">
-        <link rel="canonical" href="{{ url()->current() }}">
+        @php($langs = \App\Http\Middleware\SetLocale::alternates(url()->current()))
+        <link rel="canonical" href="{{ $langs[is_string($til = request()->query('til')) ? $til : 'uz'] ?? $langs['uz'] }}">
+        @foreach ($langs as $lang => $href)
+            <link rel="alternate" hreflang="{{ $lang }}" href="{{ $href }}">
+        @endforeach
     @endif
     @isset($og)
         <meta property="og:type" content="profile">

@@ -358,7 +358,7 @@ it('serves a sitemap with verified masters only (NEW-020)', function () {
     expect($xml)->toContain('/ustalar</loc>');
     $ids = Seller::where('status', 'verified')->pluck('id');
     foreach ($ids as $id) {
-        expect($xml)->toContain("/ustalar/{$id}<");
+        expect($xml)->toContain("/ustalar/{$id}</loc>")->toContain("/ustalar/{$id}?til=ru</loc>");
     }
-    expect(substr_count($xml, '/ustalar/'))->toBe($ids->count());
+    expect(preg_match_all('#/ustalar/\d+</loc>#', $xml))->toBe($ids->count())->and(simplexml_load_string($xml))->not->toBeFalse();
 });

@@ -50,14 +50,20 @@ use App\Http\Middleware\SetLocale;
 use App\Models\Seller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Uri;
 use Inertia\Inertia;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/sitemap.xml', function () {
     $urls = collect([route('home'), route('masters.index'), route('calculator')])
         ->merge(Seller::where('status', 'verified')->pluck('id')->map(fn ($id) => route('masters.show', $id)));
-    $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        .$urls->map(fn ($u) => '<url><loc>'.e($u).'</loc></url>')->implode('').'</urlset>';
+    $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
+        .$urls->map(function (string $u) {
+            $langs = collect(SetLocale::alternates($u));
+            $links = $langs->map(fn ($href, $lang) => '<xhtml:link rel="alternate" hreflang="'.$lang.'" href="'.e($href).'"/>')->implode('');
+
+            return $langs->unique()->map(fn ($href) => '<url><loc>'.e($href)."</loc>$links</url>")->implode('');
+        })->implode('').'</urlset>';
 
     return response($xml, 200, ['Content-Type' => 'application/xml']);
 })->name('sitemap');
@@ -190,7 +196,7 @@ Route::post('/til/{locale}', function (Request $request, string $locale) {
     $request->session()->put('locale', $locale);
     $request->user()?->update(['locale' => $locale]);
 
-    return back();
+    return redirect((string) Uri::of(url()->previous())->withoutQuery(SetLocale::QUERY)); // aks holda ?til= tanlovni qaytarib yuboradi
 })->middleware('throttle:30,1')->name('locale');
 
 Route::middleware('guest')->group(function () {

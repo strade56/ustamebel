@@ -173,6 +173,20 @@ it('gives search engines a canonical url, a description and structured data (COM
     $this->get('/kirish')->assertDontSee('rel="canonical"', false);
 });
 
+it('serves each language at its own address for search engines (COMP-03)', function () {
+    $url = url('/ustalar');
+    $this->get('/ustalar')->assertSee('<link rel="canonical" href="'.$url.'">', false)->assertSee('hreflang="uz-Cyrl" href="'.$url.'?til=uz-Cyrl"', false);
+    $this->get('/ustalar?til=ru&turi=oshxona')->assertSee('<html lang="ru">', false)->assertSee('<link rel="canonical" href="'.$url.'?til=ru">', false)
+        ->assertSee(e(__('masters.meta', [], 'ru')), false);
+    $this->get('/')->assertSee('<html lang="ru">', false);
+    $this->get('/ustalar?til=xx')->assertOk();
+    $this->get('/ustalar?til[]=ru')->assertOk();
+
+    // Til tugmasi ?til= li manzilda ham ishlaydi, boshqa filtrlar qoladi
+    $this->from('/ustalar?til=ru&turi=oshxona')->post('/til/uz_Cyrl')->assertRedirect('/ustalar?turi=oshxona');
+    $this->get('/ustalar?turi=oshxona')->assertSee('<html lang="uz-Cyrl">', false);
+});
+
 it('stores uploads on the configured disk (ARCH-20)', function () {
     config(['filesystems.media_private' => 'boshqa', 'filesystems.disks.boshqa' => config('filesystems.disks.local')]);
     Storage::fake('boshqa');
