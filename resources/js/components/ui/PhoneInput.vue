@@ -13,8 +13,8 @@ const onInput = (e: Event) => {
 </script>
 
 <template>
-    <label :for="id" class="flex flex-col gap-2">
-        <span class="lbl">{{ label }}</span>
+    <div class="flex flex-col gap-2">
+        <label :for="id" class="lbl">{{ label }}</label>
         <input
             :id="id"
             :value="model"
@@ -29,6 +29,6 @@ const onInput = (e: Event) => {
             :aria-describedby="error ? `${id}-e` : undefined"
             @input="onInput"
         />
-        <span v-if="error" :id="`${id}-e`" class="text-[13px] text-danger">{{ error }}</span>
-    </label>
+        <span v-if="error" :id="`${id}-e`" class="text-[13px] text-danger" role="alert">{{ error }}</span>
+    </div>
 </template>

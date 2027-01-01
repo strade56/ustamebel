@@ -9,6 +9,7 @@ import WarrantyPanel from '@/components/order/WarrantyPanel.vue';
 import Badge from '@/components/ui/Badge.vue';
 import EscrowCard from '@/components/ui/EscrowCard.vue';
 import Select from '@/components/ui/Select.vue';
+import Input from '@/components/ui/Input.vue';
 import { ask } from '@/lib/confirm';
 import { money, type Locale } from '@/lib/format';
 import type { OrderView } from '@/types/order';
@@ -29,7 +30,7 @@ const props = defineProps<{
 }>();
 const locale = computed(() => usePage().props.locale as Locale);
 const sum = (t: number | null) => (t ? money(t, locale.value) : '—');
-const errors = computed(() => Object.values(usePage().props.errors as Record<string, string>));
+const errors = computed(() => Object.entries(usePage().props.errors as Record<string, string>).filter(([k]) => !['date', 'reason'].includes(k)).map(([, v]) => v));
 const base = `/admin/buyurtmalar/${props.order.id}`;
 const assign = useForm({ measurer_id: props.measurerId ?? ('' as number | '') });
 const redo = useForm({ date: '', reason: '' });
@@ -108,10 +109,10 @@ const openChat = async () => {
         <form v-if="canRemeasure" class="card flex flex-col gap-3 p-[22px]" @submit.prevent="remeasure">
             <h2 class="text-lg">{{ trans('admin.order.remeasure') }}</h2>
             <p class="muted text-sm">{{ trans('admin.order.remeasure_hint') }}</p>
-            <div class="flex flex-wrap items-end gap-3">
-                <label class="flex flex-col gap-2"><span class="lbl">{{ trans('admin.order.remeasure_date') }}</span><input v-model="redo.date" type="date" required class="inp" /></label>
-                <label class="flex flex-[1_1_260px] flex-col gap-2"><span class="lbl">{{ trans('admin.order.remeasure_reason') }}</span><input v-model="redo.reason" type="text" required minlength="5" maxlength="300" class="inp" /></label>
-                <button type="submit" class="btn btn-s" :disabled="redo.processing">{{ trans('admin.order.remeasure') }}</button>
+            <div class="flex flex-wrap items-start gap-3">
+                <Input v-model="redo.date" type="date" required :label="trans('admin.order.remeasure_date')" :error="redo.errors.date" />
+                <div class="flex-[1_1_260px]"><Input v-model="redo.reason" :label="trans('admin.order.remeasure_reason')" required minlength="5" maxlength="300" :error="redo.errors.reason" /></div>
+                <button type="submit" class="btn btn-s sm:mt-[25px]" :disabled="redo.processing">{{ trans('admin.order.remeasure') }}</button>
             </div>
         </form>
 

@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
 import Icon from '@/components/ui/Icon.vue';
 import StarInput from '@/components/ui/StarInput.vue';
+import Input from '@/components/ui/Input.vue';
 import { shrink } from '@/lib/image';
 
 const props = defineProps<{ order: { id: number; number: string; type: string; master: string }; tags: string[]; name: string }>();
@@ -59,8 +60,7 @@ const submit = () => {
             </section>
 
             <section class="card flex flex-col gap-2 p-[18px]">
-                <label for="body" class="lbl">{{ trans('review.text') }}</label>
-                <textarea id="body" v-model="form.body" rows="4" maxlength="2000" class="inp h-auto py-3" :placeholder="trans('review.text_ph')" />
+                <Input v-model="form.body" :label="trans('review.text')" rows="4" maxlength="2000" :placeholder="trans('review.text_ph')" :error="form.errors.body" />
                 <span class="lbl mt-1">{{ trans('review.photos') }}</span>
                 <label class="btn btn-s h-11 cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"><Icon name="camera" :size="18" />{{ trans('review.add_photo') }}{{ form.photos.length ? ` (${form.photos.length})` : '' }}
                     <input type="file" accept="image/*" multiple class="sr-only" @change="pickPhotos" />

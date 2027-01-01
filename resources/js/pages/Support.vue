@@ -8,6 +8,7 @@ import AppHeader from '@/components/AppHeader.vue';
 import Badge from '@/components/ui/Badge.vue';
 import PhoneInput from '@/components/ui/PhoneInput.vue';
 import Select from '@/components/ui/Select.vue';
+import Input from '@/components/ui/Input.vue';
 
 const props = defineProps<{
     topics: string[];
@@ -36,11 +37,7 @@ const send = () => form.post('/yordam', { preserveScroll: true, onSuccess: () =>
             <Select v-model="form.topic" :label="trans('support.topic')" :options="topicOptions" :error="form.errors.topic" />
             <Select v-if="orders.length" v-model="form.order_id" :label="trans('support.order')" :options="orderOptions" :error="form.errors.order_id" />
             <PhoneInput v-if="!user" v-model="form.phone" :label="trans('auth.phone_label')" :error="form.errors.phone" />
-            <label class="flex flex-col gap-2">
-                <span class="lbl">{{ trans('support.body') }}</span>
-                <textarea v-model="form.body" rows="5" maxlength="2000" class="inp h-auto py-3" :aria-invalid="!!form.errors.body || undefined" :aria-describedby="form.errors.body ? 'support-body-e' : undefined" />
-                <span v-if="form.errors.body" id="support-body-e" class="text-[12.5px] text-danger" role="alert">{{ form.errors.body }}</span>
-            </label>
+            <Input v-model="form.body" :label="trans('support.body')" rows="5" maxlength="2000" :error="form.errors.body" />
             <button type="submit" class="btn btn-p h-11 self-start" :disabled="form.processing">{{ trans('support.send') }}</button>
         </form>
 

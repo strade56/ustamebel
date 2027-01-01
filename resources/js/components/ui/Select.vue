@@ -7,11 +7,11 @@ const id = useId();
 </script>
 
 <template>
-    <label :for="id" class="flex flex-col gap-2">
-        <span class="lbl">{{ label }}</span>
-        <select :id="id" v-model="model" class="inp" :class="error && 'border-danger'" :aria-invalid="!!error || undefined">
+    <div class="flex flex-col gap-2">
+        <label :for="id" class="lbl">{{ label }}</label>
+        <select :id="id" v-model="model" class="inp" :class="error && 'border-danger'" :aria-invalid="!!error || undefined" :aria-describedby="error ? `${id}-e` : undefined">
             <option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>
-        <span v-if="error" class="text-[13px] text-danger">{{ error }}</span>
-    </label>
+        <span v-if="error" :id="`${id}-e`" class="text-[13px] text-danger" role="alert">{{ error }}</span>
+    </div>
 </template>

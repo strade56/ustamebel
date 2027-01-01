@@ -6,6 +6,7 @@ import { computed } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import Chip from '@/components/ui/Chip.vue';
 import Icon from '@/components/ui/Icon.vue';
+import Input from '@/components/ui/Input.vue';
 import { ask } from '@/lib/confirm';
 
 interface Row { id: number; name: string; district: string; arrived: string; docs: number; docsTotal: number; sla: { hours: number; late: boolean } }
@@ -99,9 +100,7 @@ const act = async (kind: 'tasdiq' | 'qoshimcha' | 'rad') => {
 
                 <template v-if="open">
                     <div class="flex flex-col gap-2">
-                        <label for="note" class="lbl">{{ trans('verify.note') }}</label>
-                        <textarea id="note" v-model="form.note" rows="3" maxlength="1000" class="inp h-auto py-3" :placeholder="trans('verify.note_ph')" />
-                        <p v-if="form.errors.note" role="alert" class="text-[13px] text-danger">{{ form.errors.note }}</p>
+                        <Input id="note" v-model="form.note" :label="trans('verify.note')" rows="3" maxlength="1000" :placeholder="trans('verify.note_ph')" :error="form.errors.note" />
                         <p v-if="(form.errors as Record<string, string>).seller" role="alert" class="text-[13px] text-danger">{{ (form.errors as Record<string, string>).seller }}</p>
                     </div>
                     <div class="flex flex-col gap-2">

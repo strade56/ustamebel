@@ -5,6 +5,7 @@ import { trans } from 'laravel-vue-i18n';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import Badge from '@/components/ui/Badge.vue';
+import Input from '@/components/ui/Input.vue';
 import { ask } from '@/lib/confirm';
 
 const props = defineProps<{ account: { name: string; phone: string; telegram: boolean; bot: boolean; deletionRequested: boolean }; notices: { id: string; text: string; url: string | null; date: string; unread: boolean }[] }>();
@@ -32,11 +33,7 @@ const requestDeletion = async () => (await ask(trans('account.delete_confirm')))
         </section>
 
         <form class="card flex flex-col gap-4 p-6" @submit.prevent="save">
-            <label class="flex flex-col gap-1.5">
-                <span class="lbl">{{ trans('account.name') }}</span>
-                <input v-model="form.name" class="inp" maxlength="60" required :aria-invalid="!!form.errors.name" />
-                <span v-if="form.errors.name" class="text-[12.5px] text-danger" role="alert">{{ form.errors.name }}</span>
-            </label>
+            <Input v-model="form.name" :label="trans('account.name')" maxlength="60" required :error="form.errors.name" />
             <div class="flex flex-col gap-1.5">
                 <span class="lbl">{{ trans('account.phone') }}</span>
                 <p class="text-[16px] font-semibold">{{ account.phone }}</p>

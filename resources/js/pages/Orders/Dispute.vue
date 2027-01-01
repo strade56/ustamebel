@@ -7,6 +7,7 @@ import PageBar from '@/components/PageBar.vue';
 import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
 import Icon from '@/components/ui/Icon.vue';
+import Input from '@/components/ui/Input.vue';
 import { shrink } from '@/lib/image';
 
 const props = defineProps<{ order: { id: number; number: string; stage: string }; reasons: string[] }>();
@@ -39,11 +40,7 @@ const fileErrors = () => Object.entries(form.errors).filter(([k]) => k.startsWit
                 <p v-if="form.errors.reasons || form.errors['reasons.0']" class="text-[13px] text-danger">{{ form.errors.reasons ?? form.errors['reasons.0'] }}</p>
             </fieldset>
 
-            <div class="flex flex-col gap-2">
-                <label for="d-desc" class="lbl">{{ trans('dispute.description') }}</label>
-                <textarea id="d-desc" v-model="form.description" rows="5" class="inp h-auto py-3" :placeholder="trans('dispute.description_ph')" />
-                <p v-if="form.errors.description" class="text-[13px] text-danger">{{ form.errors.description }}</p>
-            </div>
+            <Input v-model="form.description" :label="trans('dispute.description')" rows="5" :placeholder="trans('dispute.description_ph')" :error="form.errors.description" />
 
             <div class="flex flex-col gap-2">
                 <label for="d-files" class="lbl">{{ trans('dispute.files') }}</label>

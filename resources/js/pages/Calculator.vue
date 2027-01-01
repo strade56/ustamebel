@@ -47,71 +47,88 @@ const err = computed(() => Object.values(form.errors)[0]);
 <template>
     <Head :title="trans('calc.title')" />
 
-    <!-- Mobil: Kalkulyator-mobil -->
-    <div class="relative min-h-dvh pb-[140px] lg:hidden">
-        <PageBar :title="trans('calc.title')" :subtitle="trans('calc.step1')" back="/" />
-        <form class="flex flex-col gap-3.5 px-4 pt-2" @submit.prevent="submit">
-            <div class="card relative box-border flex h-[230px] items-end justify-center bg-sand-100 px-5 pt-[30px] pb-[18px]">
-                <span class="absolute inset-x-0 top-2.5 text-center text-xs font-semibold text-ink-muted">{{ trans('measurement.mm', { n: String(safe.w) }) }}</span>
-                <span class="absolute top-1/2 left-3.5 origin-top-left -rotate-90 text-xs font-semibold text-ink-muted">{{ trans('measurement.mm', { n: String(safe.h) }) }}</span>
-                <WardrobeSketch :w="safe.w" :h="safe.h" :doors="form.doors" :color="facade.hex" :scale="170 / 2400" />
+    <!-- Bitta maket: mobilda Kalkulyator-mobil, lg dan Kalkulyator-desktop -->
+    <div class="hidden lg:block"><AppHeader /></div>
+    <div class="lg:hidden"><PageBar :title="trans('calc.title')" :subtitle="trans('calc.step1')" back="/" /></div>
+    <main class="mx-auto box-border flex max-w-[1280px] flex-col gap-6 px-4 pt-2 pb-[140px] lg:px-8 lg:pt-7 lg:pb-16">
+        <div class="hidden flex-col gap-2 lg:flex">
+            <span class="sec">{{ trans('calc.sec') }}</span>
+            <h1 class="text-[34px]">{{ trans('calc.heading') }}</h1>
+            <p class="muted text-[15px]">{{ trans('calc.lead') }}</p>
+        </div>
+        <form class="flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6 lg:gap-y-5" @submit.prevent="submit">
+            <div class="card flex flex-col gap-4 bg-sand-100 lg:col-start-2 lg:bg-white lg:p-6">
+                <div class="hidden items-center justify-between lg:flex">
+                    <b class="text-[15px]">{{ trans('calc.sketch') }}</b><span class="muted text-[13px]">{{ safe.w }} × {{ safe.h }} × {{ safe.d }}</span>
+                </div>
+                <div class="relative box-border flex h-[230px] items-end justify-center px-5 pt-[30px] pb-[18px] lg:h-[340px] lg:rounded-btn lg:bg-sand-100 lg:p-5">
+                    <span class="absolute inset-x-0 top-2.5 text-center text-xs font-semibold text-ink-muted lg:top-3">{{ mm(safe.w) }}</span>
+                    <span class="absolute top-1/2 left-3.5 origin-top-left -rotate-90 text-xs font-semibold text-ink-muted lg:hidden">{{ mm(safe.h) }}</span>
+                    <!-- 170/2400 : 300/4000 — mobil eskiz desktopnikidan shuncha kichik -->
+                    <WardrobeSketch class="origin-bottom scale-[.944] lg:scale-100" :w="safe.w" :h="safe.h" :doors="form.doors" :color="facade.hex" />
+                </div>
             </div>
-            <div class="card flex flex-col gap-[18px] p-[18px]">
-                <div class="grid grid-cols-3 gap-2.5">
-                    <label class="flex flex-col gap-1.5">
-                        <span class="lbl">{{ trans('calc.width') }}</span>
-                        <input v-model.number="form.w" class="inp px-2.5" inputmode="numeric" @blur="fix" :aria-invalid="!!form.errors.w || undefined" />
-                    </label>
-                    <label class="flex flex-col gap-1.5">
-                        <span class="lbl">{{ trans('calc.height') }}</span>
-                        <input v-model.number="form.h" class="inp px-2.5" inputmode="numeric" @blur="fix" :aria-invalid="!!form.errors.h || undefined" />
-                    </label>
-                    <label class="flex flex-col gap-1.5">
+
+            <div class="card flex min-w-0 flex-col gap-[18px] p-[18px] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:gap-[26px] lg:p-7">
+                <div class="grid grid-cols-3 gap-2.5 lg:grid-cols-1 lg:gap-[26px]">
+                    <div v-for="k in SLIDERS" :key="k" class="flex flex-col gap-1.5 lg:gap-2.5">
+                        <div class="flex flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between">
+                            <label class="lbl" :for="`k${k}`">{{ trans(`calc.${NAMES[k]}`) }}</label>
+                            <span class="flex items-center gap-2 text-[15px] font-bold">
+                                <input :id="`k${k}`" v-model.number="form[k]" class="inp px-2.5 lg:h-11 lg:w-24 lg:text-right" inputmode="numeric" :aria-invalid="!!form.errors[k] || undefined" @blur="fix" />
+                                <span class="hidden lg:inline">{{ mm('').trim() }}</span>
+                            </span>
+                        </div>
+                        <input v-model.number="form[k]" type="range" :min="LIMITS[k][0]" :max="LIMITS[k][1]" step="50" :aria-label="trans(`calc.${NAMES[k]}`)" :aria-valuetext="mm(safe[k])" class="hidden w-full accent-accent lg:block" />
+                        <div class="muted hidden justify-between text-xs lg:flex"><span>{{ LIMITS[k][0] }}</span><span>{{ LIMITS[k][1] }}</span></div>
+                    </div>
+                    <label class="flex flex-col gap-1.5 lg:hidden">
                         <span class="lbl">{{ trans('calc.depth') }}</span>
-                        <input v-model.number="form.d" class="inp px-2.5" inputmode="numeric" @blur="fix" :aria-invalid="!!form.errors.d || undefined" />
+                        <input v-model.number="form.d" class="inp px-2.5" inputmode="numeric" :aria-invalid="!!form.errors.d || undefined" @blur="fix" />
                     </label>
                 </div>
-                <span class="muted -mt-2.5 text-xs">{{ trans('calc.mm_hint') }}</span>
+                <span class="muted -mt-2.5 text-xs lg:hidden">{{ trans('calc.mm_hint') }}</span>
                 <p v-if="fixedNote" class="-mt-2.5 text-xs text-danger" role="status">{{ fixedNote }}</p>
-                <fieldset class="flex flex-col gap-2">
-                    <legend class="lbl mb-2">{{ trans('calc.doors') }}</legend>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button
-                            v-for="n in [2, 3, 4]"
-                            :key="n"
-                            type="button"
-                            class="chip h-11 justify-center"
-                            :class="form.doors === n && 'chip-on'"
-                            :aria-pressed="form.doors === n"
-                            @click="form.doors = n"
-                        >
-                            {{ n }}
+                <fieldset class="hidden lg:block">
+                    <legend class="lbl mb-2.5">{{ trans('calc.depth') }}</legend>
+                    <div class="flex flex-wrap gap-2">
+                        <button v-for="d in [450, 600, 650]" :key="d" type="button" class="chip" :class="form.d === d && 'chip-on'" :aria-pressed="form.d === d" @click="form.d = d">{{ mm(d) }}</button>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend class="lbl mb-2 lg:mb-2.5">{{ trans('calc.doors') }}</legend>
+                    <div class="grid grid-cols-3 gap-2 lg:flex lg:flex-wrap">
+                        <button v-for="n in [2, 3, 4]" :key="n" type="button" class="chip h-11 justify-center lg:h-9" :class="form.doors === n && 'chip-on'" :aria-pressed="form.doors === n" @click="form.doors = n">
+                            <span class="lg:hidden">{{ n }}</span><span class="hidden lg:inline">{{ trans('calc.doors_n', { n: String(n) }) }}</span>
                         </button>
                     </div>
                 </fieldset>
-                <fieldset class="flex flex-col gap-2">
-                    <legend class="lbl mb-2">{{ trans('calc.material') }}</legend>
-                    <button
-                        v-for="m in materials"
-                        :key="m"
-                        type="button"
-                        class="flex cursor-pointer items-center justify-between rounded-btn px-3.5 py-3 text-left font-[inherit] text-ink"
-                        :class="form.material === m ? 'border-2 border-accent bg-accent-50' : 'border border-line-strong bg-white'"
-                        :aria-pressed="form.material === m"
-                        @click="form.material = m"
-                    >
-                        <span>
-                            <b class="font-display text-[15px] font-bold">{{ m }}</b>
-                            <span class="muted block text-[12.5px]">
-                                {{ surchargePct(formula, m) ? trans(`calc.mat_short.${m}`, { pct: String(surchargePct(formula, m)) }) : trans(`calc.mat_short.${m}`) }}
+                <fieldset>
+                    <legend class="lbl mb-2 lg:mb-2.5">{{ trans('calc.material') }}</legend>
+                    <div class="flex flex-col gap-2 lg:grid lg:grid-cols-3 lg:gap-2.5">
+                        <button
+                            v-for="m in materials"
+                            :key="m"
+                            type="button"
+                            class="flex cursor-pointer items-center justify-between rounded-btn px-3.5 py-3 text-left font-[inherit] text-ink lg:items-start lg:py-3.5"
+                            :class="form.material === m ? 'border-2 border-accent bg-accent-50' : 'border border-line-strong bg-white'"
+                            :aria-pressed="form.material === m"
+                            @click="form.material = m"
+                        >
+                            <span class="flex flex-col lg:gap-1">
+                                <b class="font-display text-[15px] font-bold lg:text-base">{{ m }}</b>
+                                <span class="muted text-[12.5px] lg:hidden">
+                                    {{ surchargePct(formula, m) ? trans(`calc.mat_short.${m}`, { pct: String(surchargePct(formula, m)) }) : trans(`calc.mat_short.${m}`) }}
+                                </span>
+                                <span class="muted hidden text-[12.5px] lg:inline">{{ trans(`calc.mat.${m}`) }}</span>
                             </span>
-                        </span>
-                        <Icon v-if="form.material === m" name="check" :stroke="2.5" class="text-accent" />
-                    </button>
+                            <Icon v-if="form.material === m" name="check" :stroke="2.5" class="text-accent lg:hidden" />
+                        </button>
+                    </div>
                 </fieldset>
-                <fieldset class="flex flex-col gap-2">
-                    <legend class="lbl mb-2">{{ trans('calc.facade') }} · {{ trans(`calc.color.${facade.key}`) }}</legend>
-                    <div class="flex gap-2.5">
+                <fieldset>
+                    <legend class="lbl mb-2 lg:mb-2.5">{{ trans('calc.facade') }} · {{ trans(`calc.color.${facade.key}`) }}</legend>
+                    <div class="flex flex-wrap gap-2.5">
                         <button
                             v-for="(c, i) in FACADES"
                             :key="c.key"
@@ -126,112 +143,21 @@ const err = computed(() => Object.values(form.errors)[0]);
                     </div>
                 </fieldset>
             </div>
-            <div class="fixed inset-x-0 bottom-0 flex flex-col gap-2.5 border-t border-line bg-white px-4 pt-3.5 pb-[18px]">
-                <p v-if="err" class="text-[13px] text-danger" role="alert">{{ err }}</p>
-                <div class="flex items-baseline justify-between">
-                    <span class="muted text-[13px]">{{ trans('calc.estimate_short') }}</span>
-                    <b class="font-display text-[22px] font-extrabold" aria-live="polite">{{ price }}</b>
+
+            <div class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2.5 border-t border-line bg-white px-4 pt-3.5 pb-[18px] lg:static lg:col-start-2 lg:gap-3.5 lg:rounded-card lg:border lg:border-accent lg:bg-accent lg:p-6 lg:text-white">
+                <p v-if="err" class="text-[13px] text-danger lg:order-1 lg:rounded-btn lg:bg-white lg:px-3 lg:py-2" role="alert">{{ err }}</p>
+                <div class="flex items-baseline justify-between lg:flex-col lg:gap-3.5">
+                    <span class="muted text-[13px] lg:text-accent-ondark"><span class="lg:hidden">{{ trans('calc.estimate_short') }}</span><span class="hidden lg:inline">{{ trans('calc.estimate') }}</span></span>
+                    <b class="font-display text-[22px] font-extrabold lg:text-[32px] lg:leading-[1.1]" aria-live="polite">{{ price }}</b>
                 </div>
-                <button type="submit" class="btn btn-p w-full" :aria-busy="form.processing || undefined" :disabled="form.processing">{{ trans('calc.continue') }}</button>
+                <p class="hidden text-[13.5px] leading-[1.45] text-accent-ondark lg:block">
+                    {{ trans('calc.summary', { area: area(safe), n: String(form.doors), mat: form.material }) }}
+                </p>
+                <button type="submit" class="btn btn-p w-full lg:order-2 lg:h-[52px] lg:bg-white lg:text-accent lg:hover:bg-white lg:hover:text-accent lg:focus-visible:outline-white" :aria-busy="form.processing || undefined" :disabled="form.processing">
+                    <span class="lg:hidden">{{ trans('calc.continue') }}</span><span class="hidden lg:inline">{{ trans('calc.send_request') }}</span>
+                </button>
+                <span class="hidden items-center gap-2 text-[13px] text-accent-ondark lg:order-3 lg:inline-flex"><Icon name="shield" :size="16" />{{ trans('calc.escrow_note') }}</span>
             </div>
         </form>
-    </div>
-
-    <!-- Desktop: Kalkulyator-desktop -->
-    <div class="hidden lg:block">
-        <AppHeader />
-        <main class="mx-auto box-border flex max-w-[1280px] flex-col gap-6 px-8 pt-7 pb-16">
-            <div class="flex flex-col gap-2">
-                <span class="sec">{{ trans('calc.sec') }}</span>
-                <h1 class="text-[34px]">{{ trans('calc.heading') }}</h1>
-                <p class="muted text-[15px]">{{ trans('calc.lead') }}</p>
-            </div>
-            <form class="flex flex-wrap items-start gap-6" @submit.prevent="submit">
-                <div class="card flex min-w-0 flex-[999_1_520px] flex-col gap-[26px] p-7">
-                    <div v-for="k in SLIDERS" :key="k" class="flex flex-col gap-2.5">
-                        <div class="flex items-center justify-between">
-                            <label class="lbl" :for="`k${k}`">{{ trans(`calc.${NAMES[k]}`) }}</label>
-                            <span class="flex items-center gap-2 text-[15px] font-bold">
-                                <input v-model.number="form[k]" class="inp h-11 w-24 px-2.5 text-right" inputmode="numeric" :aria-label="`${trans(`calc.${NAMES[k]}`)}, ${mm('').trim()}`" :aria-invalid="!!form.errors[k] || undefined" @blur="fix" />
-                                {{ mm('').trim() }}
-                            </span>
-                        </div>
-                        <input :id="`k${k}`" v-model.number="form[k]" type="range" :min="LIMITS[k][0]" :max="LIMITS[k][1]" step="50" :aria-valuetext="mm(safe[k])" class="w-full accent-accent" />
-                        <div class="muted flex justify-between text-xs"><span>{{ LIMITS[k][0] }}</span><span>{{ LIMITS[k][1] }}</span></div>
-                    </div>
-                    <p v-if="fixedNote" class="-mt-2.5 text-xs text-danger" role="status">{{ fixedNote }}</p>
-                    <fieldset class="flex flex-col gap-2.5">
-                        <legend class="lbl mb-2.5">{{ trans('calc.depth') }}</legend>
-                        <div class="flex flex-wrap gap-2">
-                            <button v-for="d in [450, 600, 650]" :key="d" type="button" class="chip" :class="form.d === d && 'chip-on'" :aria-pressed="form.d === d" @click="form.d = d">{{ trans('measurement.mm', { n: String(d) }) }}</button>
-                        </div>
-                    </fieldset>
-                    <fieldset class="flex flex-col gap-2.5">
-                        <legend class="lbl mb-2.5">{{ trans('calc.doors') }}</legend>
-                        <div class="flex flex-wrap gap-2">
-                            <button v-for="n in [2, 3, 4]" :key="n" type="button" class="chip" :class="form.doors === n && 'chip-on'" :aria-pressed="form.doors === n" @click="form.doors = n">
-                                {{ trans('calc.doors_n', { n: String(n) }) }}
-                            </button>
-                        </div>
-                    </fieldset>
-                    <fieldset class="flex flex-col gap-2.5">
-                        <legend class="lbl mb-2.5">{{ trans('calc.material') }}</legend>
-                        <div class="grid grid-cols-3 gap-2.5">
-                            <button
-                                v-for="m in materials"
-                                :key="m"
-                                type="button"
-                                class="flex cursor-pointer flex-col items-start gap-1 rounded-btn p-3.5 text-left font-[inherit] text-ink"
-                                :class="form.material === m ? 'border-2 border-accent bg-accent-50' : 'border border-line-strong bg-white'"
-                                :aria-pressed="form.material === m"
-                                @click="form.material = m"
-                            >
-                                <b class="font-display text-base font-bold">{{ m }}</b>
-                                <span class="muted text-[12.5px]">{{ trans(`calc.mat.${m}`) }}</span>
-                            </button>
-                        </div>
-                    </fieldset>
-                    <fieldset class="flex flex-col gap-2.5">
-                        <legend class="lbl mb-2.5">{{ trans('calc.facade') }} · {{ trans(`calc.color.${facade.key}`) }}</legend>
-                        <div class="flex flex-wrap gap-2.5">
-                            <button
-                                v-for="(c, i) in FACADES"
-                                :key="c.key"
-                                type="button"
-                                class="size-11 cursor-pointer rounded-full"
-                                :class="form.color === i ? 'border-3 border-accent shadow-[inset_0_0_0_3px_white]' : 'border border-line-strong'"
-                                :style="{ background: c.hex }"
-                                :aria-label="trans(`calc.color.${c.key}`)"
-                                :aria-pressed="form.color === i"
-                                @click="form.color = i"
-                            />
-                        </div>
-                    </fieldset>
-                </div>
-                <aside class="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
-                    <div class="card flex flex-col gap-4 p-6">
-                        <div class="flex items-center justify-between">
-                            <b class="text-[15px]">{{ trans('calc.sketch') }}</b><span class="muted text-[13px]">{{ safe.w }} × {{ safe.h }} × {{ safe.d }}</span>
-                        </div>
-                        <div class="relative box-border flex h-[340px] items-end justify-center rounded-btn bg-sand-100 p-5">
-                            <div class="absolute inset-x-0 top-3 text-center text-xs font-semibold text-ink-muted">{{ mm(safe.w) }}</div>
-                            <WardrobeSketch :w="safe.w" :h="safe.h" :doors="form.doors" :color="facade.hex" />
-                        </div>
-                    </div>
-                    <div class="on-dark card flex flex-col gap-3.5 border-accent bg-accent p-6 text-white">
-                        <span class="text-[13px] text-accent-ondark">{{ trans('calc.estimate') }}</span>
-                        <p class="font-display text-[32px] leading-[1.1] font-extrabold" aria-live="polite">{{ price }}</p>
-                        <p class="text-[13.5px] leading-[1.45] text-accent-ondark">
-                            {{ trans('calc.summary', { area: area(safe), n: String(form.doors), mat: form.material }) }}
-                        </p>
-                        <p v-if="err" class="rounded-btn bg-white px-3 py-2 text-[13px] text-danger" role="alert">{{ err }}</p>
-                        <button type="submit" class="btn h-[52px] bg-white text-accent" :aria-busy="form.processing || undefined" :disabled="form.processing">
-                            {{ trans('calc.send_request') }}
-                        </button>
-                        <span class="inline-flex items-center gap-2 text-[13px] text-accent-ondark"><Icon name="shield" :size="16" />{{ trans('calc.escrow_note') }}</span>
-                    </div>
-                </aside>
-            </form>
-        </main>
-    </div>
+    </main>
 </template>

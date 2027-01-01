@@ -10,6 +10,7 @@ import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
+import Input from '@/components/ui/Input.vue';
 import { ask } from '@/lib/confirm';
 import { decimal, group, money, parseSom, type Locale } from '@/lib/format';
 import { shrink } from '@/lib/image';
@@ -89,7 +90,7 @@ const pickPhotos = async (e: Event) => {
     form.photos = [...form.photos, ...files].slice(0, 12);
 };
 const pickAct = (e: Event) => (form.act = (e.target as HTMLInputElement).files?.[0] ?? null);
-const errors = computed(() => Object.entries(form.errors).map(([, v]) => v));
+const errors = computed(() => Object.entries(form.errors).filter(([k]) => k !== 'note').map(([, v]) => v));
 const submit = () => selectedId.value && form.post(`/usta/buyurtmalar/${selectedId.value}/yopish`, { forceFormData: true, preserveScroll: true, onSuccess: () => form.reset() });
 const selectedId = computed(() => props.selected?.id);
 // Summa bo‘shliqlar bilan ko‘rinadi va yuborishdan oldin tasdiqlanadi (NEW-017)
@@ -98,12 +99,12 @@ const priceText = (f: { price: number | null }) =>
 const confirmPrice = async (price: number | null) => !price || (await ask(trans('seller.orders.confirm_price', { sum: money(price * 100, locale.value) })));
 const revision = useForm<{ price: number | null }>({ price: null });
 const revisionText = priceText(revision);
-const revisionError = computed(() => Object.values(revision.errors)[0]);
+const revisionError = computed(() => (revision.errors as Record<string, string>).order);
 const revise = async () => (await confirmPrice(revision.price)) && revision.post(`/usta/buyurtmalar/${selectedId.value}/narx`, { preserveScroll: true, onSuccess: () => revision.reset() });
 // O‘lchovdan keyingi smeta: kelishilgan narx oldindan yozilgan, usta o‘zgartirishi mumkin
 const estimate = useForm<{ price: number | null; note: string }>({ price: null, note: '' });
 watch(selectedId, () => ((estimate.price = props.selected ? Math.floor(props.selected.total / 100) : null), (estimate.note = '')), { immediate: true });
-const estimateError = computed(() => Object.values(estimate.errors)[0]);
+const estimateError = computed(() => (estimate.errors as Record<string, string>).order);
 const estimateText = priceText(estimate);
 const sendEstimate = async () => (await confirmPrice(estimate.price)) && estimate.post(`/usta/buyurtmalar/${selectedId.value}/smeta`, { preserveScroll: true });
 const ican = () => router.post(`/usta/buyurtmalar/${selectedId.value}/ican`, {}, { preserveScroll: true });
@@ -224,15 +225,8 @@ const kb = (n: number) => trans('unit.kb', { n: String(Math.max(1, Math.round(n 
 
                 <form v-if="selected.estimateDraft" class="flex flex-col gap-3 border-t border-line-soft pt-4" @submit.prevent="sendEstimate">
                     <b class="text-[15px]">{{ trans('seller.orders.estimate_title') }}</b>
-                    <label class="flex flex-col gap-1.5">
-                        <span class="lbl">{{ trans('seller.orders.estimate_price') }}</span>
-                        <input v-model="estimateText" inputmode="numeric" autocomplete="off" class="inp" required @blur="($event.target as HTMLInputElement).value = estimateText" />
-                        <span class="muted text-xs">{{ trans('seller.orders.estimate_price_hint') }}</span>
-                    </label>
-                    <label class="flex flex-col gap-1.5">
-                        <span class="lbl">{{ trans('seller.orders.estimate_note') }}</span>
-                        <textarea v-model="estimate.note" rows="3" maxlength="1000" class="inp h-[88px] resize-none py-2.5 text-sm" :placeholder="trans('seller.orders.estimate_note_ph')" />
-                    </label>
+                    <Input v-model="estimateText" :label="trans('seller.orders.estimate_price')" inputmode="numeric" autocomplete="off" required :hint="trans('seller.orders.estimate_price_hint')" :error="estimate.errors.price" @blur="($event.target as HTMLInputElement).value = estimateText" />
+                    <Input v-model="estimate.note" :label="trans('seller.orders.estimate_note')" rows="3" maxlength="1000" class="resize-none text-sm" :placeholder="trans('seller.orders.estimate_note_ph')" :error="estimate.errors.note" />
                     <span v-if="estimateError" class="text-[13px] text-danger" role="alert">{{ estimateError }}</span>
                     <Button type="submit" block :loading="estimate.processing">{{ trans('seller.orders.estimate_btn') }}</Button>
                 </form>
@@ -241,11 +235,7 @@ const kb = (n: number) => trans('unit.kb', { n: String(Math.max(1, Math.round(n 
                     <b class="text-[15px]">{{ trans('seller.orders.revision_title') }}</b>
                     <p v-if="selected.proposed" class="text-[13px] text-warning" role="status">{{ trans('seller.orders.revision_pending', { sum: money(selected.proposed, locale) }) }}</p>
                     <p v-else-if="selected.revisionDeclined" class="text-[13px] text-danger" role="status">{{ trans('seller.orders.revision_declined') }}</p>
-                    <label class="flex flex-col gap-1.5">
-                        <span class="lbl">{{ trans('seller.orders.revision_price') }}</span>
-                        <input v-model="revisionText" inputmode="numeric" autocomplete="off" class="inp" required @blur="($event.target as HTMLInputElement).value = revisionText" />
-                    </label>
-                    <span class="muted text-xs">{{ trans('seller.orders.revision_hint') }}</span>
+                    <Input v-model="revisionText" :label="trans('seller.orders.revision_price')" inputmode="numeric" autocomplete="off" required :hint="trans('seller.orders.revision_hint')" :error="revision.errors.price" @blur="($event.target as HTMLInputElement).value = revisionText" />
                     <span v-if="revisionError" class="text-[13px] text-danger" role="alert">{{ revisionError }}</span>
                     <Button type="submit" variant="secondary" block :loading="revision.processing">{{ trans('seller.orders.revision_btn') }}</Button>
                 </form>
@@ -286,10 +276,7 @@ const kb = (n: number) => trans('unit.kb', { n: String(Math.max(1, Math.round(n 
                         <input type="file" accept="application/pdf" class="sr-only" @change="pickAct" />
                     </label>
 
-                    <label class="flex flex-col gap-1.5">
-                        <span class="lbl">{{ trans('seller.orders.note') }}</span>
-                        <textarea v-model="form.note" rows="3" maxlength="1000" class="inp h-[72px] resize-none py-2.5 text-sm" />
-                    </label>
+                    <Input v-model="form.note" :label="trans('seller.orders.note')" rows="3" maxlength="1000" class="resize-none text-sm" :error="form.errors.note" />
 
                     <p v-for="msg in errors" :key="msg" class="text-[13px] text-danger" role="alert">{{ msg }}</p>
                     <Button type="submit" block :loading="form.processing">{{ trans('seller.orders.submit') }}</Button>

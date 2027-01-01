@@ -6,6 +6,7 @@ import { reactive } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import AdminList from '@/components/AdminList.vue';
 import Badge from '@/components/ui/Badge.vue';
+import Input from '@/components/ui/Input.vue';
 import { ask } from '@/lib/confirm';
 
 defineProps<{
@@ -41,11 +42,7 @@ const anonymize = async (id: number) =>
                 <p class="break-words whitespace-pre-line">{{ r.body }}</p>
                 <p v-if="r.reply" class="rounded-[10px] bg-sand p-3 text-[14px] break-words whitespace-pre-line">{{ r.reply }}</p>
                 <form v-if="r.open" class="flex flex-col gap-2" @submit.prevent="send(r.id)">
-                    <label class="flex flex-col gap-1.5">
-                        <span class="lbl">{{ trans(r.user ? 'admin.support.reply' : 'admin.support.reply_guest') }}</span>
-                        <textarea v-model="replies[r.id]" rows="3" maxlength="2000" required class="inp h-auto py-3" />
-                    </label>
-                    <p v-if="errors[r.id]" class="text-[13px] text-danger" role="alert">{{ errors[r.id] }}</p>
+                    <Input v-model="replies[r.id]" :label="trans(r.user ? 'admin.support.reply' : 'admin.support.reply_guest')" rows="3" maxlength="2000" required :error="errors[r.id]" />
                     <div class="flex flex-wrap gap-2">
                         <button type="submit" class="btn btn-p h-11">{{ trans(r.user ? 'admin.support.send' : 'admin.support.close') }}</button>
                         <button v-if="canAnonymize && r.topic === 'deletion' && r.user" type="button" class="btn btn-d h-11" @click="anonymize(r.id)">{{ trans('admin.support.anonymize') }}</button>

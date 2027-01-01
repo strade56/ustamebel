@@ -9,6 +9,7 @@ import WallScheme from '@/components/measurer/WallScheme.vue';
 import PageBar from '@/components/PageBar.vue';
 import Button from '@/components/ui/Button.vue';
 import Icon from '@/components/ui/Icon.vue';
+import Input from '@/components/ui/Input.vue';
 import { shrink } from '@/lib/image';
 import { httpSender, idbStore, newId, type QueueItem } from '@/lib/offline-queue';
 
@@ -182,10 +183,7 @@ async function submit() {
                 <Icon name="alert" :size="18" />{{ trans('measurer.skew_warn', { n: f.skew }) }}
             </p>
 
-            <label class="flex flex-col gap-1.5">
-                <span class="lbl">{{ trans('measurer.note') }}</span>
-                <textarea v-model="f.note" rows="2" maxlength="1000" class="inp h-auto py-2.5 text-sm" />
-            </label>
+            <Input v-model="f.note" :label="trans('measurer.note')" rows="2" maxlength="1000" class="text-sm" />
 
             <section class="card flex flex-col gap-3 p-[14px]">
                 <div class="flex items-center justify-between">
@@ -203,10 +201,7 @@ async function submit() {
 
             <section class="card flex flex-col gap-3 p-[14px]">
                 <SignaturePad ref="pad" @change="onInk" />
-                <label class="flex flex-col gap-1.5">
-                    <span class="lbl">{{ trans('measurer.signer') }}</span>
-                    <input v-model="f.signer" class="inp" maxlength="120" required />
-                </label>
+                <Input v-model="f.signer" :label="trans('measurer.signer')" maxlength="120" required />
                 <label class="flex items-start gap-2.5 text-sm leading-snug">
                     <input v-model="f.consent" type="checkbox" class="mt-0.5 size-5 accent-accent" />{{ trans('measurer.consent') }}
                 </label>

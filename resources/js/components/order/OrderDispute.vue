@@ -6,6 +6,7 @@ import { computed, ref } from 'vue';
 import Button from '@/components/ui/Button.vue';
 import Icon from '@/components/ui/Icon.vue';
 import StageTimeline, { type TimelineStage } from '@/components/ui/StageTimeline.vue';
+import Input from '@/components/ui/Input.vue';
 import { money, type Locale } from '@/lib/format';
 import { shrink } from '@/lib/image';
 import { doneCount } from '@/lib/order';
@@ -110,9 +111,7 @@ const eventText = (e: OrderDispute['events'][number]) => {
     </section>
 
     <form v-if="adding" class="card flex flex-col gap-3 p-[18px]" @submit.prevent="submit">
-        <label class="lbl" for="ev-body">{{ trans(appealing ? 'dispute.appeal_note' : 'dispute.add_note') }}</label>
-        <textarea id="ev-body" v-model="form.body" rows="3" class="inp h-auto py-3" />
-        <p v-if="form.errors.body" class="text-[13px] text-danger">{{ form.errors.body }}</p>
+        <Input id="ev-body" v-model="form.body" :label="trans(appealing ? 'dispute.appeal_note' : 'dispute.add_note')" rows="3" :error="form.errors.body" />
         <div class="flex flex-col gap-2">
             <input type="file" multiple accept="image/*,video/mp4,video/quicktime" class="text-sm" :aria-label="trans('dispute.files')" @change="pickFiles" />
             <p v-if="appealing" class="muted text-[13px]">{{ trans('dispute.appeal_hint') }}</p>

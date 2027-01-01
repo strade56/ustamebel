@@ -10,6 +10,7 @@ import Button from '@/components/ui/Button.vue';
 import Chip from '@/components/ui/Chip.vue';
 import Icon, { type IconName } from '@/components/ui/Icon.vue';
 import LangSwitch from '@/components/ui/LangSwitch.vue';
+import Input from '@/components/ui/Input.vue';
 import { ask } from '@/lib/confirm';
 import { shrink } from '@/lib/image';
 
@@ -158,11 +159,14 @@ async function removePhoto(id: number) {
 
             <!-- Tahrirlash formasi -->
             <form v-if="editing" class="card grid gap-3.5 px-6 py-[22px] max-lg:px-4 sm:grid-cols-2" novalidate @submit.prevent="saveInfo">
-                <label v-for="f in (['brand_name', 'workshop_address', 'experience_since', 'warranty_months', 'monthly_capacity'] as const)" :key="f" class="flex flex-col gap-1.5">
-                    <span class="lbl">{{ trans(`validation.attributes.${f}`) }}</span>
-                    <input v-model="info[f]" class="inp" :inputmode="f === 'experience_since' || f === 'warranty_months' ? 'numeric' : undefined" :aria-invalid="!!info.errors[f]" />
-                    <span v-if="info.errors[f]" class="text-[12.5px] text-danger">{{ info.errors[f] }}</span>
-                </label>
+                <Input
+                    v-for="f in (['brand_name', 'workshop_address', 'experience_since', 'warranty_months', 'monthly_capacity'] as const)"
+                    :key="f"
+                    v-model="info[f]"
+                    :label="trans(`validation.attributes.${f}`)"
+                    :inputmode="f === 'experience_since' || f === 'warranty_months' ? 'numeric' : undefined"
+                    :error="info.errors[f]"
+                />
                 <div class="flex items-end gap-2">
                     <Button type="submit" :loading="info.processing">{{ trans('action.save') }}</Button>
                     <Button variant="ghost" @click="editing = false">{{ trans('action.cancel') }}</Button>
@@ -307,12 +311,8 @@ async function removePhoto(id: number) {
                 <p class="muted text-[13px]">{{ trans('typeprice.hint') }}</p>
                 <form class="flex flex-col gap-3" @submit.prevent="saveTp">
                     <div class="grid gap-3 sm:grid-cols-2">
-                        <label v-for="t in typePrices" :key="t.id" class="flex flex-col gap-1.5">
-                            <span class="lbl">{{ t.name }}</span>
-                            <input v-model="tp.prices[t.id]" type="number" min="10000" max="1000000000" step="1000" class="inp" :placeholder="trans('typeprice.placeholder')" />
-                        </label>
+                        <Input v-for="t in typePrices" :key="t.id" v-model="tp.prices[t.id]" :label="t.name" type="number" min="10000" max="1000000000" step="1000" :placeholder="trans('typeprice.placeholder')" :error="(tp.errors as Record<string, string>)[`prices.${t.id}`]" />
                     </div>
-                    <p v-for="e in Object.values(tp.errors)" :key="e" class="text-[12.5px] text-danger" role="alert">{{ e }}</p>
                     <button type="submit" class="btn btn-p h-11 self-start" :disabled="tp.processing">{{ trans('action.save') }}</button>
                 </form>
             </section>
@@ -321,12 +321,11 @@ async function removePhoto(id: number) {
             <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">
                 <h2 class="text-[19px]">{{ trans('master.contacts') }}</h2>
                 <p class="muted text-[13px]">{{ trans('contacts.hint') }}</p>
-                <form class="flex flex-wrap items-end gap-3" @submit.prevent="saveSoc">
-                    <label class="flex flex-col gap-1.5"><span class="lbl">Telegram</span><input v-model="soc.telegram_username" class="inp" maxlength="33" placeholder="@username" /></label>
-                    <label class="flex flex-col gap-1.5"><span class="lbl">Instagram</span><input v-model="soc.instagram_username" class="inp" maxlength="31" placeholder="@username" /></label>
-                    <button type="submit" class="btn btn-p h-11" :disabled="soc.processing">{{ trans('action.save') }}</button>
+                <form class="flex flex-wrap items-start gap-3" @submit.prevent="saveSoc">
+                    <Input v-model="soc.telegram_username" label="Telegram" maxlength="33" placeholder="@username" :error="soc.errors.telegram_username" />
+                    <Input v-model="soc.instagram_username" label="Instagram" maxlength="31" placeholder="@username" :error="soc.errors.instagram_username" />
+                    <button type="submit" class="btn btn-p h-11 sm:mt-[29px]" :disabled="soc.processing">{{ trans('action.save') }}</button>
                 </form>
-                <p v-for="e in Object.values(soc.errors)" :key="e" class="text-[12.5px] text-danger" role="alert">{{ e }}</p>
             </section>
 
             <!-- Kafolat shartlari -->
@@ -334,8 +333,8 @@ async function removePhoto(id: number) {
                 <h2 class="text-[19px]">{{ trans('master.warranty_terms') }}</h2>
                 <p class="muted text-[13px]">{{ trans('warranty.hint') }}</p>
                 <form class="flex flex-col gap-3" @submit.prevent="saveWt">
-                    <textarea v-model="wt.warranty_terms" rows="4" maxlength="1000" class="inp h-auto py-3" :placeholder="trans('warranty.placeholder')" :aria-label="trans('master.warranty_terms')" />
-                    <p v-if="wt.errors.warranty_terms" class="text-[12.5px] text-danger" role="alert">{{ wt.errors.warranty_terms }}</p>
+                    <textarea v-model="wt.warranty_terms" rows="4" maxlength="1000" class="inp h-auto py-3" :placeholder="trans('warranty.placeholder')" :aria-label="trans('master.warranty_terms')" :aria-invalid="!!wt.errors.warranty_terms || undefined" :aria-describedby="wt.errors.warranty_terms ? 'wt-e' : undefined" />
+                    <p v-if="wt.errors.warranty_terms" id="wt-e" class="text-[12.5px] text-danger" role="alert">{{ wt.errors.warranty_terms }}</p>
                     <button type="submit" class="btn btn-p h-11 self-start" :disabled="wt.processing">{{ trans('action.save') }}</button>
                 </form>
             </section>
@@ -344,12 +343,11 @@ async function removePhoto(id: number) {
             <section class="card flex flex-col gap-4 px-6 py-[22px] max-lg:px-4">
                 <h2 class="text-[19px]">{{ trans('master.lead') }}</h2>
                 <p class="muted text-[13px]">{{ trans('lead.hint') }}</p>
-                <form class="flex flex-wrap items-end gap-3" @submit.prevent="saveLead">
-                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('lead.from') }}</span><input v-model="lead.lead_days_min" type="number" min="1" max="365" class="inp w-28" /></label>
-                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('lead.to') }}</span><input v-model="lead.lead_days_max" type="number" min="1" max="365" class="inp w-28" /></label>
-                    <button type="submit" class="btn btn-p h-11" :disabled="lead.processing">{{ trans('action.save') }}</button>
+                <form class="flex flex-wrap items-start gap-3" @submit.prevent="saveLead">
+                    <Input v-model="lead.lead_days_min" type="number" min="1" max="365" :label="trans('lead.from')" class="w-28" :error="lead.errors.lead_days_min" />
+                    <Input v-model="lead.lead_days_max" type="number" min="1" max="365" :label="trans('lead.to')" class="w-28" :error="lead.errors.lead_days_max" />
+                    <button type="submit" class="btn btn-p h-11 sm:mt-[29px]" :disabled="lead.processing">{{ trans('action.save') }}</button>
                 </form>
-                <p v-for="e in Object.values(lead.errors)" :key="e" class="text-[12.5px] text-danger" role="alert">{{ e }}</p>
             </section>
 
             <!-- Ish soatlari -->
@@ -360,12 +358,12 @@ async function removePhoto(id: number) {
                     <div class="flex flex-wrap gap-2" role="group" :aria-label="trans('master.hours')">
                         <Chip v-for="d in 7" :key="d" :active="hrs.work_days.includes(d)" @click="hrs.work_days = hrs.work_days.includes(d) ? hrs.work_days.filter((x) => x !== d) : [...hrs.work_days, d]">{{ trans(`day.${d}`) }}</Chip>
                     </div>
-                    <div class="flex flex-wrap items-end gap-3">
-                        <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('hours.from') }}</span><input v-model="hrs.work_from" type="time" class="inp" /></label>
-                        <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('hours.to') }}</span><input v-model="hrs.work_to" type="time" class="inp" /></label>
-                        <button type="submit" class="btn btn-p h-11" :disabled="hrs.processing">{{ trans('action.save') }}</button>
+                    <div class="flex flex-wrap items-start gap-3">
+                        <Input v-model="hrs.work_from" type="time" :label="trans('hours.from')" :error="hrs.errors.work_from" />
+                        <Input v-model="hrs.work_to" type="time" :label="trans('hours.to')" :error="hrs.errors.work_to" />
+                        <button type="submit" class="btn btn-p h-11 sm:mt-[29px]" :disabled="hrs.processing">{{ trans('action.save') }}</button>
                     </div>
-                    <p v-for="e in Object.values(hrs.errors)" :key="e" class="text-[12.5px] text-danger" role="alert">{{ e }}</p>
+                    <p v-for="e in Object.entries(hrs.errors).filter(([k]) => k.startsWith('work_days')).map(([, v]) => v)" :key="e" class="text-[12.5px] text-danger" role="alert">{{ e }}</p>
                 </form>
             </section>
 
@@ -400,11 +398,11 @@ async function removePhoto(id: number) {
                     </li>
                 </ul>
                 <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="sendCert">
-                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('certificate.name') }}</span><input v-model="cert.title" class="inp" maxlength="80" required /></label>
-                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('certificate.issuer') }}</span><input v-model="cert.issuer" class="inp" maxlength="80" /></label>
-                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('certificate.year') }}</span><input v-model="cert.year" type="number" min="1980" :max="new Date().getFullYear()" class="inp" /></label>
-                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('certificate.file') }}</span><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="inp py-2" required @input="cert.file = ($event.target as HTMLInputElement).files?.[0] ?? null" /></label>
-                    <p v-for="e in Object.values(cert.errors)" :key="e" class="text-[12.5px] text-danger sm:col-span-2" role="alert">{{ e }}</p>
+                    <Input v-model="cert.title" :label="trans('certificate.name')" maxlength="80" required :error="cert.errors.title" />
+                    <Input v-model="cert.issuer" :label="trans('certificate.issuer')" maxlength="80" :error="cert.errors.issuer" />
+                    <Input v-model="cert.year" type="number" min="1980" :max="new Date().getFullYear()" :label="trans('certificate.year')" :error="cert.errors.year" />
+                    <label class="flex flex-col gap-1.5"><span class="lbl">{{ trans('certificate.file') }}</span><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="inp py-2" required :aria-invalid="!!cert.errors.file || undefined" :aria-describedby="cert.errors.file ? 'cert-file-e' : undefined" @input="cert.file = ($event.target as HTMLInputElement).files?.[0] ?? null" /></label>
+                    <p v-if="cert.errors.file" id="cert-file-e" class="text-[13px] text-danger sm:col-span-2" role="alert">{{ cert.errors.file }}</p>
                     <button type="submit" class="btn btn-p h-11 sm:col-span-2 sm:justify-self-start" :disabled="cert.processing">{{ trans('certificate.submit') }}</button>
                 </form>
             </section>

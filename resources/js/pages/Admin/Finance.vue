@@ -5,6 +5,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import Chip from '@/components/ui/Chip.vue';
+import Input from '@/components/ui/Input.vue';
 import { decimal, group, money, type Locale } from '@/lib/format';
 
 type Source = 'commission' | 'subscriptions' | 'leads';
@@ -218,10 +219,10 @@ const kpiText = (key: keyof Kpi, v: number | null) => (v === null ? '—' : key 
                 <h2 class="text-lg">{{ trans('admin.fin.journal.title') }}</h2>
                 <p class="muted text-[13px]">{{ trans('admin.fin.journal.sub') }}</p>
             </div>
-            <form action="/admin/moliya/jurnal.xlsx" method="get" class="flex flex-wrap items-end gap-3">
-                <label class="flex flex-col gap-2"><span class="lbl">{{ trans('admin.fin.journal.from') }}</span><input v-model="from" type="date" name="dan" required :max="to" class="inp" /></label>
-                <label class="flex flex-col gap-2"><span class="lbl">{{ trans('admin.fin.journal.to') }}</span><input v-model="to" type="date" name="gacha" required :min="from" class="inp" /></label>
-                <button type="submit" class="btn btn-s">{{ trans('admin.fin.journal.download') }}</button>
+            <form action="/admin/moliya/jurnal.xlsx" method="get" class="flex flex-wrap items-start gap-3">
+                <Input v-model="from" type="date" name="dan" required :max="to" :label="trans('admin.fin.journal.from')" :error="$page.props.errors.dan" />
+                <Input v-model="to" type="date" name="gacha" required :min="from" :label="trans('admin.fin.journal.to')" :error="$page.props.errors.gacha" />
+                <button type="submit" class="btn btn-s sm:mt-[25px]">{{ trans('admin.fin.journal.download') }}</button>
             </form>
         </section>
     </AdminLayout>

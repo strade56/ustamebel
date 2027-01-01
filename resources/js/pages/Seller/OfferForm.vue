@@ -6,6 +6,7 @@ import SellerLayout from '@/components/SellerLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Icon from '@/components/ui/Icon.vue';
+import Input from '@/components/ui/Input.vue';
 import { group, km, money, moneyRange, type Locale, parseSom } from '@/lib/format';
 import { leftText, minutesLeft } from '@/lib/countdown';
 import { useDraft } from '@/lib/draft';
@@ -48,6 +49,11 @@ const position = computed(() => {
     const t = form.price * 100;
     return t < props.others.min ? 'below' : t > props.others.max ? 'above' : 'middle';
 });
+const priceHint = computed(() =>
+    props.others
+        ? [trans('offer.form.others', { min: group(props.others.min), max: group(props.others.max) }), position.value && trans(`offer.form.position.${position.value}`)].filter(Boolean).join(' · ')
+        : trans('offer.form.first'),
+);
 
 const setDays = (n: number) => (form.duration_days = Math.min(120, Math.max(1, Math.round(n) || 1)));
 const until = computed(() => {
@@ -101,22 +107,16 @@ const submit = () => form.post(`/usta/sorovlar/${props.request.id}/taklif`, { pr
 
                 <p v-if="offerError" role="alert" class="rounded-btn bg-danger-bg px-3.5 py-3 text-[13.5px] text-danger">{{ offerError }}</p>
 
-                <label class="flex flex-col gap-1.5">
-                    <span class="lbl">{{ trans('offer.form.price') }}</span>
-                    <input
-                        v-model="priceText"
-                        class="inp h-14 border-2 border-accent font-display text-[22px] font-extrabold"
-                        inputmode="numeric"
-                        autocomplete="off"
-                        :aria-invalid="!!form.errors.price"
-                        @blur="($event.target as HTMLInputElement).value = priceText"
-                    />
-                    <span v-if="form.errors.price" class="text-[12.5px] text-danger">{{ form.errors.price }}</span>
-                    <span v-else-if="others" class="muted text-[12.5px]">
-                        {{ trans('offer.form.others', { min: group(others.min), max: group(others.max) }) }}<template v-if="position"> · {{ trans(`offer.form.position.${position}`) }}</template>
-                    </span>
-                    <span v-else class="muted text-[12.5px]">{{ trans('offer.form.first') }}</span>
-                </label>
+                <Input
+                    v-model="priceText"
+                    :label="trans('offer.form.price')"
+                    class="h-14 border-2 border-accent font-display text-[22px] font-extrabold"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    :hint="priceHint"
+                    :error="form.errors.price"
+                    @blur="($event.target as HTMLInputElement).value = priceText"
+                />
 
                 <div class="flex flex-col gap-1.5">
                     <span id="days-lbl" class="lbl">{{ trans('offer.form.duration') }}</span>
@@ -127,25 +127,19 @@ const submit = () => form.post(`/usta/sorovlar/${props.request.id}/taklif`, { pr
                             class="inp flex-1 text-center font-display text-lg font-bold"
                             inputmode="numeric"
                             aria-labelledby="days-lbl"
+                            aria-describedby="days-d"
+                            :aria-invalid="!!form.errors.duration_days || undefined"
                             @change="setDays(Number(($event.target as HTMLInputElement).value))"
                         />
                         <button type="button" class="ib" :aria-label="trans('offer.form.more')" @click="setDays(form.duration_days + 1)"><Icon name="plus" /></button>
                     </div>
-                    <span v-if="form.errors.duration_days" class="text-[12.5px] text-danger">{{ form.errors.duration_days }}</span>
-                    <span v-else class="muted text-[12.5px]">{{ trans('offer.form.until', { date: until }) }}</span>
+                    <span v-if="form.errors.duration_days" id="days-d" class="text-[13px] text-danger" role="alert">{{ form.errors.duration_days }}</span>
+                    <span v-else id="days-d" class="muted text-[13px]">{{ trans('offer.form.until', { date: until }) }}</span>
                 </div>
 
-                <label v-for="f in ['material', 'hardware'] as const" :key="f" class="flex flex-col gap-1.5">
-                    <span class="lbl">{{ trans(`offers.${f}`) }}</span>
-                    <input v-model="form[f]" class="inp" maxlength="80" :placeholder="trans(`offer.form.${f}_ph`)" :aria-invalid="!!form.errors[f] || undefined" />
-                    <span v-if="form.errors[f]" class="text-[12.5px] text-danger">{{ form.errors[f] }}</span>
-                </label>
+                <Input v-for="f in ['material', 'hardware'] as const" :key="f" v-model="form[f]" :label="trans(`offers.${f}`)" maxlength="80" :placeholder="trans(`offer.form.${f}_ph`)" :error="form.errors[f]" />
 
-                <label class="flex flex-col gap-1.5">
-                    <span class="lbl">{{ trans('offer.form.comment') }}</span>
-                    <textarea v-model="form.comment" class="inp h-24 resize-none p-3 text-[14.5px] leading-[1.45]" maxlength="1000" />
-                    <span v-if="form.errors.comment" class="text-[12.5px] text-danger">{{ form.errors.comment }}</span>
-                </label>
+                <Input v-model="form.comment" :label="trans('offer.form.comment')" rows="3" class="resize-none text-[14.5px] leading-[1.45]" maxlength="1000" :error="form.errors.comment" />
 
                 <div v-if="portfolio.length" class="flex flex-col gap-2">
                     <div class="flex justify-between">

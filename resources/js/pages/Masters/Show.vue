@@ -11,6 +11,8 @@ import { askText } from '@/lib/confirm';
 import { money, moneyRange, type Locale } from '@/lib/format';
 import Icon from '@/components/ui/Icon.vue';
 import MasterCard, { type MasterSummary } from '@/components/ui/MasterCard.vue';
+import Input from '@/components/ui/Input.vue';
+import Select from '@/components/ui/Select.vue';
 
 const props = defineProps<{
     reviewOrderId: number | null;
@@ -363,11 +365,7 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
             <p v-if="!questions.length" class="muted">{{ trans('question.empty') }}</p>
             <p v-if="asked" class="text-[14px] text-success" role="status">{{ trans('question.sent') }}</p>
             <form v-else-if="$page.props.auth?.user" class="flex flex-col gap-2 lg:max-w-[560px]" @submit.prevent="sendQuestion">
-                <label class="flex flex-col gap-1.5">
-                    <span class="lbl">{{ trans('question.label') }}</span>
-                    <textarea v-model="ask.body" rows="2" maxlength="500" required class="inp h-auto py-3" />
-                </label>
-                <p v-if="ask.errors.body" class="text-[13px] text-danger" role="alert">{{ ask.errors.body }}</p>
+                <Input v-model="ask.body" :label="trans('question.label')" rows="2" maxlength="500" required :error="ask.errors.body" />
                 <button type="submit" class="btn btn-s h-11 self-start" :disabled="ask.processing">{{ trans('question.submit') }}</button>
             </form>
             <Link v-else :href="loginUrl" class="btn btn-s h-11 self-start">{{ trans('question.login') }}</Link>
@@ -385,17 +383,8 @@ const PH = ['bg-photo', 'bg-photo-3', 'bg-photo-4'];
             <button v-else-if="!reporting" type="button" class="muted min-h-11 self-start text-[13px] underline" @click="$page.props.auth?.user ? (reporting = true) : router.visit(loginUrl)">{{ trans('report.open') }}</button>
             <form v-else class="card flex flex-col gap-3 p-5 lg:max-w-[560px]" @submit.prevent="sendReport">
                 <h2 class="text-[18px]">{{ trans('report.title') }}</h2>
-                <label class="flex flex-col gap-2">
-                    <span class="lbl">{{ trans('report.reason_label') }}</span>
-                    <select v-model="report.reason" class="inp">
-                        <option v-for="r in REASONS" :key="r" :value="r">{{ trans(`report.reason.${r}`) }}</option>
-                    </select>
-                    <span v-if="report.errors.reason" class="text-[13px] text-danger">{{ report.errors.reason }}</span>
-                </label>
-                <label class="flex flex-col gap-2">
-                    <span class="lbl">{{ trans('report.note') }}</span>
-                    <textarea v-model="report.note" rows="3" maxlength="1000" class="inp h-auto py-3" />
-                </label>
+                <Select v-model="report.reason" :label="trans('report.reason_label')" :options="REASONS.map((r) => ({ value: r, label: trans(`report.reason.${r}`) }))" :error="report.errors.reason" />
+                <Input v-model="report.note" :label="trans('report.note')" rows="3" maxlength="1000" :error="report.errors.note" />
                 <div class="flex gap-2">
                     <button type="submit" class="btn btn-p h-11" :disabled="report.processing">{{ trans('report.submit') }}</button>
                     <button type="button" class="btn btn-s h-11" @click="reporting = false">{{ trans('report.cancel') }}</button>

@@ -54,11 +54,11 @@ const submit = () => form.post('/usta-bolish', { onSuccess: clearDraft });
             </div>
             <label class="flex flex-col gap-1.5">
                 <span class="lbl">{{ trans('onboarding.district') }}</span>
-                <select v-model="form.district_id" class="inp" required :aria-invalid="!!form.errors.district_id">
+                <select v-model="form.district_id" class="inp" required :aria-invalid="!!form.errors.district_id || undefined" :aria-describedby="form.errors.district_id ? 'district-e' : undefined">
                     <option :value="null" disabled>—</option>
                     <option v-for="d in districts" :key="d.value" :value="d.value">{{ d.label }}</option>
                 </select>
-                <span v-if="form.errors.district_id" class="text-[12.5px] text-danger" role="alert">{{ form.errors.district_id }}</span>
+                <span v-if="form.errors.district_id" id="district-e" class="text-[13px] text-danger" role="alert">{{ form.errors.district_id }}</span>
             </label>
             <Input v-model="form.workshop_address" :label="trans('onboarding.address')" maxlength="255" required :error="form.errors.workshop_address" />
             <fieldset class="flex flex-col gap-2">

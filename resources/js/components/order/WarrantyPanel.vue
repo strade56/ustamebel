@@ -5,6 +5,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
+import Input from '@/components/ui/Input.vue';
 import { ask } from '@/lib/confirm';
 import { shrink } from '@/lib/image';
 import type { OrderView } from '@/types/order';
@@ -41,11 +42,7 @@ const KIND = { open: 'warning', answered: 'info', escalated: 'danger', resolved:
             </div>
             <p v-else-if="c.status === 'open'" class="muted text-[13px]">{{ trans('warranty.due', { date: c.due }) }}</p>
             <form v-if="c.canAnswer" class="flex flex-col gap-2" @submit.prevent="answer(c.id)">
-                <label class="flex flex-col gap-1.5">
-                    <span class="lbl">{{ trans('warranty.reply_label') }}</span>
-                    <textarea v-model="reply.reply" rows="3" maxlength="2000" class="inp h-auto py-3" :aria-invalid="!!reply.errors.reply || undefined" />
-                </label>
-                <p v-if="reply.errors.reply" role="alert" class="text-[13px] text-danger">{{ reply.errors.reply }}</p>
+                <Input v-model="reply.reply" :label="trans('warranty.reply_label')" rows="3" maxlength="2000" :error="reply.errors.reply" />
                 <Button type="submit" class="self-start" :loading="reply.processing">{{ trans('action.send') }}</Button>
             </form>
             <div v-if="c.canResolve || c.canEscalate" class="flex flex-wrap gap-2">
@@ -57,11 +54,7 @@ const KIND = { open: 'warning', answered: 'info', escalated: 'danger', resolved:
         <template v-if="warranty.canClaim">
             <button v-if="!writing" type="button" class="btn btn-s h-11 self-start" @click="writing = true">{{ trans('warranty.open') }}</button>
             <form v-else class="flex flex-col gap-3" @submit.prevent="send">
-                <label class="flex flex-col gap-1.5">
-                    <span class="lbl">{{ trans('warranty.what') }}</span>
-                    <textarea v-model="form.description" rows="4" maxlength="2000" class="inp h-auto py-3" :aria-invalid="!!form.errors.description || undefined" />
-                </label>
-                <p v-if="form.errors.description" role="alert" class="text-[13px] text-danger">{{ form.errors.description }}</p>
+                <Input v-model="form.description" :label="trans('warranty.what')" rows="4" maxlength="2000" :error="form.errors.description" />
                 <label class="flex flex-col gap-1.5">
                     <span class="lbl">{{ trans('warranty.photos') }}</span>
                     <input type="file" multiple accept="image/*" class="text-sm" @change="pick" />

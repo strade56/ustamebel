@@ -6,6 +6,7 @@ import { computed } from 'vue';
 import AdminLayout from '@/components/AdminLayout.vue';
 import MeasurementCard from '@/components/order/MeasurementCard.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import Input from '@/components/ui/Input.vue';
 import { money, type Locale } from '@/lib/format';
 import { ask as askConfirm } from '@/lib/confirm';
 import type { Measurement } from '@/types/order';
@@ -27,7 +28,7 @@ const form = useForm({ decision: 'full_refund', buyer_som: '' as string | number
 const frozenSom = computed(() => Math.floor((props.selected?.frozen ?? 0) / 100));
 const buyerSom = computed(() => Number(form.buyer_som) || 0);
 const sellerSom = computed(() => Math.max(0, frozenSom.value - buyerSom.value));
-const errors = computed(() => Object.values(form.errors));
+const errors = computed(() => Object.entries(form.errors).filter(([k]) => k !== 'justification').map(([, v]) => v));
 const hoursText = (h: number, late: boolean) => (late ? trans('verify.sla_late') : trans('dispute.admin.hours', { n: String(h) }));
 const go = (id: number) => router.get('/admin/nizolar', { nizo: id }, { preserveScroll: true, preserveState: false });
 // Birinchi qaror 48 soat kutadi, shikoyatdan keyingisi darhol bajariladi va qaytmaydi
@@ -155,10 +156,7 @@ const DECISIONS = ['full_refund', 'partial', 'release', 'rejected'] as const;
                             </span>
                         </span>
                     </label>
-                    <div class="flex flex-col gap-2">
-                        <label for="just" class="lbl">{{ trans('dispute.admin.justification') }}</label>
-                        <textarea id="just" v-model="form.justification" rows="4" maxlength="2000" class="inp h-auto py-3" />
-                    </div>
+                    <Input id="just" v-model="form.justification" :label="trans('dispute.admin.justification')" rows="4" maxlength="2000" :error="form.errors.justification" />
                     <p v-for="e in errors" :key="e" role="alert" class="text-[13px] text-danger">{{ e }}</p>
                     <div class="flex flex-wrap gap-2.5">
                         <button type="submit" class="btn btn-p" :disabled="form.processing">{{ trans('dispute.admin.submit') }}</button>
