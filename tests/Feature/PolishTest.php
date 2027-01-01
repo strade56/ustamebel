@@ -149,3 +149,16 @@ it('refuses to serve production with debug on or an insecure session cookie (SEC
     config([$key => $value]);
     expect($boot)->toThrow(RuntimeException::class);
 })->with([['app.debug', true], ['session.secure', false]]);
+
+it('ships installable app manifests with real icons', function (string $file) {
+    $m = json_decode(file_get_contents(public_path($file)), true, 512, JSON_THROW_ON_ERROR);
+    expect($m['start_url'])->toStartWith($m['scope']);
+    $this->get($m['start_url'])->assertRedirect('/kirish'); // manzil mavjud, kirish so‘raladi
+    foreach ($m['icons'] as $icon) {
+        expect(public_path($icon['src']))->toBeFile();
+        if ($icon['type'] === 'image/png') {
+            [$w, $h] = getimagesize(public_path($icon['src']));
+            expect("{$w}x{$h}")->toBe($icon['sizes']);
+        }
+    }
+})->with(['usta.webmanifest', 'manifest.webmanifest']);

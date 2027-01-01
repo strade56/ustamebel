@@ -1,0 +1,16 @@
+{
+    "id": "/usta",
+    "name": "UstaMebel — Usta kabineti",
+    "short_name": "UstaMebel",
+    "lang": "uz",
+    "start_url": "/usta/sorovlar",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#F7F3EC",
+    "theme_color": "#1F5D4C",
+    "icons": [
+        { "src": "/icons/usta-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/icons/usta-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/icons/usta-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}

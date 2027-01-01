@@ -1878,5 +1878,9 @@
     "admin.payouts.account.ask": "Rekvizitni hujjat bilan solishtirdingizmi? Tasdiqlangach, usta shu hisobga pul yecha oladi.",
     "admin.payouts.account.prompt": "Nima noto‘g‘ri? Izoh ustaga yuboriladi (kamida 5 belgi):",
     "admin.payouts.account.done": "Qaror saqlandi, ustaga xabar berildi.",
-    "admin.payouts.account.changed": "Usta rekvizitni o‘zgartirgan yoki u allaqachon ko‘rilgan. Sahifani yangilang."
+    "admin.payouts.account.changed": "Usta rekvizitni o‘zgartirgan yoki u allaqachon ko‘rilgan. Sahifani yangilang.",
+    "install.title": "Ilovani o‘rnatish",
+    "install.hint": "Kabinet telefoningiz ekranida alohida ilova bo‘lib turadi va bir bosishda ochiladi.",
+    "install.ios": "Brauzerda “Ulashish” belgisini (yuqoriga strelkali kvadrat) bosing va “Bosh ekranga qo‘shish”ni tanlang: kabinet alohida ilova bo‘lib ochiladi.",
+    "install.button": "O‘rnatish"
 }

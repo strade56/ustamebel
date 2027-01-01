@@ -35,7 +35,7 @@ Kirish — telefon + SMS kodi. `SMS_DRIVER=log` da kod `storage/logs/laravel.log
 | Moderator | 998901112233 |
 | Admin | 998901112200 |
 
-Kabinetlar: usta `/usta`, o‘lchovchi `/olchovchi` (PWA), moderator/admin `/admin`, komponentlar galereyasi `/ui`.
+Kabinetlar: usta `/usta` (telefonga o‘rnatiladi, `public/usta.webmanifest`), o‘lchovchi `/olchovchi` (PWA), moderator/admin `/admin`, komponentlar galereyasi `/ui`.
 
 ## `.env` kalitlari
 

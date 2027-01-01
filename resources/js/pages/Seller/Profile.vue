@@ -13,6 +13,7 @@ import LangSwitch from '@/components/ui/LangSwitch.vue';
 import Input from '@/components/ui/Input.vue';
 import { ask } from '@/lib/confirm';
 import { shrink } from '@/lib/image';
+import { install, installEvent, iosManual } from '@/lib/install';
 
 type Option = { id: number; name: string };
 type DocStatus = 'missing' | 'pending' | 'approved' | 'needs_info' | 'rejected';
@@ -290,6 +291,13 @@ async function removePhoto(id: number) {
                         <button type="submit" class="btn btn-p h-11">{{ trans('review.reply_send') }}</button>
                     </form>
                 </div>
+            </section>
+
+            <!-- Telefonga o‘rnatish -->
+            <section v-if="installEvent || iosManual" class="card flex flex-col gap-3 px-6 py-[22px] max-lg:px-4">
+                <h2 class="text-[19px]">{{ trans('install.title') }}</h2>
+                <p class="muted text-[13px]">{{ trans(installEvent ? 'install.hint' : 'install.ios') }}</p>
+                <button v-if="installEvent" type="button" class="btn btn-p h-11 self-start" @click="install">{{ trans('install.button') }}</button>
             </section>
 
             <!-- Bildirishnoma sozlamalari -->
