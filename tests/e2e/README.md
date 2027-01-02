@@ -26,3 +26,10 @@ Boshqa joyda bir vaqtda to‘lov bo‘lmasin: farqlar umumiy hisoblardan o‘qil
 ```
 npx playwright test -c tests/e2e --project=chromium 15-money
 ```
+
+## Kelishuvlar (16)
+`16-agreements` — kelishib bekor qilish (rad → rozi), kafolat murojaati (javob → yopish, moderatorga), rekvizit tasdig‘i va pul yechish. Qadamlar 15 bilan umumiy: `flows.mjs`.
+**Ma’lumot yaratadi**: 2 ta `QA_E2E_` buyurtma, usta balansini yechadi. Faqat Chromium; 15 bilan ketma-ket (bir vaqtda emas).
+```
+npx playwright test -c tests/e2e --project=chromium 16-agreements
+```
