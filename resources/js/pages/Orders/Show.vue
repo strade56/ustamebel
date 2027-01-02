@@ -9,6 +9,7 @@ import MeasurementCard from '@/components/order/MeasurementCard.vue';
 import OrderAction from '@/components/order/OrderAction.vue';
 import OrderClosed from '@/components/order/OrderClosed.vue';
 import OrderDispute from '@/components/order/OrderDispute.vue';
+import ProblemCard from '@/components/order/ProblemCard.vue';
 import Avatar from '@/components/ui/Avatar.vue';
 import Badge from '@/components/ui/Badge.vue';
 import BottomNav from '@/components/ui/BottomNav.vue';
@@ -46,6 +47,8 @@ watch(unpaid, (v) => !v && poll.stop());
 onBeforeUnmount(() => clearTimeout(slowTimer));
 
 const acting = computed(() => focus.value.kind !== 'wait' && !checking.value);
+// Tugma OrderAction’da bor (to‘lovdan tashqari); qolgan holatlarda uni ProblemCard ko‘rsatadi
+const problem = computed(() => o.value.actions.dispute && (!acting.value || focus.value.kind === 'pay'));
 
 const PROVIDER: Record<string, string> = { payme: 'Payme', click: 'Click', installment: 'payment.provider.installment' };
 const providerName = (p: string | null) => (p ? (p === 'installment' ? trans(PROVIDER[p]) : PROVIDER[p]) : '');
@@ -190,6 +193,7 @@ const nav = computed(() => [
                     <div class="flex justify-between gap-3 text-sm"><span class="muted">{{ trans('track.address') }}</span><b class="text-right">{{ order.address }}</b></div>
                 </section>
             </template>
+            <ProblemCard v-if="view === 'track' && problem" :order-id="order.id" link class="p-4" />
             <CancelPanel v-if="cancel" :order-id="order.id" :cancel="cancel" class="card p-4" />
             <section v-if="order.measurement" class="card p-4"><MeasurementCard :m="order.measurement" :measurer="order.measurer" /></section>
         </main>
@@ -289,10 +293,7 @@ const nav = computed(() => [
                     </div>
                 </section>
                 <CancelPanel v-if="cancel" :order-id="order.id" :cancel="cancel" class="card p-[22px]" />
-                <section v-if="view === 'track'" class="card flex items-start gap-3 bg-sand-100 px-[22px] py-[18px]">
-                    <span class="mt-0.5 text-oak"><Icon name="alert" /></span>
-                    <p class="muted text-[13.5px] leading-normal">{{ trans('track.problem_hint') }}</p>
-                </section>
+                <ProblemCard v-if="view === 'track' && order.actions.dispute" :order-id="order.id" :link="problem" class="px-[22px] py-[18px]" />
             </aside>
         </div>
     </main>

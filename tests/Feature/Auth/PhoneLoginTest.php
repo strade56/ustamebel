@@ -159,3 +159,23 @@ it('does not issue a remember cookie to staff', function () {
     expect(collect($res->headers->getCookies())->contains(fn ($c) => str_starts_with($c->getName(), 'remember_web')))->toBeFalse()
         ->and($mod->refresh()->remember_token)->toBeNull();
 });
+
+it('logs a remembered buyer back in after the session expires, but not once they become staff', function () {
+    $this->post('/kirish/sms', ['phone' => '998901234567']);
+    $res = $this->post('/kirish/tasdiq', ['phone' => '998901234567', 'code' => sentCode($this->sms)]);
+    $cookie = collect($res->headers->getCookies())->first(fn ($c) => str_starts_with($c->getName(), 'remember_web'));
+    $user = User::firstWhere('phone', '998901234567');
+    // Sessiya tugagan: faqat eslab qolish cookie’si qoladi
+    $visit = function () use ($cookie) {
+        session()->flush();
+        $this->app['auth']->forgetGuards();
+
+        return $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())->get('/hisob');
+    };
+    $visit()->assertOk();
+    $this->assertAuthenticatedAs($user);
+
+    $this->artisan('user:grant-role', ['phone' => '998901234567', 'role' => 'moderator'])->assertSuccessful();
+    $visit()->assertRedirect('/kirish');
+    $this->assertGuest();
+});

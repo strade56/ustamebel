@@ -229,5 +229,5 @@ it('opens the seller board with several orders and shows the cancel panel', func
     $this->escrow->fund(app(PaymentService::class)->start($second, $second->stage('advance'), $this->buyer, 'payme'));
 
     $this->actingAs($this->seller->user)->get("/usta/buyurtmalar?buyurtma={$this->order->id}")->assertOk()
-        ->assertInertia(fn ($p) => $p->where('total', 2)->where('selected.cancel.free', false)->where('selected.cancel.request', null));
+        ->assertInertia(fn ($p) => $p->where('total', 2)->where('selected.cancel.free', false)->where('selected.cancel.request', null)->where('selected.dispute', true));
 });

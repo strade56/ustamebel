@@ -4,6 +4,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import CancelPanel from '@/components/order/CancelPanel.vue';
+import ProblemCard from '@/components/order/ProblemCard.vue';
 import MeasurementCard from '@/components/order/MeasurementCard.vue';
 import SellerLayout from '@/components/SellerLayout.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -49,6 +50,7 @@ interface Detail extends Card {
     minPhotos: number;
     measurement: Measurement | null;
     cancel: OrderCancel | null;
+    dispute: boolean;
 }
 
 const props = defineProps<{ columns: { key: string; items: Card[] }[]; total: number; claims: { id: number; order: number; number: string; due: string }[]; escrowTotal: number; selected: Detail | null }>();
@@ -289,6 +291,7 @@ const kb = (n: number) => trans('unit.kb', { n: String(Math.max(1, Math.round(n 
                 </div>
                 <p v-else-if="!selected.estimateDraft" class="muted rounded-btn bg-sand p-3.5 text-sm leading-normal">{{ trans(`seller.orders.info_${selected.status}`) }}</p>
                 <p v-if="orderError" role="alert" class="text-[13px] text-danger">{{ orderError }}</p>
+                <ProblemCard v-if="selected.dispute" :order-id="selected.id" link class="p-3.5" />
                 <CancelPanel v-if="selected.cancel" :order-id="selected.id" :cancel="selected.cancel" class="border-t border-line-soft pt-4" />
             </aside>
         </div>

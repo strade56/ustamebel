@@ -32,6 +32,12 @@ class User extends Authenticatable
         return ['phone_verified_at' => 'datetime', 'totp_secret' => 'encrypted', 'totp_confirmed_at' => 'datetime', 'totp_setup_expires_at' => 'datetime', 'consent_at' => 'datetime', 'blocked_at' => 'datetime'];
     }
 
+    /** Parol ustuni yo‘q (SMS-kirish): null qaytsa, SessionGuard “eslab qolish” cookie’sini jimgina rad etadi. */
+    public function getAuthPassword(): string
+    {
+        return '';
+    }
+
     /** Xodimga 2FA ni birinchi ulash uchun bir martalik kod (3 kun): SMS’ning o‘zi yetarli emas (NEW-003). */
     public function issueTotpSetupCode(): string
     {

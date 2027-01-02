@@ -5,6 +5,7 @@ namespace App\Http\Presenters;
 use App\Domain\Ledger\Ledger;
 use App\Domain\Ledger\LedgerAccount;
 use App\Domain\Orders\EscrowService;
+use App\Domain\Orders\OrderStateMachine;
 use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\OrderStage;
@@ -107,6 +108,7 @@ class SellerOrders
             'minPhotos' => self::MIN_PHOTOS,
             'measurement' => MeasurementView::make($o),
             'cancel' => CancelView::make($o, $o->seller->user),
+            'dispute' => isset(OrderStateMachine::TRANSITIONS[$o->status]['disputed']),
         ];
     }
 }

@@ -29,6 +29,9 @@ class UserGrantRole extends Command
         $code = DB::transaction(function () use ($phone, $role) {
             $user = User::firstOrCreate(['phone' => $phone]);
             $user->assignRole($role);
+            if ($role !== 'measurer') {
+                $user->forceFill(['remember_token' => null])->save(); // xaridorlik davridagi “eslab qolish” cookie’si xodimga o‘tmasin (SEC-02)
+            }
             AuditLog::record('auth.role_granted', $user, ['meta' => ['role' => $role, 'via' => 'artisan']]);
 
             return $role !== 'measurer' && ! $user->totp_confirmed_at ? $user->issueTotpSetupCode() : null;
