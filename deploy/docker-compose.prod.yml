@@ -9,11 +9,13 @@ x-app: &app
   restart: unless-stopped
 
 services:
-  app:
+  app: # sozlama, marshrut va sahifa keshi .env bilan birga har ishga tushishda yangilanadi (ARCH-11)
     <<: *app
+    command: sh -c "php artisan optimize && exec php-fpm"
     healthcheck:
       test: ["CMD", "nc", "-z", "127.0.0.1", "9000"]
       interval: 10s
+      start_period: 60s # kesh tayyorlanguncha
   web:
     build: { context: .., dockerfile: deploy/Dockerfile, target: web }
     image: ustamebel-web:${TAG:-latest}
