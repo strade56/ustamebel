@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 /** Xodim ochish: toza prod bazada birinchi admin faqat shu yo‘l bilan paydo bo‘ladi. */
 class UserGrantRole extends Command
 {
-    private const ROLES = ['admin', 'moderator', 'measurer'];
+    public const ROLES = ['admin', 'moderator', 'measurer'];
 
     protected $signature = 'user:grant-role {phone : 998XXXXXXXXX} {role : admin, moderator yoki measurer}';
 

@@ -43,6 +43,8 @@ Oyiga bir marta 1–2-qadamni sinov uchun bajaring, keyin `dc exec backup sh -c 
 
 ## Eslatmalar
 
+Hodisa (buzib kirish, pul farqi, kalit tarqalishi) va oylik kirish ko‘rigi: [INCIDENT.md](INCIDENT.md).
+
 Qidiruv tizimlari: `https://<domen>/sitemap.xml` ni Google Search Console va Yandex Webmaster’ga qo‘shing (`robots.txt` statik fayl, domenni bilmaydi, shuning uchun unda yo‘q).
 
 CSP sarlavhasi faqat o‘z domenimizdan skript, rasm va so‘rovlarga ruxsat beradi. Tashqi xizmat (xarita, analitika, CAPTCHA, CDN) qo‘shilsa, manzilini `app/Http/Middleware/SecurityHeaders.php` ga yozing.

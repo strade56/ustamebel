@@ -42,6 +42,19 @@ it('seeds only reference data in production and opens the first admin from the c
     $this->artisan('user:grant-role', ['phone' => '12', 'role' => 'admin'])->assertFailed();
     $this->artisan('user:grant-role', ['phone' => '998900000001', 'role' => 'admin'])->expectsOutputToContain('2FA ulash kodi')->assertSuccessful();
     expect(User::sole()->hasRole('admin'))->toBeTrue()->and(AuditLog::where('event', 'auth.role_granted')->count())->toBe(1);
+
+    // Ketgan xodim huquqini darhol yo‘qotadi; oxirgi admin qolishi shart (COMP-16)
+    $this->artisan('user:revoke-role', ['phone' => '998900000001', 'role' => 'admin'])->expectsOutputToContain('oxirgi admin')->assertFailed();
+    $this->artisan('user:grant-role', ['phone' => '998900000002', 'role' => 'admin'])->assertSuccessful();
+    $gone = User::where('phone', '998900000001')->sole();
+    $gone->forceFill(['totp_secret' => 'JBSWY3DPEHPK3PXP', 'totp_confirmed_at' => now()])->save();
+    $this->artisan('user:staff')->expectsOutputToContain('998900000001')->assertSuccessful();
+    $this->artisan('user:revoke-role', ['phone' => '998900000001', 'role' => 'moderator'])->assertFailed();
+    $this->artisan('user:revoke-role', ['phone' => '998900000001', 'role' => 'admin'])->assertSuccessful();
+    $gone = $gone->fresh();
+    expect($gone->getRoleNames())->toBeEmpty()->and($gone->totp_confirmed_at)->toBeNull()
+        ->and(AuditLog::where('event', 'auth.role_revoked')->sole()->subject_id)->toBe($gone->id);
+    $this->actingAs($gone)->get('/admin/tekshirish')->assertForbidden();
 });
 
 it('renders the component gallery', function () {
