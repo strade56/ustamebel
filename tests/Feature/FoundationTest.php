@@ -4,10 +4,12 @@ use App\Models\AuditLog;
 use App\Models\District;
 use App\Models\FurnitureType;
 use App\Models\Plan;
+use App\Models\Review;
 use App\Models\Seller;
 use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
 
 it('seeds the catalog, roles and demo data', function () {
@@ -90,6 +92,14 @@ it('names every validated field and rule in each language', function (string $lo
         expect(Validator::make([$list => [null]], ["$list.*" => 'required'])->errors()->first())->not->toContain($list);
     }
     expect($json)->toHaveKeys(['validation.uploaded', 'validation.required_without']);
+    // Yangi forma maydoni nomsiz qolmasin: nomlar controllerlarning o‘zidan o‘qiladi (QA3-002, QA4-004)
+    $fields = ['rating', ...Review::CRITERIA];
+    foreach ([...File::allFiles(app_path('Http/Controllers')), app_path('Services/Pricing/WardrobeCalculator.php')] as $file) {
+        preg_match_all("/'([a-z_.*]+)' => \[(?:'(?:required|nullable|sometimes|present|accepted|array|boolean|date|image|file|integer|numeric|string)\b|[\$]\w+ \? '|Rule::)/", (string) file_get_contents((string) $file), $m);
+        $fields = [...$fields, ...$m[1]];
+    }
+    expect(count(array_unique($fields)))->toBeGreaterThan(80)
+        ->and(array_values(array_unique(array_filter($fields, fn ($f) => ! isset($json["validation.attributes.$f"])))))->toBe([]);
 })->with(['uz', 'uz_Cyrl', 'ru']);
 
 it('shows the 404 page in the chosen language', function (string $url) {

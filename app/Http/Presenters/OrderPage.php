@@ -158,7 +158,7 @@ class OrderPage
                 ]), $m['amount'], null],
                 'order.estimate_sent' => [__('history.estimate_sent'), $m['total'], null],
                 'order.stage_released' => [__('history.released.'.$m['stage']), $m['amount'], 'success'],
-                'order.stage_submitted' => [__('history.submitted', ['n' => $m['photos'] ?? 0]), null, null],
+                'order.stage_submitted' => [__('history.submitted.'.$m['stage'], ['n' => $m['photos'] ?? 0]), null, null],
                 'order.auto_confirmed' => [__('history.auto_confirmed'), null, null],
                 'order.refunded' => [__('history.refunded'), $m['amount'], null],
                 'order.cancel_proposed' => [__('history.cancel_proposed', ['reason' => $r->reason]), $m['refund'], null],

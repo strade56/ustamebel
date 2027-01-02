@@ -2,6 +2,7 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, onUnmounted, ref } from 'vue';
+import { masterLink } from '@/lib/roles';
 import SkipLink from './SkipLink.vue';
 import Avatar from './ui/Avatar.vue';
 import Button from './ui/Button.vue';
@@ -19,7 +20,7 @@ const links = computed(() => [
     { href: '/kalkulyator', label: trans('nav.calculator') },
     { href: '/ustalar', label: trans('nav.masters') },
     { href: '/#qanday', label: trans('nav.how') },
-    ...(isSeller.value ? [] : [{ href: '/usta-bolish', label: trans('onboarding.cta') }]),
+    ...(masterLink(user.value?.roles) === '/usta-bolish' ? [{ href: '/usta-bolish', label: trans('onboarding.cta') }] : []),
 ]);
 
 // Mobil (Bosh-mobil): bitta "O‘z" tugmasi — bosilganda keyingi tilga o‘tadi

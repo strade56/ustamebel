@@ -113,6 +113,8 @@ it('moves the order to acceptance when the installation is closed', function () 
     $this->actingAs(User::find($this->akmal->user_id))->post("/usta/buyurtmalar/{$o->id}/yopish", swForm())->assertSessionHasNoErrors();
 
     expect($o->refresh()->status)->toBe('acceptance')->and($o->stage('acceptance')->status)->toBe('awaiting_confirmation');
+    $this->actingAs($o->buyer)->get("/buyurtma/{$o->id}")->assertInertia(fn ($p) => $p
+        ->where('order.history', fn ($h) => collect($h)->pluck('text')->contains(__('history.submitted.installation', ['n' => 3]))));
 });
 
 it('refuses closing a stage that is not active', function () {

@@ -41,7 +41,10 @@ const submit = async () => {
     if (bad) return void form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
     const buyer = form.decision === 'full_refund' ? frozenSom.value : form.decision === 'release' ? 0 : buyerSom.value;
     const question = form.decision === 'rejected' ? trans('dispute.admin.confirm_rejected') : trans('dispute.admin.confirm', { buyer: money(buyer * 100, locale.value), seller: money((frozenSom.value - buyer) * 100, locale.value) });
-    const second = props.selected.needsSecond && form.decision !== 'rejected' ? `${trans('dispute.admin.second_note')} ` : '';
+    // Boshqa xodimning taklifi bilan bir xil qaror — bu ikkinchi tasdiqning o‘zi (DisputeService::resolve)
+    const p = props.selected.proposal;
+    const confirms = p && !p.mine && p.decision === form.decision && p.refund === (form.decision === 'full_refund' ? props.selected.frozen : buyer * 100);
+    const second = props.selected.needsSecond && !confirms && form.decision !== 'rejected' ? `${trans('dispute.admin.second_note')} ` : '';
     if (await askConfirm(`${second}${effect()} ${question}`)) form.post(`/admin/nizolar/${props.selected.id}/qaror`, { preserveScroll: true });
 };
 // Ikkinchi xodim aynan taklif qilingan qarorni yuboradi: shu orada taklif o‘zgargan bo‘lsa server uni bajarmaydi

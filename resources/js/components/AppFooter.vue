@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
+import { computed } from 'vue';
+import { masterLink } from '@/lib/roles';
 import Logo from './ui/Logo.vue';
+
+const masters = computed(() => masterLink(usePage().props.auth.user?.roles));
 </script>
 
 <template>
@@ -11,7 +15,7 @@ import Logo from './ui/Logo.vue';
             <div class="muted flex flex-wrap items-center gap-6">
                 <a href="tel:+998712004545" class="text-ink-muted no-underline">+998 71 200 45 45</a>
                 <Link href="/yordam" class="text-ink-muted">{{ trans('support.title') }}</Link>
-                <Link href="/usta/sorovlar" class="text-ink-muted">{{ trans('footer.for_masters') }}</Link>
+                <Link v-if="masters" :href="masters" class="text-ink-muted">{{ trans('footer.for_masters') }}</Link>
                 <Link href="/oferta" class="text-ink-muted">{{ trans('footer.offer') }}</Link>
                 <!-- shortcut: Telegram kanal havolasi hali yo‘q (ochiq savol 15) — manzil kelgach qo‘shiladi -->
             </div>

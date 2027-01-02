@@ -217,7 +217,7 @@ const nav = computed(() => [
                 <p class="muted text-[15px]">{{ subline }}</p>
             </div>
             <div class="flex gap-2.5">
-                <Link :href="`/buyurtma/${order.id}/chat`" class="btn btn-s no-underline"><Icon name="chat" :size="18" />{{ trans('track.chat') }}</Link>
+                <Link :href="`/buyurtma/${order.id}/chat`" class="btn btn-s no-underline"><Icon name="chat" :size="18" />{{ trans(order.role === 'seller' ? 'chat.open' : 'track.chat') }}</Link>
             </div>
         </div>
 
