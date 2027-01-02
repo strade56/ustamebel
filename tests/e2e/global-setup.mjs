@@ -9,7 +9,9 @@ export default async function globalSetup(config) {
     if (existsSync(state(role))) {
       const c = await b.newContext({ storageState: state(role) });
       const r = await c.request.get(base + '/hisob', { maxRedirects: 0 }); const loc = r.headers().location ?? '';
-      await c.close(); if (!(r.status() === 302 && /kirish/.test(loc))) continue;
+      const alive = !(r.status() === 302 && /kirish/.test(loc));
+      if (alive) await c.storageState({ path: state(role) }); // “eslab qolish” sessiyani yangilagan bo‘lishi mumkin: CSRF tokeni ham yangi
+      await c.close(); if (alive) continue;
     }
     const c = await b.newContext(); await login(await c.newPage(), phone, base);
     await c.storageState({ path: state(role) }); await c.close();

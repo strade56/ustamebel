@@ -65,6 +65,12 @@ export async function order(tag, price) {
   await b.waitForURL(/takliflar/);
   const req = b.url().match(/sorov\/(\d+)/)[1];
   await go(s, `/usta/sorovlar/${req}/taklif`);
+  if (await vis(s, /Taklifni yuborish/).isDisabled()) { // ko‘p yurgizilgan bazada lid hamyoni tugaydi
+    await go(s, '/usta/moliya');
+    await vis(s, 'Click orqali to‘lash').click(); await s.waitForURL(/sinov/);
+    await act(s, vis(s, /Muvaffaqiyatli/));
+    await go(s, `/usta/sorovlar/${req}/taklif`);
+  }
   const i = s.locator('main input:not([type=file]):not([type=checkbox])');
   await i.nth(0).fill(String(price)); await i.nth(1).fill('12');
   await s.locator('main textarea').first().fill(`QA_${tag} taklif`);
