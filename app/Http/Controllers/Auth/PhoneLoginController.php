@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Services\Auth\PhoneLogin;
 use App\Services\Auth\SmsCodeService;
+use App\Services\Auth\SmsGate;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,9 +33,10 @@ class PhoneLoginController extends Controller
         ]);
     }
 
-    public function sendCode(Request $request, SmsCodeService $codes): RedirectResponse
+    public function sendCode(Request $request, SmsCodeService $codes, SmsGate $gate): RedirectResponse
     {
         $phone = self::phoneFrom($request);
+        $gate->check((string) $request->ip(), (string) $request->string('captcha'));
         $codes->send($phone);
         $request->session()->put('sms_phone', $phone);
 

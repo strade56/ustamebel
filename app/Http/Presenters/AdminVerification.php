@@ -53,6 +53,8 @@ class AdminVerification
     private function detail(Seller $s): array
     {
         $docs = $s->documents->keyBy('type');
+        // shortcut: STIR shifrlangan, SQL bilan qidirib bo‘lmaydi — hamma usta o‘qiladi; minglab usta bo‘lsa HMAC ustuni qo‘shing
+        $twin = $s->stir ? Seller::whereKeyNot($s->id)->whereNotNull('stir')->select(['id', 'brand_name', 'stir'])->cursor()->first(fn (Seller $o) => $o->stir === $s->stir) : null;
 
         return [
             'id' => $s->id,
@@ -70,6 +72,8 @@ class AdminVerification
                 'url' => ($m = $docs->get($t)?->getFirstMedia('file')) ? route('admin.verification.file', $m) : null,
             ])->values(),
             'checks' => [
+                ['key' => 'stir', 'ok' => filled($s->stir), 'value' => $s->stir ? mb_strtoupper((string) $s->legal_type).' · '.$s->stir : null],
+                ...($twin ? [['key' => 'stir_twin', 'ok' => false, 'value' => $twin->brand_name]] : []),
                 ['key' => 'docs', 'ok' => $docs->count() === count(SellerDocument::TYPES), 'value' => $docs->count().'/'.count(SellerDocument::TYPES)],
                 ['key' => 'portfolio', 'ok' => $s->portfolio->count() >= 6, 'value' => (string) $s->portfolio->count()],
                 ['key' => 'address', 'ok' => filled($s->workshop_address), 'value' => null],

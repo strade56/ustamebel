@@ -10,7 +10,11 @@ export interface Rankable {
 export type SortKey = 'recommended' | 'cheaper' | 'faster' | 'rating';
 export const SORTS: SortKey[] = ['recommended', 'cheaper', 'faster', 'rating'];
 
-/** Bal 0..1: narx 40%, reyting 25%, muddat 20%, kafolat 15% (eng yaxshisiga nisbatan). */
+/** Tavsiya balidagi ulushlar, % — foydalanuvchiga ham shu sonlar ko‘rsatiladi (algoritm shaffofligi, COMP-101). */
+export const WEIGHTS = { price: 40, rating: 25, days: 20, warranty: 15 };
+export const weightParams = Object.fromEntries(Object.entries(WEIGHTS).map(([k, v]) => [k, String(v)]));
+
+/** Bal 0..1, har mezon eng yaxshisiga nisbatan. */
 export function scores<T extends Rankable>(offers: T[]): Map<number, number> {
     const minPrice = Math.min(...offers.map((o) => o.price));
     const minDays = Math.min(...offers.map((o) => o.days));
@@ -18,7 +22,7 @@ export function scores<T extends Rankable>(offers: T[]): Map<number, number> {
     return new Map(
         offers.map((o) => [
             o.id,
-            0.4 * (minPrice / o.price) + 0.25 * (o.master.rating / 5) + 0.2 * (minDays / o.days) + 0.15 * (o.warrantyMonths / maxWarranty),
+            (WEIGHTS.price * (minPrice / o.price) + WEIGHTS.rating * (o.master.rating / 5) + WEIGHTS.days * (minDays / o.days) + WEIGHTS.warranty * (o.warrantyMonths / maxWarranty)) / 100,
         ]),
     );
 }

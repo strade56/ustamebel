@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bestId, sortOffers } from '../../resources/js/lib/offers.ts';
+import { bestId, sortOffers, WEIGHTS } from '../../resources/js/lib/offers.ts';
 
 // Takliflar preview’idagi to‘rtta taklif (so‘m → tiyin)
 const o = (id: number, som: number, days: number, w: number, rating: number) => ({ id, price: som * 100, days, warrantyMonths: w, master: { rating } });
@@ -16,4 +16,8 @@ test('sorts by price, speed and rating', () => {
     assert.deepEqual(sortOffers(OFFERS, 'faster').map((x) => x.id), [4, 1, 3, 2]);
     assert.deepEqual(sortOffers(OFFERS, 'rating').map((x) => x.id), [1, 2, 3, 4]);
     assert.equal(sortOffers(OFFERS, 'recommended')[0].id, 1);
+});
+
+test('published ranking weights add up to 100 %', () => {
+    assert.equal(Object.values(WEIGHTS).reduce((a, b) => a + b), 100);
 });

@@ -12,6 +12,7 @@ use App\Models\SellerReport;
 use App\Models\ServiceRequest;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Services\Auth\SmsGate;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,6 +36,7 @@ class HandleInertiaRequests extends Middleware
                     'roles' => $user->getRoleNames(),
                 ] : null,
             ],
+            'captchaKey' => $user === null && SmsGate::enabled() ? config('services.turnstile.site_key') : null,
             'needsConsent' => $user !== null && $user->consent_version !== User::CONSENT_VERSION,
             'unread' => fn () => $user?->notices()->whereNull('read_at')->count() ?? 0,
             // Sotuvchi kabineti yon paneli uchun (faqat sotuvchida)

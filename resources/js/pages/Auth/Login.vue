@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import SmsCaptcha from '@/components/SmsCaptcha.vue';
 import Button from '@/components/ui/Button.vue';
 import Icon from '@/components/ui/Icon.vue';
 import LangSwitch from '@/components/ui/LangSwitch.vue';
@@ -19,7 +20,11 @@ const codeStep = computed(() => !!props.phone);
 
 const { left, mmss } = useCountdown(() => props.resendIn);
 
-const send = () => sendForm.post('/kirish/sms', { preserveScroll: true });
+const captcha = ref(0); // server so‘rasa oshadi: har safar yangi vidjet
+const send = (token = '') =>
+    sendForm
+        .transform((d) => ({ ...d, captcha: token }))
+        .post('/kirish/sms', { preserveScroll: true, onSuccess: () => (captcha.value = 0), onError: (e) => (captcha.value = (e as Record<string, string>).captcha ? captcha.value + 1 : 0) });
 const verify = () => {
     verifyForm.phone = props.phone ?? '';
     verifyForm.post('/kirish/tasdiq', { onError: () => verifyForm.reset('code') });
@@ -43,8 +48,9 @@ watch(
             <p class="muted text-[15px] leading-normal">{{ trans('auth.subtitle') }}</p>
         </div>
 
-        <form v-if="!codeStep" class="card flex flex-col gap-3.5 p-4" novalidate @submit.prevent="send">
+        <form v-if="!codeStep" class="card flex flex-col gap-3.5 p-4" novalidate @submit.prevent="send()">
             <PhoneInput v-model="sendForm.phone" :label="trans('auth.phone_label')" :error="sendForm.errors.phone" />
+            <SmsCaptcha v-if="captcha" :key="captcha" @token="send" />
             <Button type="submit" block :loading="sendForm.processing">{{ trans('auth.send_code') }}</Button>
         </form>
 
@@ -62,6 +68,7 @@ watch(
                     {{ trans('auth.resend') }}
                 </button>
             </div>
+            <SmsCaptcha v-if="captcha" :key="captcha" @token="send" />
             <Button type="submit" block :loading="verifyForm.processing" :disabled="verifyForm.code.length < 6">{{ trans('auth.submit') }}</Button>
         </form>
 

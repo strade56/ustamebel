@@ -19,7 +19,7 @@ interface Detail {
 const props = defineProps<{ tab: string; counts: Record<string, number>; rows: Row[]; selected: Detail | null }>();
 
 const TABS = ['pending', 'needs_info', 'rejected'] as const;
-const form = useForm({ note: '' });
+const form = useForm({ note: '', identity: false });
 const open = computed(() => props.selected && ['pending', 'needs_info'].includes(props.selected.status));
 const slaText = (s: { hours: number; late: boolean }) => (s.late ? trans('verify.sla_late') : trans('verify.sla_hours', { n: String(s.hours) }));
 const slaTone = (s: { hours: number; late: boolean }) => (s.late ? 'bg-danger-bg text-danger' : s.hours <= 4 ? 'bg-warning-tint text-walnut' : 'bg-sand-200 text-walnut');
@@ -28,7 +28,7 @@ const act = async (kind: 'tasdiq' | 'qoshimcha' | 'rad') => {
     if (!props.selected) return;
     const { id, name } = props.selected;
     // Izohsiz rad etishda savol berilmaydi: server xatoni ko‘rsatadi
-    const question = kind === 'tasdiq' ? 'verify.approve_ask' : kind === 'rad' && form.note.trim() ? 'verify.reject_ask' : null;
+    const question = kind === 'tasdiq' && form.identity ? 'verify.approve_ask' : kind === 'rad' && form.note.trim() ? 'verify.reject_ask' : null;
     if (question && !(await ask(trans(question, { name })))) return;
     form.post(`/admin/tekshirish/${id}/${kind}`, { preserveScroll: true, onSuccess: () => form.reset() });
 };
@@ -104,6 +104,8 @@ const act = async (kind: 'tasdiq' | 'qoshimcha' | 'rad') => {
                         <p v-if="(form.errors as Record<string, string>).seller" role="alert" class="text-[13px] text-danger">{{ (form.errors as Record<string, string>).seller }}</p>
                     </div>
                     <div class="flex flex-col gap-2">
+                        <label class="flex min-h-11 cursor-pointer items-start gap-2.5 py-1.5 text-sm leading-normal"><input v-model="form.identity" type="checkbox" class="mt-0.5 size-[18px] shrink-0 accent-accent" />{{ trans('verify.identity') }}</label>
+                        <p v-if="form.errors.identity" role="alert" class="text-[13px] text-danger">{{ trans('verify.identity_required') }}</p>
                         <button type="button" class="btn btn-p" :disabled="form.processing" @click="act('tasdiq')">{{ trans('verify.approve') }}</button>
                         <button type="button" class="btn btn-s" :disabled="form.processing" @click="act('qoshimcha')">{{ trans('verify.ask_more') }}</button>
                         <button type="button" class="btn btn-s !text-danger" :disabled="form.processing" @click="act('rad')">{{ trans('verify.reject') }}</button>

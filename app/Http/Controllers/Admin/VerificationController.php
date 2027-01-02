@@ -24,7 +24,8 @@ class VerificationController extends Controller
 
     public function approve(Request $request, Seller $seller, SellerVerificationService $service): RedirectResponse
     {
-        $service->approve($seller, $request->user(), $request->validate(['note' => ['nullable', 'string', 'max:1000']])['note'] ?? null);
+        $data = $request->validate(['identity' => ['accepted'], 'note' => ['nullable', 'string', 'max:1000']]);
+        $service->approve($seller, $request->user(), $data['note'] ?? null);
 
         return $this->done('verify.done.verified');
     }

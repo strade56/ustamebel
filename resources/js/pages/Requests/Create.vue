@@ -4,6 +4,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import AppHeader from '@/components/AppHeader.vue';
 import PageBar from '@/components/PageBar.vue';
+import SmsCaptcha from '@/components/SmsCaptcha.vue';
 import Icon from '@/components/ui/Icon.vue';
 import OtpInput from '@/components/ui/OtpInput.vue';
 import PhoneInput from '@/components/ui/PhoneInput.vue';
@@ -97,17 +98,24 @@ const phoneInput = ref(props.smsPhone ? formatPhone(props.smsPhone) : '+998 ');
 const sending = ref(false);
 const sendError = ref('');
 const { left, mmss } = useCountdown(() => props.resendIn);
-function sendCode() {
+const captcha = ref(0); // server so‘rasa oshadi: har safar yangi vidjet
+function sendCode(token = '') {
     router.post(
         '/kirish/sms',
-        { phone: phoneInput.value },
+        { phone: phoneInput.value, captcha: token },
         {
             preserveState: true,
             preserveScroll: true,
             onStart: () => (sending.value = true),
             onFinish: () => (sending.value = false),
-            onError: (e) => (sendError.value = e.phone ?? ''),
-            onSuccess: () => (sendError.value = ''),
+            onError: (e) => {
+                sendError.value = e.phone ?? '';
+                captcha.value = e.captcha ? captcha.value + 1 : 0;
+            },
+            onSuccess: () => {
+                sendError.value = '';
+                captcha.value = 0;
+            },
         },
     );
 }
@@ -229,7 +237,7 @@ const dow = (n: number) => trans(`date.dow_short.${n}`);
             <div v-if="!user" class="card flex flex-col gap-2.5 p-3.5">
                 <template v-if="!smsPhone">
                     <PhoneInput v-model="phoneInput" :label="trans('request.confirm_phone')" :error="sendError" />
-                    <button type="button" class="btn btn-s" :aria-busy="sending || undefined" :disabled="sending" @click="sendCode">{{ trans('auth.send_code') }}</button>
+                    <button type="button" class="btn btn-s" :aria-busy="sending || undefined" :disabled="sending" @click="sendCode()">{{ trans('auth.send_code') }}</button>
                 </template>
                 <template v-else>
                     <span class="lbl">{{ trans('request.confirm_phone') }}</span>
@@ -241,6 +249,7 @@ const dow = (n: number) => trans(`date.dow_short.${n}`);
                         <button v-else type="button" class="min-h-11 px-2 font-semibold text-accent" @click="phoneInput = formatPhone(smsPhone); sendCode()">{{ trans('auth.resend') }}</button>
                     </div>
                 </template>
+                <SmsCaptcha v-if="captcha" :key="captcha" @token="sendCode" />
             </div>
 
             <div class="fixed inset-x-0 bottom-0 flex flex-col gap-2 border-t border-line bg-white px-4 pt-3.5 pb-[18px] lg:static lg:rounded-card lg:border">

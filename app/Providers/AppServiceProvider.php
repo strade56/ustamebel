@@ -11,6 +11,9 @@ use App\Domain\Payouts\PayoutProvider;
 use App\Domain\Refunds\FakeRefundProvider;
 use App\Domain\Refunds\RefundProvider;
 use App\Domain\Refunds\RoutingRefundProvider;
+use App\Services\Auth\SmsGate;
+use App\Services\Captcha\Captcha;
+use App\Services\Captcha\TurnstileCaptcha;
 use App\Services\Sms\BudgetedSmsSender;
 use App\Services\Sms\EskizSmsSender;
 use App\Services\Sms\LogSmsSender;
@@ -41,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
             ),
             default => new LogSmsSender,
         }, (int) config('services.sms.daily_limit')));
+        $this->app->bind(Captcha::class, fn () => new TurnstileCaptcha((string) config('services.turnstile.secret')));
         $this->app->singleton(TelegramNotifier::class, fn () => config('services.telegram.driver') === 'bot'
             ? new BotApiTelegramNotifier((string) config('services.telegram.token'))
             : new LogTelegramNotifier);
@@ -75,12 +79,12 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // SMS: bir raqamga soatiga 5 ta, bir IP dan soatiga 20 ta
-        RateLimiter::for('sms', fn (Request $r) => [
+        RateLimiter::for('sms', fn (Request $r) => array_filter([
             Limit::perHour(5)->by('sms:'.(Phone::normalize($r->input('phone')) ?? 'x')),
             Limit::perHour(20)->by('sms-ip:'.$r->ip()),
-            // Taqsimlangan IP bilan SMS byudjetini yoqib yuborishdan himoya (SEC-07); CAPTCHA hali yo‘q
-            Limit::perMinute(60)->by('sms-global'),
-        ]);
+            // Taqsimlangan IP bilan SMS byudjetini yoqib yuborishdan himoya (SEC-07). CAPTCHA yoqilgan bo‘lsa umumiy chegarani SmsGate tekshiradi: hujum paytida odamlar kira oladi
+            SmsGate::enabled() ? null : Limit::perMinute(60)->by('sms-global'),
+        ]));
         // Tasdiqlash: IP bo‘yicha va (bo‘lsa) telefon bo‘yicha — botnet bitta raqamni ko‘p IP dan terib bo‘lmasin
         RateLimiter::for('sms-verify', fn (Request $r) => array_filter([
             Limit::perMinute(10)->by('smsv:'.$r->ip()),

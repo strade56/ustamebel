@@ -14,7 +14,7 @@ import WorkPhotos from '@/components/ui/WorkPhotos.vue';
 import OfferCard, { type OfferSummary } from '@/components/ui/OfferCard.vue';
 import { decimal, group, money, moneyRange, type Locale } from '@/lib/format';
 import { minutesLeft } from '@/lib/countdown';
-import { bestId, SORTS, sortOffers, type SortKey } from '@/lib/offers';
+import { bestId, SORTS, sortOffers, weightParams, type SortKey } from '@/lib/offers';
 import { ask } from '@/lib/confirm';
 
 interface Offer extends OfferSummary {
@@ -100,6 +100,8 @@ async function select(id: number) {
                 <Chip v-for="s in SORTS" :key="s" :active="sort === s" @click="sort = s">{{ trans(`offers.sort.${s}`) }}</Chip>
             </div>
         </div>
+
+        <p v-if="offers.length > 1 && sort === 'recommended'" class="muted text-[13px] leading-normal">{{ trans('offers.recommended_how', weightParams) }}</p>
 
         <div class="flex items-center gap-2.5 rounded-btn bg-accent-50 px-3.5 py-3 text-accent lg:gap-3 lg:rounded-[14px] lg:px-[18px] lg:py-3.5">
             <Icon name="shield" />

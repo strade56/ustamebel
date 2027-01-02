@@ -48,7 +48,9 @@ use App\Http\Controllers\Webhooks\PaymeController;
 use App\Http\Middleware\ReadOnlySession;
 use App\Http\Middleware\SetLocale;
 use App\Models\Seller;
+use App\Support\Dates;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Uri;
 use Inertia\Inertia;
@@ -77,7 +79,7 @@ Route::post('/ustalar/{seller}/savol', MasterQuestionController::class)->whereNu
 Route::get('/ustalar/{seller}/sertifikat/{certificate}', [MasterProfileController::class, 'certificateFile'])->whereNumber(['seller', 'certificate'])->middleware(['throttle:120,1', ReadOnlySession::class])->name('masters.certificate');
 Route::get('/ustalar/{seller}/sharh-rasm/{media}', [MasterProfileController::class, 'reviewPhoto'])->whereNumber(['seller', 'media'])->middleware(['throttle:120,1', ReadOnlySession::class])->name('masters.review-photo');
 
-Route::get('/oferta', fn () => Inertia::render('Legal/Offer'))->name('offer');
+Route::get('/oferta', fn () => Inertia::render('Legal/Offer', ['updated' => Dates::day(Carbon::parse(config('app.offer_updated')), year: true), 'operator' => array_filter(config('app.operator'))]))->name('offer');
 Route::get('/yordam', [SupportController::class, 'show'])->name('support');
 Route::post('/yordam', [SupportController::class, 'store'])->middleware('throttle:5,1,support')->name('support.store');
 Route::get('/kalkulyator/{type?}', [CalculatorController::class, 'show'])->name('calculator');

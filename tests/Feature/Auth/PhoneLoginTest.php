@@ -4,11 +4,15 @@ use App\Models\AuditLog;
 use App\Models\SmsCode;
 use App\Models\User;
 use App\Services\Auth\SmsCodeService;
+use App\Services\Auth\SmsGate;
+use App\Services\Captcha\TurnstileCaptcha;
 use App\Services\Sms\BudgetedSmsSender;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsSender;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 
 beforeEach(function () {
     $this->seed(RoleSeeder::class);
@@ -122,6 +126,44 @@ it('accepts a correct code only once', function () {
     expect($codes->verify('998901234567', $code))->toBeTrue()
         ->and($codes->verify('998901234567', $code))->toBeFalse()
         ->and(SmsCode::whereNotNull('used_at')->count())->toBe(1);
+});
+
+it('asks for a captcha only when code requests look suspicious (SEC-07)', function () {
+    $ask = fn (string $phone, string $token = '') => $this->post('/kirish/sms', ['phone' => $phone, 'captcha' => $token]);
+    Http::preventStrayRequests();
+
+    // kalit yo‘q — hech qachon so‘ramaydi
+    foreach (range(1, 4) as $i) {
+        $ask("99890111000$i")->assertSessionHasNoErrors();
+    }
+    $this->get('/kirish')->assertInertia(fn ($p) => $p->where('captchaKey', null));
+    expect($this->get('/kirish')->headers->get('Content-Security-Policy'))->not->toContain('cloudflare');
+
+    config(['services.turnstile' => ['site_key' => 'site', 'secret' => 'maxfiy']]);
+    Http::fake(['challenges.cloudflare.com/*' => fn ($r) => Http::response(['success' => $r['response'] === 'odam', 'error-codes' => []])]);
+    foreach (range(1, SmsGate::PER_IP_HOUR) as $i) {
+        $ask("99890222000$i")->assertSessionHasNoErrors();
+    }
+    Http::assertNothingSent();
+    $sent = count($this->sms->sent);
+    $ask('998902220009')->assertSessionHasErrors('captcha');
+    $ask('998902220009', 'robot')->assertSessionHasErrors('captcha');
+    expect($this->sms->sent)->toHaveCount($sent);
+    $ask('998902220009', 'odam')->assertSessionHasNoErrors();
+    expect($this->sms->sent)->toHaveCount($sent + 1);
+    Http::assertSent(fn ($r) => $r['secret'] === 'maxfiy' && ! isset($r['remoteip'])); // IP uchinchi tomonga ketmaydi
+    $page = $this->get('/kirish')->assertInertia(fn ($p) => $p->where('captchaKey', 'site'));
+    expect($page->headers->get('Content-Security-Policy'))->toContain("frame-src 'self' https://challenges.cloudflare.com");
+
+    // ko‘p IP dan hujum: yangi IP ham CAPTCHA oladi
+    RateLimiter::increment('sms-gate', 600, SmsGate::TOTAL_10_MIN);
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7']);
+    $ask('998903330001')->assertSessionHasErrors('captcha');
+});
+
+it('keeps login open when the captcha service is down', function () {
+    Http::fake(['*' => Http::response('', 503)]);
+    expect((new TurnstileCaptcha('s'))->verify('x'))->toBeTrue()->and((new TurnstileCaptcha('s'))->verify(''))->toBeFalse();
 });
 
 it('stops notices, then new numbers, then every login code as the daily SMS budget runs out (SEC-07)', function () {

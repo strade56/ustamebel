@@ -112,6 +112,12 @@ it('keeps the generated Cyrillic file clean: no stray apostrophes or mixed-scrip
     }
 });
 
+it('shows the offer with its edit date and the operator details once they are set (COMP-101)', function () {
+    $this->get('/oferta')->assertInertia(fn ($p) => $p->where('updated', '2-yanvar, 2027')->where('operator', []));
+    config(['app.operator' => ['name' => '«QA» MChJ', 'stir' => '312345678', 'address' => null, 'email' => null]]);
+    $this->get('/oferta')->assertInertia(fn ($p) => $p->where('operator', ['name' => '«QA» MChJ', 'stir' => '312345678']));
+});
+
 it('sends security headers on every page', function () {
     $this->get('/')->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('X-Frame-Options', 'SAMEORIGIN')->assertHeader('Referrer-Policy');
     $page = $this->get('/');

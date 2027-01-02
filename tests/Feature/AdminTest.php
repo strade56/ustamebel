@@ -62,7 +62,16 @@ it('keeps admin pages for moderators only', function () {
 it('approves, asks for info and rejects sellers with an audit trail', function () {
     [$a, $b, $c] = Seller::where('status', 'pending')->orderBy('id')->get()->all();
     $this->app->instance(SmsSender::class, $sms = new LogSmsSender);
-    $this->actingAs($this->mod)->post("/admin/tekshirish/{$a->id}/tasdiq", ['note' => 'Hammasi joyida'])->assertRedirect();
+    // STIR ko‘rinadi, takrori belgilanadi; reyestrdan tekshirilmaguncha tasdiqlanmaydi (COMP-15)
+    $a->update(['legal_type' => 'yatt', 'stir' => '312345678']);
+    $b->update(['stir' => '312345678']);
+    $this->actingAs($this->mod)->get("/admin/tekshirish?ariza={$a->id}")->assertInertia(fn ($p) => $p
+        ->where('selected.checks.0', ['key' => 'stir', 'ok' => true, 'value' => 'YATT · 312345678'])
+        ->where('selected.checks.1', ['key' => 'stir_twin', 'ok' => false, 'value' => $b->brand_name]));
+    $this->actingAs($this->mod)->post("/admin/tekshirish/{$a->id}/tasdiq", ['note' => 'Hammasi joyida'])->assertSessionHasErrors('identity');
+    expect($a->fresh()->status)->toBe('pending');
+    $this->actingAs($this->mod)->post("/admin/tekshirish/{$a->id}/tasdiq", ['note' => 'Hammasi joyida', 'identity' => true])->assertRedirect()->assertSessionHasNoErrors();
+    expect(AuditLog::where('event', 'seller.verified')->sole()->meta['identity_checked'])->toBeTrue();
     expect($sms->sent[0]['message'])->toContain(route('seller.profile'));
     expect($a->fresh()->status)->toBe('verified')->and($a->fresh()->verified_at)->not->toBeNull()
         ->and($a->documents()->where('status', '!=', 'approved')->count())->toBe(0);
@@ -73,7 +82,7 @@ it('approves, asks for info and rejects sellers with an audit trail', function (
     expect($b->fresh()->status)->toBe('needs_info')->and($c->fresh()->status)->toBe('rejected')->and($c->fresh()->review_note)->toBe('Soxta hujjat');
 
     // Qayta qaror — yopilgan ariza
-    $this->actingAs($this->mod)->post("/admin/tekshirish/{$c->id}/tasdiq")->assertSessionHasErrors('seller');
+    $this->actingAs($this->mod)->post("/admin/tekshirish/{$c->id}/tasdiq", ['identity' => true])->assertSessionHasErrors('seller');
     expect(AuditLog::whereIn('event', ['seller.verified', 'seller.needs_info', 'seller.rejected'])->count())->toBe(3);
 });
 

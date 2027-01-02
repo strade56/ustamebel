@@ -22,6 +22,7 @@ export interface SharedProps {
     flash: { status?: string | null; error?: string | null };
     unread: number;
     seller: SellerShared | null;
+    captchaKey: string | null;
     admin: { counts: { verification: number; disputes: number; refunds?: number } } | null;
     [key: string]: unknown;
 }

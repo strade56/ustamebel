@@ -40,6 +40,12 @@ return [
         'daily_limit' => (int) env('SMS_DAILY_LIMIT', 1000), // kunlik byudjet: 80% dan keyin faqat kirish kodlari (SEC-07)
     ],
 
+    // Kod so‘rashdagi CAPTCHA (Cloudflare Turnstile), faqat shubhali holatda; bo‘sh bo‘lsa o‘chiq (SEC-07)
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret' => env('TURNSTILE_SECRET'),
+    ],
+
     // Oxirgi muvaffaqiyatli zaxira belgisi (deploy/backup.sh); bo‘sh bo‘lsa tekshirilmaydi
     'backup' => ['marker' => env('BACKUP_MARKER')],
 

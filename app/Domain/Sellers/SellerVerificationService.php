@@ -17,6 +17,7 @@ class SellerVerificationService
 
     public const OPEN = ['pending', 'needs_info'];
 
+    /** Moderator STIR va shaxsni reyestrdan tekshirganini tasdiqlagan (COMP-15). */
     public function approve(Seller $seller, User $moderator, ?string $note): void
     {
         $this->decide($seller, $moderator, 'verified', $note, function (Seller $s) {
@@ -54,7 +55,7 @@ class SellerVerificationService
                 $apply($seller);
             }
             $seller->save();
-            AuditLog::record("seller.{$status}", $seller, ['actor_id' => $moderator->id, 'meta' => ['note' => $note]]);
+            AuditLog::record("seller.{$status}", $seller, ['actor_id' => $moderator->id, 'meta' => ['note' => $note, ...($status === 'verified' ? ['identity_checked' => true] : [])]]);
             $phone = $seller->user->phone;
             $text = __("notify.seller_{$status}", ['note' => (string) $note, 'url' => route('seller.profile')], $seller->user->locale);
             // Navbatda: SMS xatosi moderatorga 500 bo‘lib chiqmasin (ARCH-108)

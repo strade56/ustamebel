@@ -54,6 +54,17 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Oferta matni (lang/*.json, offer.s*) o‘zgarsa, shu sanani ham yangilang
+    'offer_updated' => '2027-01-02',
+
+    // Platforma operatori: qonun to‘liq nom va tashkiliy shaklni ochishni talab qiladi (COMP-101). Bo‘sh qiymat ko‘rsatilmaydi
+    'operator' => [
+        'name' => env('OPERATOR_NAME'),
+        'stir' => env('OPERATOR_STIR'),
+        'address' => env('OPERATOR_ADDRESS'),
+        'email' => env('OPERATOR_EMAIL'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
